@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rittanalyse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rolig og faglig – som en testrapport fra et idrettslab, men lesbar for entusiaster
+   IDEA: løypas arbeidskrav og rytterens kraftkurve lagt oppå hverandre – krav mot kapasitet
+   PICTURE: høydeprofil med stigningene markert, og kraftkurven med kravene som punkter
+   COLOUR and TYPE: asfalt #2f3438, veigul #f2c200 for krav, turkis #19a99c for kapasitet, rød for over; Barlow Condensed + Barlow
+   LAYOUT: konklusjon og to grafer øverst, så innstillinger i tre kort, så stigninger, terreng og kilder */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121517);--ink:light-dark(#15191c,#eef1ee);--mute:light-dark(#5a636a,#a3adb3);--line:light-dark(#dfe3e0,#2a3034);--card:light-dark(#f3f5f2,#1b2023);--asph:#2f3438;--acc:#f2c200;--accInk:#1a1500;--cap:#19a99c;--over:#e5484d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+.band{padding:clamp(18px,3vw,36px) max(4vw,16px)}
+button,select,input{font:inherit;color:inherit}
+.fig{position:relative;min-height:250px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}
+:focus-visible{outline:3px solid var(--cap);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding-bottom:8px}.top h1{font-size:clamp(34px,4.6vw,52px)}
+.top p{margin:6px 0 0;color:var(--mute);max-width:70ch}
+</style>
+<header class="band top">
+  <h1>Rittanalyse: hva krever løypa, og hva har du?</h1>
+  <p>Last opp en GPX, legg inn kraftverdiene dine og utstyret, og velg om du vil ha et mål eller et estimat. Modellene bygger på publisert forskning – kildene og antakelsene står nederst. Alt du legger inn blir i din egen nettleser.</p>
+</header>
+
+<style>
+.board{background:var(--asph);color:#f4f4f0;border-radius:16px;padding:18px clamp(14px,2.4vw,28px);display:grid;gap:16px}
+.verdict{font:700 clamp(24px,2.8vw,34px)/1.1 "Barlow Condensed",sans-serif;margin:0;text-wrap:balance}
+.verdict em{font-style:normal;color:var(--acc)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px 18px}
+.kpi b{display:block;font:700 clamp(28px,3vw,40px)/1 "Barlow Condensed",sans-serif;color:var(--acc);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi span{font-size:14px;color:#c9cfd2}
+.charts{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px}
+@media(max-width:900px){.charts{grid-template-columns:minmax(0,1fr)}}
+.charts h3{font-size:20px;color:#e6e9ea;margin-bottom:4px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:#c9cfd2;margin-top:4px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+</style>
+<section class="band" style="padding-top:0">
+  <div class="board" aria-live="polite">
+    <p class="verdict" id="verdict">Regner …</p>
+    <div class="kpis" id="kpis"></div>
+    <div class="charts">
+      <div><h3>Løypa og stigningene</h3><div class="fig" id="f1"><svg id="sProf" role="img" aria-label="Høydeprofil med stigninger"></svg></div>
+        <div class="legend"><span><i style="background:#5d666c"></i>Høyde</span><span><i style="background:var(--acc)"></i>Stigning (nummer i tabellen under)</span><span><i style="background:var(--over)"></i>Planlagt watt over det du tåler</span></div></div>
+      <div><h3>Krav mot kraftkurven</h3><div class="fig" id="f2"><svg id="sPD" role="img" aria-label="Kraftkurve med kravene fra stigningene"></svg></div>
+        <div class="legend"><span><i style="background:var(--cap)"></i>Kapasitet uthvilt</span><span><i style="background:#7fd4c9"></i>Maks i stigningen (sliten)</span><span><i style="background:var(--acc)"></i>Planlagt watt</span><span><i style="background:var(--over)"></i>Planlagt over det du tåler</span></div></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding-top:0}
+@media(max-width:1100px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.cols{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border-radius:14px;padding:16px;display:grid;gap:12px;align-content:start}
+.card h2{font-size:26px}
+.small{font-size:13px;color:var(--mute);margin:0}
+.fld{display:grid;gap:4px;font-weight:600;font-size:15px}
+.fld output{font-weight:700;font-variant-numeric:tabular-nums}
+.inp{width:100%;min-height:42px;padding:0 10px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);font-size:16px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600;display:inline-flex;align-items:center}
+.seg{display:inline-flex;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.seg button{min-height:41px;padding:0 12px;border:0;background:transparent;cursor:pointer;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--accInk)}
+input[type=range]{width:100%;height:30px;accent-color:var(--ink)}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:12px;text-align:center}.drop.on{border-color:var(--cap)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--line);color:var(--ink);vertical-align:1px}
+.prof{display:grid;gap:6px}
+.share summary{cursor:pointer;font-weight:600}.share{display:grid;gap:8px}.share[open]{gap:8px}.code{min-height:70px;padding:8px 10px;font:13px/1.4 ui-monospace,monospace;word-break:break-all}
+.races{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px 10px}
+.verdict .warn{font:500 14px/1.4 Barlow,sans-serif}
+.warn{background:light-dark(#fff4cc,#3a3210);color:var(--ink);border-radius:8px;padding:6px 10px}
+.scale{position:relative;height:12px;border-radius:6px;background:linear-gradient(90deg,#e5484d,#f2c200,#19a99c)}
+.scale i{position:absolute;top:-5px;width:4px;height:22px;background:var(--ink);border-radius:2px;transform:translateX(-2px)}
+.scale+div{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+@media(max-width:600px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<main class="band cols">
+  <section class="card" aria-labelledby="h1r">
+    <h2 id="h1r">Rytter og kapasitet</h2>
+    <label class="fld">Navn (valgfritt)<input class="inp" type="text" id="nm" maxlength="40" placeholder="Vises i laget senere"></label>
+    <div class="g2">
+      <label class="fld">Vekt (kg)<input class="inp" type="number" id="kg" min="35" max="150" step="0.5"></label>
+      <label class="fld">FTP (W)<input class="inp" type="number" id="ftp" min="60" max="550" step="1"></label>
+    </div>
+    <div class="fld"><span>Tidligere ritt <span class="tag">best for lange ritt</span></span>
+      <span class="small">Ritt der du kjørte for fullt, minst 30 min. Bruk tid i bevegelse og snittwatt i bevegelse fra Strava eller Garmin. To ritt med ulik lengde gir din egen kurve for lange ritt.</span></div>
+    <div class="races">
+      <label class="fld">Ritt 1: tid (t:mm)<input class="inp" type="text" id="r0t" inputmode="numeric" placeholder="f.eks. 4:10"></label><label class="fld">Snitt (W)<input class="inp" type="number" id="r0w" min="0" max="600" placeholder="W"></label>
+      <label class="fld">Ritt 2: tid (t:mm)<input class="inp" type="text" id="r1t" inputmode="numeric" placeholder="f.eks. 9:15"></label><label class="fld">Snitt (W)<input class="inp" type="number" id="r1w" min="0" max="600" placeholder="W"></label>
+      <label class="fld">Ritt 3: tid (t:mm)<input class="inp" type="text" id="r2t" inputmode="numeric" placeholder="valgfritt"></label><label class="fld">Snitt (W)<input class="inp" type="number" id="r2w" min="0" max="600" placeholder="W"></label>
+    </div>
+    <p class="small" id="raceInfo"></p>
+    <p class="small">Valgfritt – beste kraft for disse varighetene (fra kraftmåler eller test). Gir kurven for korte drag og stigninger.</p>
+    <div class="g3">
+      <label class="fld">5 sek<input class="inp" type="number" id="p5" min="0" max="2500" placeholder="W"></label>
+      <label class="fld">1 min<input class="inp" type="number" id="p60" min="0" max="1500" placeholder="W"></label>
+      <label class="fld">5 min<input class="inp" type="number" id="p300" min="0" max="900" placeholder="W"></label>
+      <label class="fld">20 min<input class="inp" type="number" id="p1200" min="0" max="700" placeholder="W"></label>
+      <label class="fld">60 min<input class="inp" type="number" id="p3600" min="0" max="600" placeholder="W"></label>
+    </div>
+    <div class="fld"><span>Utholdenhet (holdbarhet) <span class="tag">antakelse</span></span><span class="seg" id="sDur" role="group" aria-label="Holdbarhet"><button data-v="low">Lav</button><button data-v="mid">Middels</button><button data-v="high">Høy</button></span>
+      <span class="small" id="durNote">Hvor mye kraften din faller etter mange timer. Middels hvis du ikke vet.</span></div>
+    <div class="prof" id="profBox"></div>
+    <details class="share"><summary>Del eller flytt profilen</summary>
+      <p class="small">Profilkoden har navn, vekt, kraftverdier, tidligere ritt og sykkel – ikke løypa. Send den til den som planlegger laget, eller lim den inn i en annen nettleser.</p>
+      <textarea class="inp code" id="pcode" rows="3" spellcheck="false" aria-label="Profilkode"></textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="pCopy">Kopier min kode</button><button class="btn" id="pUse">Bruk koden i feltet</button></div>
+      <p class="small" id="pMsg" aria-live="polite"></p>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="h2r">
+    <h2 id="h2r">Løype og forhold</h2>
+    <div class="drop" id="drop"><b id="rName">Eksempelløype</b><br><span class="small" id="rInfo"></span>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px"><label class="btn" for="gpx">Last opp GPX</label><input type="file" id="gpx" accept=".gpx,application/gpx+xml" hidden><button class="btn" id="demo">Eksempelløype</button></div>
+      <p class="small" style="margin-top:6px">Eller slipp en GPX-fil her.</p></div>
+    <div class="g2">
+      <label class="fld">Vind fra værmelding (m/s)<input class="inp" type="number" id="ws" min="0" max="25" step="0.5"></label>
+      <label class="fld">Vind fra<select class="inp" id="wd"><option value="0">Nord</option><option value="45">Nordøst</option><option value="90">Øst</option><option value="135">Sørøst</option><option value="180">Sør</option><option value="225">Sørvest</option><option value="270">Vest</option><option value="315">Nordvest</option></select></label>
+      <label class="fld">Temperatur (°C)<input class="inp" type="number" id="tc" min="-10" max="45" step="1"></label>
+      <label class="fld">Maks fart nedover (km/t)<input class="inp" type="number" id="vmax" min="25" max="100" step="1"></label>
+    </div>
+    <p class="small">Værmeldingen gjelder vind i 10 meters høyde. Ved rytteren regner vi med 65 % av den.</p>
+    <div class="fld"><span>Kjøring</span><span class="seg" id="sGrp" role="group" aria-label="Alene eller i gruppe"><button data-v="solo">Alene</button><button data-v="grp">I gruppe</button></span></div>
+    <label class="fld" id="gRow">Andel av tiden i le <output id="vG"></output><input type="range" id="gshare" min="10" max="100" step="10">
+      <span class="small">I le bak andre regner vi med 35 % lavere luftmotstand.</span></label>
+    <div class="fld"><span>Mål</span><span class="seg" id="sGoal" role="group"><button data-v="est">Estimat fra kapasitet</button><button data-v="time">Måltid</button></span></div>
+    <label class="fld" id="goalRow">Måltid (t:mm)<input class="inp" type="text" id="goal" inputmode="numeric" placeholder="f.eks. 6:30"></label>
+    <label class="fld">Pauser totalt (min)<input class="inp" type="number" id="pause" min="0" max="900" step="5"></label>
+  </section>
+
+  <section class="card" aria-labelledby="h3r">
+    <h2 id="h3r">Sykkel, underlag og sittestilling</h2>
+    <div class="fld"><span>Sykkel</span><span class="seg" id="sBike" role="group"><button data-v="road">Landevei</button><button data-v="gravel">Gravel</button><button data-v="mtb">MTB</button><button data-v="tt">Tempo</button></span></div>
+    <label class="fld">Sykkel + utstyr (kg)<input class="inp" type="number" id="bkg" min="5" max="25" step="0.1"></label>
+    <label class="fld">Asfalten<select class="inp" id="aq"><option value="g">Ny og glatt</option><option value="n">Vanlig</option><option value="r">Grov eller slitt</option></select></label>
+    <label class="fld">Andel grus og sti <output id="vOff"></output><input type="range" id="off" min="0" max="100" step="5"><span class="small">Settes til 100 % for MTB og gravel og 0 % for landevei og tempo. Juster for blandede løyper.</span></label>
+    <div class="fld" id="wetRow"><span>Føre på grus og sti</span><span class="seg" id="sWet" role="group"><button data-v="dry">Tørt</button><button data-v="wet">Vått og gjørmete</button></span></div>
+    <label class="fld">Egen rullemotstand (Crr, valgfritt)<input class="inp" type="number" id="crrO" min="0" max="0.05" step="0.001" placeholder="f.eks. 0,016"></label>
+    <label class="fld" id="dropRow">Andel i bukken <output id="vDrop"></output><input type="range" id="drp" min="0" max="100" step="10"></label>
+    <label class="fld" id="aeroRow">Andel på aerobøyle <output id="vAero"></output><input type="range" id="aer" min="0" max="100" step="10"></label>
+    <div class="fld"><span>Pacing</span><span class="seg" id="sPace" role="group"><button data-v="even">Jevn watt</button><button data-v="var">Mer i bakkene</button></span>
+      <span class="small">«Mer i bakkene» gir samme snittwatt, men mer i motbakke og mindre nedover. Det er slik de fleste sykler, og det er raskere.</span></div>
+    <p class="small" id="cdaInfo"></p>
+  </section>
+</main>
+
+<style>
+.res{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;padding-top:0}
+@media(max-width:900px){.res{grid-template-columns:minmax(0,1fr)}}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:7px 5px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:600}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ok{color:var(--cap);font-weight:700}.no{color:var(--over);font-weight:700}
+.hb{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.hb i{display:block;height:100%;background:var(--acc)}
+</style>
+<section class="band res">
+  <div class="card"><h2>Stigningene</h2>
+    <p class="small">Tid = med planlagt jevn watt. Maks du tåler = hva kraftkurven din gir for så lang tid, justert for hvor sliten du er der i løypa. Forskjellen viser hvor det lønner seg å legge inn ekstra.</p>
+    <div class="scroll"><table><thead><tr><th>#</th><th class="n">Km</th><th class="n">Lengde</th><th class="n">Snitt</th><th class="n">Høyde</th><th class="n">Tid</th><th class="n">Maks du tåler</th><th class="n">Tid med maks</th></tr></thead><tbody id="climbs"></tbody></table></div>
+  </div>
+  <div class="card"><h2>Terreng og arbeid</h2>
+    <div class="scroll"><table><thead><tr><th>Stigning</th><th class="n">Km</th><th>Andel av tiden</th><th class="n">Tid</th></tr></thead><tbody id="bins"></tbody></table></div>
+    <p class="small" id="workNote"></p>
+  </div>
+</section>
+
+<style>
+.src{border-top:1px solid var(--line)}.src h2{font-size:28px;margin-bottom:8px}
+.src ol{padding-left:22px;display:grid;gap:8px;max-width:90ch}.src li{font-size:15px}.src a{color:inherit}
+.src p{max-width:90ch;color:var(--mute)}
+</style>
+<section class="band src">
+  <h2>Modeller og kilder</h2>
+  <p>Merking: <span class="tag">forskning</span> bygger på fagfellevurderte studier, <span class="tag">typiske verdier</span> er vanlige bransjeverdier uten god studie bak i denne versjonen, <span class="tag">antakelse</span> er en forenkling vi har valgt og som du kan overstyre.</p>
+  <ol>
+    <li><b>Effekt og fart</b> <span class="tag">forskning</span> – luftmotstand, rullemotstand, stigning og tap i drivverket etter Martin mfl. (1998), som traff målt effekt på vei med R² = 0,97 og 2,7 W standardfeil. Fart ut fra effekt løses for hver bit av løypa. Lufttetthet fra temperatur og høyde. Vind som mot-/medvind langs kjøreretningen. <a href="https://doi.org/10.1123/jab.14.3.276">Martin mfl., J Appl Biomech 1998</a></li>
+    <li><b>Sittestilling (CdA)</b> <span class="tag">forskning</span> + <span class="tag">typiske verdier</span> – grunnverdi 0,36 m² på hoods. Oppsummerte vindtunnelstudier viser 15–20 % lavere luftmotstand i bukken og 30–35 % i tempostilling; vi bruker −17 % og −32 %. <a href="https://doi.org/10.1007/s12283-025-00495-7">Sports Engineering 2025 (oppsummering)</a> · <a href="https://doi.org/10.1016/j.jbiomech.2010.01.025">Defraeye mfl., J Biomech 2010</a></li>
+    <li><b>Underlag (Crr)</b> <span class="tag">typiske verdier</span> + <span class="tag">egne data</span> – underlag, dekk og trykk påvirker rullemotstanden mye, og vi har ikke funnet en god studie med sammenlignbare tall. Asfalt: landevei 0,005, gravel 0,006, tempo 0,0045, MTB-dekk 0,009, ganger 0,8 for glatt og 1,4 for grov asfalt. Grus og sti, tørt / vått: 0,012 / 0,016 for landevei og gravel. For MTB bruker vi 0,016 / 0,019, regnet baklengs fra wattdata i Trysil-Knut og Birkebeinerrittet (én rytter, to ritt). Disse tallene tar også med bremsing og ujevnheter, og de er usikre. Blandet løype får et snitt etter andelen grus. Du kan legge inn din egen Crr. <a href="https://pubmed.ncbi.nlm.nih.gov/23713547/">Bertucci mfl. 2013 (terreng: dekk, underlag og trykk påvirker Crr)</a></li>
+    <li><b>MTB-sittestilling</b> <span class="tag">typiske verdier</span> – rett styre og oppreist stilling: CdA 0,40 m².</li>
+    <li><b>Kroppsstørrelse</b> <span class="tag">forskning</span> – større ryttere har større luftmotstand, men ikke i takt med vekten. Hos konkurranseryttere øker CdA omtrent med kroppsvekt opphøyd i 0,32. Grunnverdiene over gjelder en rytter på 90 kg. En rytter på 70 kg får ca. 8 % lavere CdA, en på 110 kg ca. 7 % høyere. <a href="https://doi.org/10.1007/s004210100424">Heil, Eur J Appl Physiol 2001</a></li>
+    <li><b>Kjøring i gruppe</b> <span class="tag">forskning</span> + <span class="tag">egne data</span> – i små grupper på rekke har den som ligger bak 50–70 % av luftmotstanden til en som sykler alene. Midt i et stort felt er det mye lavere. Vi bruker 35 % lavere luftmotstand i le. Det stemmer med wattdata fra sju grupperitt (2019 og 2026), som ga 30–40 % lavere luftmotstand enn de samme rytterens ritt alene. <a href="https://doi.org/10.1016/j.jweia.2018.06.011">Blocken mfl., J Wind Eng Ind Aerodyn 2018</a></li>
+    <li><b>Vind</b> <span class="tag">antakelse</span> – værmeldingen gjelder 10 m høyde. Etter en vanlig logaritmisk vindprofil over åpent terreng er vinden ved rytteren rundt 55–65 %; vi bruker 65 %. I skog og mellom hus er den lavere.</li>
+    <li><b>Kraftkurve</b> <span class="tag">forskning</span> – kraft mot varighet beskrives med en potenslov. For lange varigheter beskriver potensloven data bedre enn critical power-modellen, som er laget for 2–15 min. Har du lagt inn tidligere ritt, lages kurven for lange varigheter fra dem. Med ett ritt antar vi at kraften faller ca. 8 % hver gang varigheten dobles (P ∝ t<sup>−0,12</sup>) <span class="tag">egne data</span>. Uten ritt brukes 5–60 min-verdiene, og med bare FTP en typisk helning (P ∝ t<sup>−0,08</sup>) <span class="tag">antakelse</span>. Over 9 timer trekker vi fra opptil 9 % ekstra <span class="tag">egne data</span>. <a href="https://doi.org/10.1007/s00421-023-05274-5">Drake mfl., Eur J Appl Physiol 2024</a> · <a href="https://doi.org/10.1007/s00421-021-04833-y">Leo mfl., Eur J Appl Physiol 2022 (oversikt)</a></li>
+    <li><b>Rytterprofil</b> <span class="tag">forskning</span> + <span class="tag">antakelse</span> – 5 sek, 1 min, 5 min og FTP brukes som mål på nevromuskulær kraft, anaerob kapasitet, VO₂maks og terskel (Coggan). Pinot og Grappe viste at sprintere er sterkest på korte varigheter og klatrere på mellomlange. Plasseringen på skalaen sprinter–utholdenhet regnes fra hvor bratt kurven din faller, og grensene er veiledende, ikke validert. <a href="https://doi.org/10.1055/s-0031-1279773">Pinot &amp; Grappe, Int J Sports Med 2011</a> · <a href="https://www.trainingpeaks.com/learn/articles/power-profiling/">Coggan, Power profiling (ikke fagfellevurdert)</a></li>
+    <li><b>Utholdenhet / holdbarhet</b> <span class="tag">forskning</span> + <span class="tag">antakelse</span> – kraften faller etter mye arbeid. En systematisk oversikt fant 10–20 % fall etter 2,5–15 kJ/kg med hard forutgående jobb, og mindre ved lav intensitet. Hos proffer var prestasjonen klart svekket etter ca. 40 kJ/kg. Norske studier (Almquist, Sandbakk og Rønnestad) fant at eliteryttere holdt sprintevnen etter langvarig sykling. Vi bruker et fall på 1,5 / 3 / 5 % per 10 kJ/kg etter de første 10 kJ/kg for høy / middels / lav holdbarhet, maks 25 %. <a href="https://doi.org/10.1007/s00421-025-05885-0">Systematisk oversikt, Eur J Appl Physiol 2025</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/36521188/">Proffer, IJSPP 2023</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8187900/">Almquist, Sandbakk &amp; Rønnestad 2021</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12116599/">Amatører, Front Sports Act Living 2025</a></li>
+    <li><b>Pacing</b> <span class="tag">forskning</span> + <span class="tag">antakelse</span> – studier med modeller og felttester viser at det er raskere å legge mer kraft i motbakke og motvind enn å holde jevn watt, med samme snitt. «Mer i bakkene» gir 7 % mer kraft per prosent stigning, mellom 55 % og 135 % av snittet. Snittwatten er den samme. Med jevn watt holdes watten lik overalt unntatt nedover, der farten er begrenset. Rådet om å holde igjen den første timen bygger på én rytters ritt: en start på 107 % av beste time-watt kostet mye senere. Hvor mye kraften varierer, er vårt valg. <a href="https://doi.org/10.1080/02640410600944709">Atkinson, Peacock &amp; Passfield, J Sports Sci 2007</a> · <a href="https://doi.org/10.1055/s-0030-1268440">Cangley mfl., Int J Sports Med 2011 (felttest)</a></li>
+    <li><b>Slik treffer modellen</b> <span class="tag">egne data</span> – testet mot én rytters ritt med wattmåler (2019–2026). En kurve for lange ritt laget fra ritt før målrittet bommet med −3 % (Trysil-Knut), −1 % (Birkebeinerrittet) og −7 % (Trondheim–Oslo, 17 t). FTP alene ga +34 % for Birkebeinerrittet. Luftmotstand alene, målt i triatlon med forbud mot drafting: CdA 0,32 – det samme som modellen bruker for en blanding av hoods og bukk.</li>
+  </ol>
+  <p>Ikke med ennå: vær som endrer seg underveis, hvilke deler av løypa som er grus, svinger og bremsing, varme og ernæring. Planlagt senere: henting av verdier fra f.eks. Garmin eller Strava.</p>
+</section>
+
+<script>
+{
+const $=s=>document.querySelector(s),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt=(n,d=0)=>n.toLocaleString('nb-NO',{minimumFractionDigits:d,maximumFractionDigits:d});
+const KEY='rittanalyse.v2',OLD='rittanalyse.v1',G=9.81,ETA=.976;
+const DEF={nm:'',kg:75,ftp:250,p5:0,p60:0,p300:0,p1200:0,p3600:0,races:[{t:'',w:0},{t:'',w:0},{t:'',w:0}],dur:'mid',ws:3,wd:225,tc:15,vmax:65,goal:'est',goalT:'',pause:20,
+  grp:'solo',gshare:70,bike:'road',bkg:8.5,aq:'n',off:0,wet:'dry',crrO:0,drp:40,aer:0,pace:'var',route:null,rname:''};
+let st=Object.assign({},DEF);
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)st=Object.assign({},DEF,s);
+  else{const o=JSON.parse(localStorage.getItem(OLD)||'null');if(o){delete o.crr;st=Object.assign({},DEF,o)}}}catch(e){}
+if(!Array.isArray(st.races)||st.races.length!==3)st.races=DEF.races.map(r=>({...r}));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+
+// ---------- løype ----------
+function hav(a,b){const R=6371000,t=Math.PI/180,dl=(b[0]-a[0])*t,dn=(b[1]-a[1])*t,x=Math.sin(dl/2)**2+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function brg(a,b){const t=Math.PI/180,y=Math.sin((b[1]-a[1])*t)*Math.cos(b[0]*t),x=Math.cos(a[0]*t)*Math.sin(b[0]*t)-Math.sin(a[0]*t)*Math.cos(b[0]*t)*Math.cos((b[1]-a[1])*t);return(Math.atan2(y,x)/t+360)%360}
+function resample(p,step){const r=[p[0].slice()];let acc=0,pr=p[0];for(let i=1;i<p.length;i++){const q=p[i];let d=hav(pr,q);while(acc+d>=step){const f=(step-acc)/d,m=[pr[0]+(q[0]-pr[0])*f,pr[1]+(q[1]-pr[1])*f,pr[2]+(q[2]-pr[2])*f];r.push(m);pr=m;d=hav(pr,q);acc=0}acc+=d;pr=q}
+  if(acc>step*.3)r.push(p[p.length-1].slice());return r.map(x=>[+x[0].toFixed(5),+x[1].toFixed(5),+x[2].toFixed(1)])}
+function parseGPX(t){const d=new DOMParser().parseFromString(t,'application/xml');let ps=[...d.getElementsByTagName('trkpt')];if(!ps.length)ps=[...d.getElementsByTagName('rtept')];
+  const o=[];let he=false;for(const p of ps){const la=+p.getAttribute('lat'),lo=+p.getAttribute('lon');if(!isFinite(la)||!isFinite(lo))continue;const e=p.getElementsByTagName('ele')[0],el=e?+e.textContent:NaN;if(isFinite(el))he=true;o.push([la,lo,isFinite(el)?el:0])}
+  return{pts:o,he,name:((d.getElementsByTagName('name')[0]||{}).textContent||'').trim()}}
+function demo(){const p=[],bump=(km,c,w,h)=>Math.abs(km-c)<w?h*(1+Math.cos(Math.PI*(km-c)/w))/2:0;
+  for(let i=0;i<=1400;i++){const km=i/10;p.push([60.6+km*.0085,10.6+.06*Math.sin(km/18),
+  200+25*Math.sin(km/6)+bump(km,32,4,190)+bump(km,85,7,330)+bump(km,121,1.6,85)])}return resample(p,150)}
+function segs(pts){const tot=pts.reduce((a,p,i)=>i?a+hav(pts[i-1],p):0,0),step=cl(tot/1200,40,400),r=resample(pts,step);
+  const sm=r.map((p,i)=>{let s=0,c=0;for(let k=-3;k<=3;k++){const q=r[i+k];if(q){s+=q[2];c++}}return s/c});
+  const out=[];let x=0;for(let i=1;i<r.length;i++){const L=hav(r[i-1],r[i]);if(L<1)continue;out.push({x,L,g:cl((sm[i]-sm[i-1])/L,-.25,.25),br:brg(r[i-1],r[i]),e0:sm[i-1],e1:sm[i],ele:(sm[i]+sm[i-1])/2});x+=L}return out}
+
+// ---------- utstyr og fysikk (Martin mfl. 1998) ----------
+const CDA_B={road:.36,gravel:.36,mtb:.40,tt:.36},DROP=.83,AERO=.68,GRP=.35,WZ=.65;
+const CRR_A={road:.005,gravel:.006,mtb:.009,tt:.0045},AQ={g:.8,n:1,r:1.4},CRR_O={dry:{road:.012,gravel:.012,mtb:.016,tt:.012},wet:{road:.016,gravel:.016,mtb:.019,tt:.016}};
+const BKG={road:8.5,gravel:9.5,mtb:12,tt:9};
+const sizeF=()=>st.kg>30?(st.kg/90)**.32:1;   // Heil 2001: CdA ∝ kroppsvekt^0,32, referanse 90 kg
+function cda(){if(st.bike==='mtb')return CDA_B.mtb*sizeF();const a=st.bike==='tt'?st.aer/100:0,d=(1-a)*st.drp/100,h=1-a-d;return CDA_B[st.bike]*(h+d*DROP+a*AERO)*sizeF()}
+const grpF=()=>st.grp==='grp'?1-GRP*st.gshare/100:1;
+function crr(){if(st.crrO>0)return st.crrO;const o=st.off/100;return(1-o)*CRR_A[st.bike]*AQ[st.aq]+o*CRR_O[st.wet][st.bike]}
+let CRR=.005;
+function powerAt(v,s,m,C){const va=v+s.wh,th=Math.atan(s.g);
+  return(.5*s.rho*C*va*Math.abs(va)*v+CRR*m*G*Math.cos(th)*v+m*G*Math.sin(th)*v)/ETA}
+function speedFor(P,s,m,C,vmax){let lo=.3,hi=vmax;if(powerAt(hi,s,m,C)<=P)return hi;for(let i=0;i<40;i++){const md=(lo+hi)/2;if(powerAt(md,s,m,C)>P)hi=md;else lo=md}return lo}
+
+// ---------- kraftkurve ----------
+const H9=9*3600;
+const ultra=t=>t>H9?1-.06*Math.min(1.5,(t-H9)/(8.4*3600)):1;   // ekstra fall over 9 t (egne data, n=1)
+function racePts(){return st.races.map(r=>[parseT(r.t),+r.w||0]).filter(x=>x[0]>=1800&&x[1]>30)}
+function logfit(p){const X=p.map(q=>Math.log(q[0])),Y=p.map(q=>Math.log(q[1])),mx=X.reduce((a,b)=>a+b)/X.length,my=Y.reduce((a,b)=>a+b)/Y.length;
+  let sxy=0,sxx=0;X.forEach((x,i)=>{sxy+=(x-mx)*(Y[i]-my);sxx+=(x-mx)**2});return{mx,my,k:sxx>0?-sxy/sxx:NaN}}
+const law=(L,t)=>L.a*t**-L.k;
+// Lange varigheter: fra tidligere ritt hvis de finnes, ellers fra 5–60 min (Drake mfl. 2024)
+function fitLong(){const R=racePts();
+  if(R.length){const p=R.slice();if(st.p3600>0)p.push([3600,st.p3600]);const ts=p.map(q=>q[0]),spread=Math.max(...ts)/Math.min(...ts)>=1.5;
+    const f=logfit(p);let k=.12,fixed=true;if(p.length>=2&&spread&&isFinite(f.k)){k=cl(f.k,.04,.2);fixed=false}
+    return{k,a:Math.exp(f.my+k*f.mx),races:true,n:R.length,fixed,est:false}}
+  const p=userShort().filter(x=>x[0]>=300);if(p.length<2)return{k:.08,a:st.ftp*3600**.08,est:true,races:false};
+  const f=logfit(p),k=cl(f.k,.03,.2);return{k,a:Math.exp(f.my+k*f.mx),est:false,races:false}}
+function userShort(){return[[5,st.p5],[60,st.p60],[300,st.p300],[1200,st.p1200],[3600,st.p3600||st.ftp]].filter(x=>x[1]>0)}
+function anchors(L){const p=[[5,st.p5],[60,st.p60],[300,st.p300],[1200,st.p1200]].filter(x=>x[1]>0);
+  p.push([3600,st.p3600>0?st.p3600:L.races?law(L,3600):st.ftp]);return p}
+function pFresh(t,L){const A=anchors(L),lg=Math.log;let v;const last=A[A.length-1];
+  if(t>=last[0])v=law(L,t)*(L.races||!(st.p3600>0)?1:last[1]/law(L,last[0]));
+  else if(t<=A[0][0])v=A[0][0]>=300?law(L,t)*A[0][1]/law(L,A[0][0]):A[0][1];
+  else for(let i=1;i<A.length;i++){const[a,pa]=A[i-1],[b,pb]=A[i];if(t<=b){const f=(lg(t)-lg(a))/(lg(b)-lg(a));v=Math.exp(lg(pa)+(lg(pb)-lg(pa))*f);break}}
+  return v*ultra(t)}
+const DUR={low:.05,mid:.03,high:.015};
+const durF=kjkg=>Math.max(.75,1-DUR[st.dur]*Math.max(0,kjkg-10)/10);
+// Hele rittet: rittdata har holdbarheten i seg; ellers potenslov × holdbarhet ved halvveis arbeid
+const capFor=(r,L)=>pFresh(r.t,L)*(L.races?1:durF(r.W/1000/2/st.kg));
+
+// ---------- simulering ----------
+let C=null;
+function ctx(){CRR=crr();const sg=segs(st.route||demo());for(const s of sg){const rel=(st.wd-s.br)*Math.PI/180;s.wh=st.ws*WZ*Math.cos(rel);s.rho=1.225*(288.15/(273.15+st.tc))*Math.exp(-s.ele/8400)}
+  return{sg,m:st.kg+st.bkg,C:cda()*grpF(),vmax:st.vmax/3.6}}
+// pacing: «mer i bakkene» = +7 % per % stigning, 55–135 % av snitt; skaleres så snittet (tidsvektet) blir P
+const pf=s=>st.pace==='var'?cl(1+.07*s.g*100,.55,1.35):1;
+function ride(P){let sc=1,res=null;
+  for(let it=0;it<6;it++){let t=0,W=0,W4=0;const v=[],tw=[],pw=[];
+    for(const s of C.sg){const tg=P*sc*pf(s),sp=speedFor(tg,s,C.m,C.C,C.vmax),dt=s.L/sp,p=Math.max(0,Math.min(tg,powerAt(sp,s,C.m,C.C)));t+=dt;W+=p*dt;W4+=p**4*dt;v.push(sp);tw.push(W);pw.push(p)}
+    res={t,W,v,tw,pw,np:(W4/t)**.25};const avg=W/t;if(Math.abs(avg-P)<.15)break;sc*=P/avg}return res}
+function solveTime(T){let lo=20,hi=1500;for(let i=0;i<34;i++){const m=(lo+hi)/2;if(ride(m).t>T)lo=m;else hi=m}return hi}
+function sustain(L){let P=st.ftp*.75,r=null;for(let i=0;i<10;i++){r=ride(P);const Pn=capFor(r,L);if(Math.abs(Pn-P)<.3){P=Pn;break}P=Pn}return{P,r:ride(P)}}
+function climbs(sg){const e=sg.map(s=>s.e1),n=e.length,res=[];let i=0;
+  while(i<n-1){let lo=i;while(lo<n-1&&e[lo+1]<=e[lo]+.01)lo++;if(lo>=n-2)break;let hi=lo,top=lo;
+    for(let j=lo+1;j<n;j++){if(e[j]>e[top])top=j;if(e[top]-e[j]>15||j===n-1){hi=top;break}}
+    let a=lo+1,b=hi;while(a<b&&sg[a].g<.015)a++;while(b>a&&sg[b].g<.015)b--;
+    const gain=e[b]-e[a-1],len=sg[b].x+sg[b].L-sg[a].x;if(gain>=30&&len>0&&gain/len>=.025)res.push({a,b,gain,len,g:gain/len});i=Math.max(hi,lo+1)}return res}
+
+// ---------- visning ----------
+function hm(sec){const h=Math.floor(sec/3600),m=Math.round(sec%3600/60);return m===60?`${h+1}:00`:`${h}:${String(m).padStart(2,'0')}`}
+function ms(sec){return sec<3600?`${Math.floor(sec/60)}:${String(Math.round(sec%60)).padStart(2,'0')}`:hm(sec)}
+function parseT(s){const m=String(s||'').trim().match(/^(\d{1,2})(?::|\.|,)?(\d{2})?$/);if(!m)return NaN;return(+m[1])*3600+(+(m[2]||0))*60}
+let last=null;
+function run(){save();
+  if(!(st.kg>30&&st.ftp>50)){$('#verdict').textContent='Legg inn vekt og FTP for å komme i gang.';return}
+  C=ctx();const L=fitLong(),dist=C.sg.reduce((a,s)=>a+s.L,0),climbM=C.sg.reduce((a,s)=>a+Math.max(0,s.e1-s.e0),0);
+  const cap=sustain(L),pause=(st.pause||0)*60;let mode=st.goal,P,r,T=parseT(st.goalT);
+  if(mode==='time'&&!(T>pause+600))mode='est';
+  if(mode==='time'){P=solveTime(T-pause);r=ride(P)}else{P=cap.P;r=cap.r}
+  const capAtT=capFor(r,L),margin=(capAtT-P)/capAtT,avgV=dist/r.t;
+  // første time: snitt planlagt og anbefalt tak
+  let t1=0,w1=0;for(let i=0;i<C.sg.length&&t1<3600;i++){const dt=C.sg[i].L/r.v[i];t1+=dt;w1+=r.pw[i]*dt}const first=Math.max(P,w1/t1)*1.05;
+  const cl_=climbs(C.sg).map((c,i)=>{const sub=C.sg.slice(c.a,c.b+1);let tP=0,wP=0;sub.forEach((s,j)=>{const dt=s.L/r.v[c.a+j];tP+=dt;wP+=r.pw[c.a+j]*dt});const pc=wP/tP;
+    const Wb=r.tw[Math.max(0,c.a-1)],fat=durF(Wb/1000/st.kg);
+    let kap=pc,tK=tP;for(let it=0;it<12;it++){kap=Math.max(pc,pFresh(tK,L)*fat);tK=0;sub.forEach(s=>tK+=s.L/speedFor(kap,s,C.m,C.C,C.vmax))}
+    return{...c,i:i+1,x0:C.sg[c.a].x,tP,pc,kap,tK,fat,over:pc>pFresh(tP,L)*fat+1}});
+  last={L,dist,climbM,cap,P,r,mode,T,pause,capAtT,margin,cl:cl_,avgV};
+  const kmh=v=>fmt(v*3.6,1),tot=r.t+pause;
+  let v;if(mode==='time'){v=margin>=.03?`Målet på <em>${hm(T)}</em> ser realistisk ut – du trenger ${Math.round(P)} W i snitt, og tåler rundt ${Math.round(capAtT)} W så lenge.`
+      :margin>=-.03?`Målet på <em>${hm(T)}</em> er på grensen – ${Math.round(P)} W i snitt, omtrent det du tåler så lenge (${Math.round(capAtT)} W).`
+      :`Målet på <em>${hm(T)}</em> er tøft – det krever ${Math.round(P)} W i snitt, mens du tåler rundt ${Math.round(capAtT)} W så lenge.`}
+  else v=`Med dagens kapasitet er estimatet <em>${hm(tot)}</em> – ${Math.round(P)} W i snitt, ${kmh(avgV)} km/t i snitt.`;
+  const best=cl_.slice().sort((a,b)=>(b.tP-b.tK)-(a.tP-a.tK))[0];
+  if(best&&best.tP-best.tK>20)v+=` Mest å hente i stigning ${best.i}: ${ms(best.tP-best.tK)} raskere hvis du gir det du tåler der (${Math.round(best.kap)} W) – betales igjen senere i rittet.`;
+  if(r.t>5400)v+=` Ikke gå hardere ut enn ca. ${Math.round(first)} W den første timen.`;
+  $('#verdict').innerHTML=v+(L.races?'':` <span class="warn small" style="display:inline-block;margin-top:6px">Estimatet bygger på FTP og korte drag. For lange ritt treffer det mye bedre med et tidligere ritt lagt inn.</span>`);
+  $('#kpis').innerHTML=[[hm(tot),`total tid med ${Math.round(pause/60)} min pause`],[`${kmh(avgV)} km/t`,'snittfart i bevegelse'],[`${Math.round(P)} W`,`${fmt(P/st.kg,2)} W/kg · NP ca. ${Math.round(r.np)} W`],
+    [`${fmt(dist/1000,0)} km`,`${fmt(climbM,0)} høydemeter`],[`${fmt(r.W/1000,0)} kJ`,`${fmt(r.W/1000/st.kg,0)} kJ/kg arbeid`],[`${Math.round(capAtT)} W`,L.races?'tåler så lenge (fra rittene dine)':`tåler så lenge (holdbarhet ${({low:'lav',mid:'middels',high:'høy'})[st.dur]})`],
+    ...(r.t>5400?[[`≤ ${Math.round(first)} W`,'første time – ikke gå hardere ut']]:[])]
+    .map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
+  $('#climbs').innerHTML=cl_.length?cl_.map(c=>`<tr><td>${c.i}</td><td class="n">${fmt(c.x0/1000,1)}</td><td class="n">${fmt(c.len/1000,1)} km</td><td class="n">${fmt(c.g*100,1)} %</td><td class="n">${Math.round(c.gain)} m</td><td class="n ${c.over?'no':''}">${ms(c.tP)}<br><span class="small">${Math.round(c.pc)} W</span></td><td class="n">${Math.round(c.kap)} W<br><span class="small">${fmt(c.kap/st.kg,1)} W/kg${c.fat<.995?` · −${Math.round((1-c.fat)*100)} % slitasje`:''}</span></td><td class="n">${ms(c.tK)}<br><span class="small">−${ms(Math.max(0,c.tP-c.tK))}</span></td></tr>`).join('')
+    :'<tr><td colspan="8" class="small">Ingen stigninger med minst 30 høydemeter og 2,5 % snitt.</td></tr>';
+  const B=[[-1,-.04,'Bratt ned'],[-.04,-.01,'Ned'],[-.01,.01,'Flatt'],[.01,.04,'Slakt opp'],[.04,.07,'Opp'],[.07,1,'Bratt opp']];
+  const bt=B.map(()=>({t:0,d:0}));C.sg.forEach((s,i)=>{const k=B.findIndex(b=>s.g>=b[0]&&s.g<b[1]);bt[k].t+=s.L/r.v[i];bt[k].d+=s.L});
+  $('#bins').innerHTML=B.map((b,i)=>`<tr><td>${b[2]} <span class="small">${b[0]<=-1?'&lt; −4':b[1]>=1?'&gt; 7':`${fmt(b[0]*100)} til ${fmt(b[1]*100)}`} %</span></td><td class="n">${fmt(bt[i].d/1000,0)}</td><td><div class="hb"><i style="width:${(bt[i].t/r.t*100).toFixed(1)}%"></i></div></td><td class="n">${hm(bt[i].t)}</td></tr>`).join('');
+  const up=bt[4].t+bt[5].t+bt[3].t;$('#workNote').textContent=`${Math.round(up/r.t*100)} % av tiden går i motbakke. Arbeidet tilsvarer ${fmt(r.W/1000/st.kg,0)} kJ/kg – hos proffer er prestasjonen målbart svekket fra rundt 40 kJ/kg.`;
+  renderProfile(L);drawProf();drawPD()}
+
+function renderProfile(L){const f=st.ftp,sh=userShort().filter(x=>x[0]>=300),ks=sh.length>=2?cl(logfit(sh).k,.03,.2):NaN,est=!isFinite(ks);
+  const pos=est?0:cl((ks-.04)/(.14-.04),0,1);
+  const ratios=[[5,'5 sek'],[60,'1 min'],[300,'5 min'],[1200,'20 min']].filter(x=>st[{5:'p5',60:'p60',300:'p300',1200:'p1200'}[x[0]]]>0).map(([t,n])=>`${n}: ${fmt(pFresh(t,L)/st.kg,1)} W/kg (${Math.round(pFresh(t,L)/f*100)} % av FTP)`);
+  const label=est?'ukjent – trenger flere kraftverdier':pos<.33?'utholdenhetsprofil – flat kurve, holder kraften lenge':pos<.66?'allsidig profil':'eksplosiv profil – sterk på korte drag, faller raskere over tid';
+  const longTxt=L.races?` For lange ritt: kraften faller ca. ${fmt((1-2**-L.k)*100,1)} % hver gang varigheten dobles${L.fixed?' (antatt – legg inn ett ritt til med annen lengde for din egen verdi)':' (fra rittene dine)'}.`:'';
+  $('#profBox').innerHTML=`<span class="fld" style="margin-top:4px">Profil <span class="tag">veiledende</span></span>
+    <div class="scale" aria-hidden="true" style="${est?'opacity:.35':''}">${est?'':`<i style="left:${(pos*100).toFixed(0)}%"></i>`}</div><div><span>Utholdenhet</span><span>Allsidig</span><span>Eksplosiv</span></div>
+    <p class="small"><b>${label}</b>. FTP ${fmt(f/st.kg,2)} W/kg.${ratios.length?' '+ratios.join(' · ')+'.':''} ${est?'Legg inn 5 og 20 min for å plassere profilen.':`Fra 5 til 60 min faller kraften ca. ${fmt((1-2**-ks)*100,1)} % hver gang varigheten dobles.`}${longTxt}</p>`;
+  const R=racePts(),h1=law(L,3600);
+  $('#raceInfo').innerHTML=R.length?`Kurven for lange ritt bygger på ${R.length} ritt. Den gir ca. ${Math.round(h1)} W for 1 time${st.p3600>0?'':' (regnet ut)'}, ${Math.round(pFresh(4*3600,L))} W for 4 t og ${Math.round(pFresh(10*3600,L))} W for 10 t.${st.ftp>h1*1.12?` <span class="warn">FTP-en din (${st.ftp} W) ligger godt over det rittene tilsier for 1 time.</span>`:''}`:'';
+  $('#durNote').textContent=L.races?'Brukes nå bare for stigningene. For hele rittet ligger holdbarheten allerede i rittdataene dine.':'Hvor mye kraften din faller etter mange timer. Middels hvis du ikke vet.'}
+
+// grafer
+const sP=$('#sProf'),sD=$('#sPD');
+function drawProf(){if(!last)return;const W=sP.clientWidth,H=sP.clientHeight;if(!W||!H)return;const sg=C.sg,dist=last.dist,pl=40,pr=10,pt=10,pb=24,w=W-pl-pr,h=H-pt-pb;
+  const e0=Math.min(...sg.map(s=>s.ele)),e1=Math.max(...sg.map(s=>s.ele))+1,X=d=>pl+d/dist*w,Y=e=>pt+h-(e-e0)/(e1-e0)*h*.9;
+  let a=`M${X(0)},${pt+h}`;sg.forEach(s=>a+=`L${X(s.x+s.L/2).toFixed(1)},${Y(s.ele).toFixed(1)}`);a+=`L${X(dist)},${pt+h}Z`;
+  const cs=last.cl.map(c=>{let d=`M${X(sg[c.a].x).toFixed(1)},${pt+h}`;for(let j=c.a;j<=c.b;j++)d+=`L${X(sg[j].x+sg[j].L/2).toFixed(1)},${Y(sg[j].ele).toFixed(1)}`;d+=`L${X(sg[c.b].x+sg[c.b].L).toFixed(1)},${pt+h}Z`;
+    const mx=X((sg[c.a].x+sg[c.b].x)/2),my=Y(sg[c.b].ele)-8;return`<path d="${d}" fill="${c.over?'#e5484d':'#f2c200'}" opacity=".85"/><text x="${mx}" y="${Math.max(12,my)}" fill="#fff" font-size="12" font-weight="700" text-anchor="middle">${c.i}</text>`}).join('');
+  const tk=dist>300e3?100e3:dist>120e3?20e3:dist>50e3?10e3:5e3;let t='';for(let d=0;d<=dist;d+=tk)t+=`<text x="${X(d)}" y="${H-6}" fill="#c9cfd2" font-size="12" text-anchor="middle">${d/1000}</text>`;
+  sP.innerHTML=`<path d="${a}" fill="#5d666c"/>${cs}${t}<text x="${pl-6}" y="${pt+10}" fill="#c9cfd2" font-size="12" text-anchor="end">${Math.round(e1)}</text><text x="${pl-6}" y="${pt+h}" fill="#c9cfd2" font-size="12" text-anchor="end">${Math.round(e0)}</text><text x="${W-pr}" y="${H-6}" fill="#c9cfd2" font-size="12" text-anchor="end">km</text>`}
+function drawPD(){if(!last)return;const W=sD.clientWidth,H=sD.clientHeight;if(!W||!H)return;const{L,r,cl}=last,pl=44,pr=10,pt=10,pb=24,w=W-pl-pr,h=H-pt-pb;
+  const R=racePts(),tmax=Math.max(4*3600,r.t*1.1,...R.map(q=>q[0]*1.1));
+  const t0=Math.log(5),t1=Math.log(tmax),X=t=>pl+(Math.log(t)-t0)/(t1-t0)*w;
+  const pts=[];for(let i=0;i<=80;i++){const t=Math.exp(t0+(t1-t0)*i/80);pts.push([t,pFresh(t,L)])}
+  const pmax=Math.max(...pts.map(p=>p[1]),...cl.map(c=>c.kap))*1.08,pmin=0,Y=p=>pt+h-(p-pmin)/(pmax-pmin)*h;
+  const line=pts.map((p,i)=>`${i?'L':'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
+  const tired=pts.map((p,i)=>`${i?'L':'M'}${X(p[0]).toFixed(1)},${Y(p[1]*durF(r.W/1000/st.kg)).toFixed(1)}`).join('');
+  const ticks=[[5,'5 s'],[60,'1 min'],[300,'5 min'],[1200,'20 min'],[3600,'1 t'],[4*3600,'4 t'],[12*3600,'12 t']].filter(x=>Math.log(x[0])<=t1);
+  let tk=ticks.map(([t,n])=>`<line x1="${X(t)}" x2="${X(t)}" y1="${pt}" y2="${pt+h}" stroke="rgba(255,255,255,.08)"/><text x="${X(t)}" y="${H-6}" fill="#c9cfd2" font-size="12" text-anchor="middle">${W<420&&n.includes('s')&&t>5?'':n}</text>`).join('');
+  const step=pmax>900?250:pmax>400?100:50;for(let p=step;p<pmax;p+=step)tk+=`<text x="${pl-6}" y="${Y(p)+4}" fill="#c9cfd2" font-size="12" text-anchor="end">${p}</text>`;
+  const dots=cl.map(c=>`<line x1="${X(c.tP).toFixed(1)}" x2="${X(c.tP).toFixed(1)}" y1="${Y(c.pc).toFixed(1)}" y2="${Y(c.kap).toFixed(1)}" stroke="#7fd4c9" stroke-width="1.5"/><circle cx="${X(c.tP).toFixed(1)}" cy="${Y(c.kap).toFixed(1)}" r="6" fill="#7fd4c9" stroke="#2f3438" stroke-width="2"/><circle cx="${X(c.tP).toFixed(1)}" cy="${Y(c.pc).toFixed(1)}" r="5" fill="${c.over?'#e5484d':'#f2c200'}" stroke="#2f3438" stroke-width="2"/><text x="${(X(c.tP)+9).toFixed(1)}" y="${(Y(c.kap)+4).toFixed(1)}" fill="#fff" font-size="12" font-weight="700">${c.i}</text>`).join('');
+  const plan=`<line x1="${pl}" x2="${W-pr}" y1="${Y(last.P).toFixed(1)}" y2="${Y(last.P).toFixed(1)}" stroke="#f2c200" stroke-width="1.5" stroke-dasharray="6 5"/><text x="${pl+4}" y="${(Y(last.P)-6).toFixed(1)}" fill="#f2c200" font-size="12">planlagt snitt ${Math.round(last.P)} W</text>`;
+  const own=[[5,st.p5],[60,st.p60],[300,st.p300],[1200,st.p1200],[3600,st.p3600]].filter(x=>x[1]>0).map(([t,p])=>`<circle cx="${X(t).toFixed(1)}" cy="${Y(p).toFixed(1)}" r="3.5" fill="#fff"/>`).join('')
+    +R.map(([t,p])=>`<rect x="${(X(t)-4).toFixed(1)}" y="${(Y(p)-4).toFixed(1)}" width="8" height="8" fill="#fff"/>`).join('');
+  const rideDot=`<rect x="${(X(r.t)-5).toFixed(1)}" y="${(Y(last.P)-5).toFixed(1)}" width="10" height="10" fill="#f2c200" transform="rotate(45 ${X(r.t).toFixed(1)} ${Y(last.P).toFixed(1)})"/><text x="${(X(r.t)-8).toFixed(1)}" y="${(Y(last.P)-10).toFixed(1)}" fill="#fff" font-size="12" text-anchor="end">hele rittet</text>`;
+  sD.innerHTML=`${tk}<path d="${line}" fill="none" stroke="#19a99c" stroke-width="2.5"/><path d="${tired}" fill="none" stroke="#7fd4c9" stroke-width="2" stroke-dasharray="5 4"/>${plan}${own}${dots}${rideDot}<text x="${pl}" y="${pt+8}" fill="#c9cfd2" font-size="12">W</text>`}
+const ro1=new ResizeObserver(drawProf);ro1.observe(sP);const ro2=new ResizeObserver(drawPD);ro2.observe(sD);
+
+// ---------- kontroller ----------
+let tm=null;const recalc=()=>{clearTimeout(tm);tm=setTimeout(run,80)};
+const NUM=['kg','ftp','p5','p60','p300','p1200','p3600','ws','tc','vmax','pause','bkg','drp','aer','gshare','off','crrO'];
+const SEG=[['#sDur','dur'],['#sGoal','goal'],['#sBike','bike'],['#sGrp','grp'],['#sWet','wet'],['#sPace','pace']];
+function sync(){for(const k of['kg','ftp','ws','tc','vmax','pause','bkg','drp','aer','gshare','off'])$('#'+k).value=st[k];
+  for(const k of['p5','p60','p300','p1200','p3600','crrO'])$('#'+k).value=st[k]||'';
+  st.races.forEach((r,i)=>{$('#r'+i+'t').value=r.t||'';$('#r'+i+'w').value=r.w||''});
+  $('#wd').value=String(st.wd);$('#nm').value=st.nm||'';$('#aq').value=st.aq;$('#goal').value=st.goalT;
+  for(const[id,key]of SEG)document.querySelectorAll(id+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st[key]));
+  $('#goalRow').hidden=st.goal!=='time';$('#aeroRow').hidden=st.bike!=='tt';$('#dropRow').hidden=st.bike==='mtb';$('#gRow').hidden=st.grp!=='grp';$('#wetRow').hidden=!(st.off>0);
+  $('#vDrop').textContent=st.drp+' %';$('#vAero').textContent=st.aer+' %';$('#vG').textContent=st.gshare+' %';$('#vOff').textContent=st.off+' %';
+  const c=cda();$('#cdaInfo').textContent=`Luftmotstand (CdA): ${fmt(c,3)} m²${st.grp==='grp'?` alene, ${fmt(c*grpF(),3)} i snitt med gruppe`:''} · rullemotstand (Crr): ${fmt(crr(),4)}${st.crrO>0?' (egen)':''} · systemvekt ${fmt(st.kg+st.bkg,1)} kg`}
+for(const k of NUM)$('#'+k).addEventListener('input',e=>{st[k]=+String(e.target.value).replace(',','.')||0;sync();recalc()});
+for(let i=0;i<3;i++){$('#r'+i+'t').addEventListener('input',e=>{st.races[i].t=e.target.value;recalc()});$('#r'+i+'w').addEventListener('input',e=>{st.races[i].w=+e.target.value||0;recalc()})}
+$('#wd').addEventListener('input',e=>{st.wd=+e.target.value;recalc()});$('#aq').addEventListener('input',e=>{st.aq=e.target.value;sync();recalc()});
+$('#goal').addEventListener('input',e=>{st.goalT=e.target.value;recalc()});
+for(const[id,key]of SEG)$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st[key]=b.dataset.v;
+  if(key==='bike'){st.bkg=BKG[b.dataset.v];st.off=(b.dataset.v==='mtb'||b.dataset.v==='gravel')?100:0;if(b.dataset.v!=='tt')st.aer=0;else if(!st.aer)st.aer=70}
+  if(key==='goal'&&st.goal==='time'&&!st.goalT&&last)st.goalT=hm(last.r.t*0.95+last.pause);sync();recalc()});
+function rinfo(){const sg=segs(st.route||demo()),d=sg.reduce((a,s)=>a+s.L,0),c=sg.reduce((a,s)=>a+Math.max(0,s.e1-s.e0),0);
+  $('#rName').textContent=st.route?(st.rname||'Egen løype'):'Eksempelløype (oppdiktet)';$('#rInfo').textContent=`${fmt(d/1000,0)} km · ca. ${fmt(c,0)} høydemeter`}
+async function load(f){if(!f)return;try{const g=parseGPX(await f.text());if(g.pts.length<2)throw new Error('fant ingen spor');st.route=resample(g.pts,80);st.rname=g.name||f.name.replace(/\.gpx$/i,'');rinfo();recalc();if(!g.he)$('#rInfo').textContent+=' · mangler høyde, regnes som flat'}
+  catch(e){$('#rInfo').textContent='Kunne ikke lese filen: '+(e.message||'ukjent feil')}}
+// profilkode
+const PK=['nm','kg','ftp','p5','p60','p300','p1200','p3600','races','dur','bike','bkg','drp','aer'];
+function encode(){const o={v:1};PK.forEach(k=>o[k]=st[k]);return'UTH1.'+btoa(unescape(encodeURIComponent(JSON.stringify(o))))}
+function decode(c){c=String(c||'').trim().replace(/\s+/g,'');if(!c.startsWith('UTH1.'))throw new Error('koden må starte med UTH1.');const o=JSON.parse(decodeURIComponent(escape(atob(c.slice(5)))));
+  const n={};PK.forEach(k=>{if(o[k]!==undefined)n[k]=o[k]});if(!(n.kg>30))throw new Error('mangler vekt');
+  if(!Array.isArray(n.races)||n.races.length!==3)n.races=DEF.races.map(r=>({...r}));n.races=n.races.map(r=>({t:String(r.t||'').slice(0,6),w:+r.w||0}));
+  for(const k of['kg','ftp','p5','p60','p300','p1200','p3600','bkg','drp','aer'])if(n[k]!==undefined)n[k]=+n[k]||0;n.nm=String(n.nm||'').slice(0,40);
+  if(n.dur&&!DUR[n.dur])delete n.dur;if(n.bike&&!BKG[n.bike])delete n.bike;return n}
+$('#pCopy').addEventListener('click',async()=>{const c=encode();$('#pcode').value=c;try{await navigator.clipboard.writeText(c);$('#pMsg').textContent='Koden er kopiert.'}catch(e){$('#pcode').select();$('#pMsg').textContent='Koden står i feltet – merk og kopier den.'}});
+$('#pUse').addEventListener('click',()=>{try{const n=decode($('#pcode').value);if(n.bike&&n.bike!==st.bike)st.off=(n.bike==='mtb'||n.bike==='gravel')?100:0;Object.assign(st,n);sync();recalc();$('#pMsg').textContent=`Profilen${n.nm?' til '+n.nm:''} er lagt inn.`}catch(e){$('#pMsg').textContent='Kunne ikke lese koden: '+e.message}});
+$('#nm').addEventListener('input',e=>{st.nm=e.target.value.slice(0,40);save()});
+$('#gpx').addEventListener('change',e=>load(e.target.files[0]));$('#demo').addEventListener('click',()=>{st.route=null;st.rname='';rinfo();recalc()});
+const dz=$('#drop');dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('on')});dz.addEventListener('dragleave',()=>dz.classList.remove('on'));dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('on');load(e.dataTransfer.files[0])});
+sync();rinfo();run();
+}
+</script>
+</body>
+</html>
