@@ -32,7 +32,7 @@ button,select,input{font:inherit;color:inherit}
 </style>
 <header class="band top">
   <h1>Rittanalyse: hvor fort går rittet for deg?</h1>
-  <p>Velg et ritt, legg inn vekt og FTP, og trykk Beregn. Vil du ha et sikrere svar, kan du legge inn mer under «Gjør estimatet sikrere».</p>
+  <p>Velg et ritt, legg inn vekt og FTP, og trykk Beregn. Vil du ha et sikrere svar, kan du legge inn mer wattdata og forholdene på rittdagen under resultatet.</p>
   <p class="small"><b>Personvern:</b> alt regnes ut i nettleseren din. Ingenting du legger inn sendes noe sted, og siden henter ingenting fra internett etter at den er lastet. Verdiene lagres bare i denne nettleseren.</p>
 </header>
 
@@ -40,6 +40,7 @@ button,select,input{font:inherit;color:inherit}
 .board{background:var(--asph);color:#f4f4f0;border-radius:16px;padding:18px clamp(14px,2.4vw,28px);display:grid;gap:16px}
 .verdict{font:700 clamp(24px,2.8vw,34px)/1.1 "Barlow Condensed","Roboto Condensed","Arial Narrow",sans-serif;margin:0;text-wrap:balance}
 .verdict em{font-style:normal;color:var(--acc)}
+.vnote a{color:inherit;font-weight:700}
 .vnote{margin:-6px 0 0;font-size:16px;color:#dfe3e5;max-width:80ch}.vnote .warn{display:inline-block;margin-top:6px;font-size:14px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px 18px}
 .kpi b{display:block;font:700 clamp(28px,3vw,40px)/1 "Barlow Condensed","Roboto Condensed","Arial Narrow",sans-serif;color:var(--acc);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -97,8 +98,8 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink)}
 </style>
 <section class="band start" aria-label="Kom i gang">
   <div class="startcard">
-    <div class="step"><h2><span>1</span>Velg ritt</h2>
-      <label class="fld">Velg ritt<select class="inp" id="preset"><option value="">Egen GPX eller eksempelløype</option></select></label>
+    <div class="step"><h2><span>1</span>Velg rittet du vil estimere</h2>
+      <label class="fld">Kjente ritt<select class="inp" id="preset"><option value="">Egen GPX eller eksempelløype</option></select></label>
       <div class="drop" id="drop"><b id="rName">Eksempelløype</b><br><span class="small" id="rInfo"></span>
       <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px"><label class="btn" for="gpx">Åpne GPX-fil</label><input type="file" id="gpx" accept=".gpx,application/gpx+xml" hidden><button class="btn" id="demo">Eksempelløype</button></div>
       <p class="small" style="margin-top:6px">Eller slipp en GPX-fil her. Filen leses bare i nettleseren din.</p></div>
@@ -131,9 +132,9 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink)}
 </section>
 
 <section class="band more" aria-label="Juster">
-  <details id="dMore"><summary>Gjør estimatet sikrere<small>Tidligere ritt og kraftverdier. Gir mest for lange ritt.</small></summary><div>
-    <div class="fld"><span>Tidligere ritt <span class="tag">best for lange ritt</span></span>
-      <span class="small">Ritt eller harde turer du har syklet <b>før</b> – ikke rittet du analyserer. Bruk tid i bevegelse og snittwatt i bevegelse fra Strava eller Garmin, fra turer der du kjørte for fullt i minst 30 min. Ett ritt gjør estimatet sikrere; to med ulik lengde gir din egen kurve for lange ritt. Uten slike ritt viser siden et spenn.</span></div>
+  <details id="dMore"><summary>Legg inn mer wattdata<small>Tid og snittwatt fra ritt du har syklet før, og beste watt for 5 sek–60 min. Ingen GPX trengs. Gir et sikrere estimat, særlig for lange ritt.</small></summary><div>
+    <div class="fld"><span>Ritt du har syklet før <span class="tag">best for lange ritt</span></span>
+      <span class="small">Bare tid og snittwatt – ingen GPX. Bruk ritt eller harde turer du har syklet <b>før</b>, ikke rittet du estimerer. Hent tid i bevegelse og snittwatt i bevegelse fra Strava eller Garmin, fra turer der du kjørte for fullt i minst 30 min. Ett ritt gjør estimatet sikrere; to med ulik lengde gir din egen kurve for lange ritt. Uten slike ritt viser siden et spenn.</span></div>
     <div class="races">
       <label class="fld">Ritt 1: tid (t:mm)<input class="inp" type="text" id="r0t" inputmode="numeric" placeholder="f.eks. 4:10"></label><label class="fld">Snitt (W)<input class="inp" type="number" id="r0w" min="0" max="600" placeholder="W"></label>
       <label class="fld">Ritt 2: tid (t:mm)<input class="inp" type="text" id="r1t" inputmode="numeric" placeholder="f.eks. 9:15"></label><label class="fld">Snitt (W)<input class="inp" type="number" id="r1w" min="0" max="600" placeholder="W"></label>
@@ -152,7 +153,10 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink)}
       <span class="small" id="durNote">Hvor mye kraften din faller etter mange timer. Middels hvis du ikke vet.</span></div>
     <div class="prof" id="profBox"></div>
   </div></details>
-  <details><summary>Rittdagen<small>Gruppe, vind, temperatur, føre og pauser.</small></summary><div>
+  <details><summary>Underlag og forhold<small>Grus og asfalt, føre, vind, temperatur, gruppe og pauser.</small></summary><div>
+    <label class="fld">Andel grus og sti <output id="vOff"></output><input type="range" id="off" min="0" max="100" step="5"><span class="small" id="offNote">Settes til 100 % for MTB og gravel og 0 % for landevei og tempo. Juster for blandede løyper.</span></label>
+    <label class="fld">Asfalten<select class="inp" id="aq"><option value="g">Ny og glatt</option><option value="n">Vanlig</option><option value="r">Grov eller slitt</option></select></label>
+    <div class="fld" id="wetRow"><span>Føre på grus og sti</span><span class="seg" id="sWet" role="group"><button data-v="dry">Tørt</button><button data-v="wet">Vått og gjørmete</button></span></div>
     <div class="fld"><span>Kjøring</span><span class="seg" id="sGrp" role="group" aria-label="Alene eller i gruppe"><button data-v="solo">Alene</button><button data-v="grp">I gruppe</button></span></div>
     <label class="fld" id="gRow">Andel av tiden i le <output id="vG"></output><input type="range" id="gshare" min="10" max="100" step="10">
       <span class="small">I le bak andre regner vi med 35 % lavere luftmotstand.</span></label>
@@ -164,14 +168,11 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink)}
     </div>
     <p class="small">Værmeldingen gjelder vind i 10 meters høyde. Ved rytteren regner vi med 65 % av den.</p>
     <label class="fld">Temperatur (°C)<input class="inp" type="number" id="tc" min="-10" max="45" step="1"></label>
-    <div class="fld" id="wetRow"><span>Føre på grus og sti</span><span class="seg" id="sWet" role="group"><button data-v="dry">Tørt</button><button data-v="wet">Vått og gjørmete</button></span></div>
     <label class="fld">Pauser totalt (min, valgfritt)<input class="inp" type="number" id="pause" min="0" max="900" step="5"></label>
   </div></details>
-  <details><summary>Utstyr og teknikk<small>Sykkelvekt, dekk, underlag, sittestilling og pacing.</small></summary><div>
+  <details><summary>Utstyr og teknikk<small>Sykkelvekt, dekk, sittestilling og pacing.</small></summary><div>
     <label class="fld">Sykkel + utstyr (kg)<input class="inp" type="number" id="bkg" min="5" max="25" step="0.1"></label>
     <label class="fld">Dekk<select class="inp" id="tyre"><option value="race">Konkurransedekk</option><option value="std">Vanlige dekk</option><option value="wide">Brede, slitte eller vinterdekk</option></select></label>
-    <label class="fld">Asfalten<select class="inp" id="aq"><option value="g">Ny og glatt</option><option value="n">Vanlig</option><option value="r">Grov eller slitt</option></select></label>
-    <label class="fld">Andel grus og sti <output id="vOff"></output><input type="range" id="off" min="0" max="100" step="5"><span class="small" id="offNote">Settes til 100 % for MTB og gravel og 0 % for landevei og tempo. Juster for blandede løyper.</span></label>
     <label class="fld">Egen rullemotstand (Crr, valgfritt)<input class="inp" type="number" id="crrO" min="0" max="0.05" step="0.001" placeholder="f.eks. 0,016"></label>
     <label class="fld" id="dropRow">Andel i bukken <output id="vDrop"></output><input type="range" id="drp" min="0" max="100" step="10"></label>
     <label class="fld" id="aeroRow">Andel på aerobøyle <output id="vAero"></output><input type="range" id="aer" min="0" max="100" step="10"></label>
@@ -416,8 +417,8 @@ function run(){save();$('#resSec').hidden=$('#resTab').hidden=!st.done;$('#goWra
   let vn='';
   if(best&&best.tP-best.tK>20)vn+=` Mest å hente i stigning ${best.i}: ${ms(best.tP-best.tK)} raskere hvis du gir det du tåler der (${Math.round(best.kap)} W) – betales igjen senere i rittet.`;
   if(r.t>5400)vn+=` Ikke gå hardere ut enn ca. ${Math.round(first)} W den første timen.`;
-  const hint=L.races?(L.fixed?'Legg inn ett ritt til med en annen lengde for å snevre inn spennet.':''):L.est?'Estimatet bygger bare på FTP, derfor spennet. Legg inn et tidligere ritt eller flere kraftverdier for et sikrere tall.':'Estimatet bygger på kraftverdier opp til 60 min. For lange ritt blir det mye sikrere med et tidligere ritt lagt inn.';
-  $('#verdict').innerHTML=v;$('#vnote').innerHTML=vn.trim()+(hint?`<br><span class="warn">${hint}</span>`:'');
+  const hint=L.races?(L.fixed?'Legg inn ett ritt til med en annen lengde under «Legg inn mer wattdata» for å snevre inn spennet.':''):L.est?'Estimatet bygger bare på FTP, derfor spennet. Legg inn tid og snittwatt fra ritt du har syklet før under «Legg inn mer wattdata» for et sikrere tall.':'Estimatet bygger på watt opp til 60 min. For lange ritt blir det mye sikrere med tid og snittwatt fra et ritt du har syklet før – under «Legg inn mer wattdata».';
+  $('#verdict').innerHTML=v;$('#vnote').innerHTML=vn.trim()+(hint?`<br><span class="warn">${hint.replace('«Legg inn mer wattdata»','<a href="#dMore" class="toMore">«Legg inn mer wattdata»</a>')}</span>`:'');
   $('#kpis').innerHTML=[[hm(tot),`total tid med ${Math.round(pause/60)} min pause`],[`${kmh(avgV)} km/t`,'snittfart i bevegelse'],[`${Math.round(P)} W`,`${fmt(P/st.kg,2)} W/kg · NP ca. ${Math.round(r.np)} W`],
     [`${fmt(dist/1000,0)} km`,`${fmt(climbM,0)} høydemeter`],...(mode==='time'?[[`${Math.round(capAtT)} W`,L.races?'tåler så lenge (fra rittene dine)':`tåler så lenge (holdbarhet ${({low:'lav',mid:'middels',high:'høy'})[st.dur]})`]]:[]),
     ...(r.t>5400?[[`≤ ${Math.round(first)} W`,'første time – ikke gå hardere ut']]:[])]
@@ -553,6 +554,7 @@ $('#nm').addEventListener('input',e=>{st.nm=e.target.value.slice(0,40);save()});
   sel.addEventListener('change',e=>{st.preset=e.target.value;const P=curPreset();if(P){st.route=null;st.rname='';st.bike=P.bike;st.bkg=BKG[P.bike];st.off=P.off!=null?P.off:(P.bike==='mtb'||P.bike==='gravel'?100:0);if(P.bike!=='tt')st.aer=0}sync();rinfo();recalc()})}
 $('#gpx').addEventListener('change',e=>{st.preset='';load(e.target.files[0])});$('#demo').addEventListener('click',()=>{st.route=null;st.rname='';st.preset='';sync();rinfo();recalc()});
 const dz=$('#drop');dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('on')});dz.addEventListener('dragleave',()=>dz.classList.remove('on'));dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('on');st.preset='';load(e.dataTransfer.files[0])});
+$('#vnote').addEventListener('click',e=>{const a=e.target.closest('.toMore');if(!a)return;e.preventDefault();$('#dMore').open=true;$('#dMore').scrollIntoView({behavior:'smooth',block:'start'})});
 $('#goBtn').addEventListener('click',()=>{if(!(st.kg>30&&st.ftp>50)){$('#goNote').textContent='Legg inn vekt og FTP først.';return}st.done=1;run();$('#resSec').scrollIntoView({behavior:'smooth',block:'start'})});
 sync();rinfo();run();
 }
