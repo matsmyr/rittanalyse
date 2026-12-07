@@ -94,7 +94,7 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink)}
 <main class="band cols">
   <section class="card" aria-labelledby="h1r">
     <h2 id="h1r">Rytter og kapasitet</h2>
-    <label class="fld">Navn (valgfritt)<input class="inp" type="text" id="nm" maxlength="40" placeholder="Vises i laget senere"></label>
+    <label class="fld">Navn (valgfritt)<input class="inp" type="text" id="nm" maxlength="40" placeholder="f.eks. Kari"></label>
     <div class="g2">
       <label class="fld">Vekt (kg)<input class="inp" type="number" id="kg" min="35" max="150" step="0.5"></label>
       <label class="fld">FTP (W)<input class="inp" type="number" id="ftp" min="60" max="550" step="1"></label>
@@ -118,8 +118,8 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink)}
     <div class="fld"><span>Utholdenhet (holdbarhet) <span class="tag">antakelse</span></span><span class="seg" id="sDur" role="group" aria-label="Holdbarhet"><button data-v="low">Lav</button><button data-v="mid">Middels</button><button data-v="high">Høy</button></span>
       <span class="small" id="durNote">Hvor mye kraften din faller etter mange timer. Middels hvis du ikke vet.</span></div>
     <div class="prof" id="profBox"></div>
-    <details class="share"><summary>Del eller flytt profilen</summary>
-      <p class="small">Profilkoden har navn, vekt, kraftverdier, tidligere ritt og sykkel – ikke løypa. Send den til den som planlegger laget, eller lim den inn i en annen nettleser.</p>
+    <details class="share"><summary>Flytt profilen til en annen nettleser</summary>
+      <p class="small">Profilkoden har navn, vekt, kraftverdier, tidligere ritt og sykkel – ikke løypa. Lim den inn i en annen nettleser eller på en annen maskin for å ta med deg verdiene dine.</p>
       <textarea class="inp code" id="pcode" rows="3" spellcheck="false" aria-label="Profilkode"></textarea>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="pCopy">Kopier min kode</button><button class="btn" id="pUse">Bruk koden i feltet</button></div>
       <p class="small" id="pMsg" aria-live="polite"></p>
@@ -439,7 +439,7 @@ function gapRun(){if(!beta||!last)return;const{P,r,L,mode}=last,T=r.t,N=nowFit(L
     [gap>0?`${Math.round(P-nowCap)} W`:'Ingen',gap>0?`avstand (${fmt(gap*100,0)} %)`:`du ligger ${Math.round(nowCap-P)} W over kravet`],
     ...(wk?[[`${wk} uker`,'til målrittet']]:[]),...(rate!=null?[[`${fmt(rate,1)} %`,'fremgang som trengs per uke']]:[])].map(([b,t])=>`<div><b>${b}</b><span>${t}</span></div>`).join('');
   const F=[];
-  if(gap<=0)F.push(`Formen nå holder allerede til målet. Det viktigste er å holde den ved like og øve på rittet, for eksempel å kjøre rulle med laget.`);
+  if(gap<=0)F.push(`Formen nå holder allerede til målet. Det viktigste er å holde den ved like og øve på rittet, for eksempel å kjøre i gruppe.`);
   else{const main=durGap>thrGap?'dur':'thr';
     const mis=v=>v>0?`mangler ca. ${fmt(v*100,0)} %`:'er god nok';F.push(`Timekraften nå er ca. ${Math.round(now1)} W mot ${Math.round(need1)} W som trengs, og ${mis(thrGap)}. Utholdenheten over ${hm(T)} ${mis(durGap)}.`);
     F.push(!N.raised&&main==='dur'&&!N.rideOnly?`Utholdenheten er antatt, ikke målt (se merknaden under). Det som er målt, er timekraften, og den ${mis(thrGap)}.`:main==='dur'?`Det er utholdenheten over mange timer som mangler mest. Prioriter mengde og lange turer, som bygges gradvis mot rittets lengde.`
