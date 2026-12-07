@@ -32,7 +32,7 @@ button,select,input{font:inherit;color:inherit}
 </style>
 <header class="band top">
   <h1>Rittanalyse: hvor fort går rittet for deg?</h1>
-  <p>Velg et ritt, legg inn vekt og FTP, og trykk Beregn. Vil du ha et sikrere svar, kan du legge inn mer wattdata og forholdene på rittdagen under resultatet.</p>
+  <p id="intro">Velg et ritt, legg inn vekt og FTP, og trykk Beregn. Vil du ha et sikrere svar, kan du legge inn mer wattdata og forholdene på rittdagen under resultatet.</p>
   <p class="small"><b>Personvern:</b> alt regnes ut i nettleseren din. Ingenting du legger inn sendes noe sted, og siden henter ingenting fra internett etter at den er lastet. Verdiene lagres bare i denne nettleseren.</p>
 </header>
 
@@ -323,6 +323,7 @@ const PRESETS=[{"id":"lo","name":"Lillehammer–Oslo (Styrkeprøven)","km":170,"
 const PCACHE={};function presetPts(id){if(PCACHE[id])return PCACHE[id];const P=PRESETS.find(x=>x.id===id);if(!P)return null;const a=P.p.split(',').map(Number),o=[];let la=0,lo=0,e=0;
   for(let i=0;i<a.length;i+=3){la+=a[i];lo+=a[i+1];e+=a[i+2];o.push([la/1e5,lo/1e5,e/10])}return PCACHE[id]=o}
 const curPreset=()=>st.preset?PRESETS.find(x=>x.id===st.preset):null;
+const offFor=bk=>{const P=curPreset();return P?(P.off!=null?P.off:0):(bk==='mtb'||bk==='gravel'?100:0)};  // løyper fra lista bestemmer underlaget selv
 const routePts=()=>(st.preset&&presetPts(st.preset))||st.route||demo();
 const gainOf=p=>{let g=0;for(let i=1;i<p.length;i++)g+=Math.max(0,p[i][2]-p[i-1][2]);return g};
 let CRR=.005;
@@ -391,9 +392,9 @@ function climbs(sg){const e=sg.map(s=>s.e1),n=e.length,res=[];let i=0;
 // ---------- visning ----------
 function hm(sec){const h=Math.floor(sec/3600),m=Math.round(sec%3600/60);return m===60?`${h+1}:00`:`${h}:${String(m).padStart(2,'0')}`}
 function ms(sec){return sec<3600?`${Math.floor(sec/60)}:${String(Math.round(sec%60)).padStart(2,'0')}`:hm(sec)}
-function parseT(s){const m=String(s||'').trim().match(/^(\d{1,2})(?::|\.|,)?(\d{2})?$/);if(!m)return NaN;return(+m[1])*3600+(+(m[2]||0))*60}
+function parseT(s){s=String(s||'').trim();const m=s.match(/^(\d{1,2})[:.,](\d{2})(?:[:.,](\d{2}))?$/)||s.match(/^(\d{1,2})(\d{2})?$/);if(!m)return NaN;const mm=+(m[2]||0),ss=+(m[3]||0);if(mm>59||ss>59)return NaN;return(+m[1])*3600+mm*60+ss}
 let last=null;
-function run(){save();$('#resSec').hidden=$('#resTab').hidden=!st.done;$('#goWrap').hidden=!!st.done;if(!st.done)return;
+function run(){save();$('#resSec').hidden=$('#resTab').hidden=!st.done;$('#goWrap').hidden=!!st.done;$('#intro').textContent=st.done?'Velg et ritt og legg inn vekt og FTP. Estimatet under oppdateres med en gang du endrer noe. Vil du ha et sikrere svar, kan du legge inn mer wattdata og forholdene på rittdagen under resultatet.':'Velg et ritt, legg inn vekt og FTP, og trykk Beregn. Vil du ha et sikrere svar, kan du legge inn mer wattdata og forholdene på rittdagen under resultatet.';if(!st.done)return;
   if(!(st.kg>30&&st.ftp>50)){$('#verdict').textContent='Legg inn vekt og FTP for å komme i gang.';return}
   C=ctx();const L=fitLong(),dist=C.sg.reduce((a,s)=>a+s.L,0),climbM=C.sg.reduce((a,s)=>a+Math.max(0,s.e1-s.e0),0);
   const cap=sustain(L),capLo=sustain(withK(L,L.kHi,L.est?.93:1)),capHi=sustain(withK(L,L.kLo)),pause=(st.pause||0)*60;let mode=st.goal,P,r,T=parseT(st.goalT);
@@ -410,13 +411,15 @@ function run(){save();$('#resSec').hidden=$('#resTab').hidden=!st.done;$('#goWra
   const kmh=v=>fmt(v*3.6,1),tot=r.t+pause;
   let v;if(mode==='time'){v=margin>=.03?`Målet på <em>${hm(T)}</em> ser realistisk ut – du trenger ${Math.round(P)} W i snitt, og tåler rundt ${Math.round(capAtT)} W så lenge.`
       :margin>=-.03?`Målet på <em>${hm(T)}</em> er på grensen – ${Math.round(P)} W i snitt, omtrent det du tåler så lenge (${Math.round(capAtT)} W).`
-      :`Målet på <em>${hm(T)}</em> er tøft – det krever ${Math.round(P)} W i snitt, mens du tåler rundt ${Math.round(capAtT)} W så lenge.`}
-  else{const tA=capHi.r.t+pause,tB=capLo.r.t+pause,wide=tB-tA>=180;
-    v=`Med dagens kapasitet er estimatet <em>${hm(tot)}</em>${wide?` (sannsynlig spenn ${hm(tA)}–${hm(tB)})`:''} – ${Math.round(P)} W i snitt, ${kmh(avgV)} km/t i snitt.`}
+      :margin>=-.25?`Målet på <em>${hm(T)}</em> er tøft – det krever ${Math.round(P)} W i snitt, mens du tåler rundt ${Math.round(capAtT)} W så lenge.`
+      :`Målet på <em>${hm(T)}</em> er langt unna i dag – det krever ${Math.round(P)} W i snitt, mens du tåler rundt ${Math.round(capAtT)} W så lenge. Med dagens kapasitet er estimatet ${hm(cap.r.t+pause)}.`}
+  else v='';
+  if(mode!=='time'){const tA=capHi.r.t+pause,tB=capLo.r.t+pause,wide=tB-tA>=180;
+    v+=`Med dagens kapasitet er estimatet <em>${hm(tot)}</em>${wide?` (sannsynlig spenn ${hm(tA)}–${hm(tB)})`:''} – ${Math.round(P)} W i snitt, ${kmh(avgV)} km/t i snitt.`}
   const best=cl_.slice().sort((a,b)=>(b.tP-b.tK)-(a.tP-a.tK))[0];
-  let vn='';
+  let vn=mode!=='time'&&st.goal==='time'&&String(st.goalT||'').trim()?' Ønsket sluttid forstås ikke – skriv t:mm, f.eks. 5:30. Estimatet over viser hva du klarer nå.':'';
   if(best&&best.tP-best.tK>20)vn+=` Mest å hente i stigning ${best.i}: ${ms(best.tP-best.tK)} raskere hvis du gir det du tåler der (${Math.round(best.kap)} W) – betales igjen senere i rittet.`;
-  if(r.t>5400)vn+=` Ikke gå hardere ut enn ca. ${Math.round(first)} W den første timen.`;
+  if(r.t>5400&&!(mode==='time'&&margin<-.25))vn+=` Ikke gå hardere ut enn ca. ${Math.round(first)} W den første timen.`;
   const hint=L.races?(L.fixed?'Legg inn ett ritt til med en annen lengde under «Legg inn mer wattdata» for å snevre inn spennet.':''):L.est?'Estimatet bygger bare på FTP, derfor spennet. Legg inn tid og snittwatt fra ritt du har syklet før under «Legg inn mer wattdata» for et sikrere tall.':'Estimatet bygger på watt opp til 60 min. For lange ritt blir det mye sikrere med tid og snittwatt fra et ritt du har syklet før – under «Legg inn mer wattdata».';
   $('#verdict').innerHTML=v;$('#vnote').innerHTML=vn.trim()+(hint?`<br><span class="warn">${hint.replace('«Legg inn mer wattdata»','<a href="#dMore" class="toMore">«Legg inn mer wattdata»</a>')}</span>`:'');
   $('#kpis').innerHTML=[[hm(tot),`total tid med ${Math.round(pause/60)} min pause`],[`${kmh(avgV)} km/t`,'snittfart i bevegelse'],[`${Math.round(P)} W`,`${fmt(P/st.kg,2)} W/kg · NP ca. ${Math.round(r.np)} W`],
@@ -441,7 +444,8 @@ function renderProfile(L){const f=st.ftp,sh=userShort().filter(x=>x[0]>=300),ks=
     <div class="scale" aria-hidden="true" style="${est?'opacity:.35':''}">${est?'':`<i style="left:${(pos*100).toFixed(0)}%"></i>`}</div><div><span>Utholdenhet</span><span>Allsidig</span><span>Eksplosiv</span></div>
     <p class="small"><b>${label}</b>. FTP ${fmt(f/st.kg,2)} W/kg.${ratios.length?' '+ratios.join(' · ')+'.':''} ${est?'Legg inn 5 og 20 min for å plassere profilen.':`Fra 5 til 60 min faller kraften ca. ${fmt((1-2**-ks)*100,1)} % hver gang varigheten dobles.`}${longTxt}</p>`;
   const R=racePts(),h1=law(L,3600);
-  $('#raceInfo').innerHTML=R.length?`Kurven for lange ritt bygger på ${R.length} ritt. Den gir ca. ${Math.round(h1)} W for 1 time${st.p3600>0?'':' (regnet ut)'}, ${Math.round(pFresh(4*3600,L))} W for 4 t og ${Math.round(pFresh(10*3600,L))} W for 10 t.${st.ftp>h1*1.12?` <span class="warn">FTP-en din (${st.ftp} W) ligger godt over det rittene tilsier for 1 time.</span>`:''}`:'';
+  const badR=st.races.map((r,i)=>{const t=String(r.t||'').trim(),w=+r.w||0;if(!t&&!w)return'';const T=parseT(t);if(!t)return`ritt ${i+1} mangler tid`;if(!(T>0))return`tiden i ritt ${i+1} forstås ikke (skriv t:mm, f.eks. 4:59)`;if(T<1800)return`ritt ${i+1} er kortere enn 30 min og brukes ikke`;if(!(w>30))return`ritt ${i+1} mangler snittwatt`;return''}).filter(Boolean);
+  $('#raceInfo').innerHTML=(badR.length?`<span class="warn">Obs: ${badR.join('; ')}.</span> `:'')+(R.length?`Kurven for lange ritt bygger på ${R.length} ritt. Den gir ca. ${Math.round(h1)} W for 1 time${st.p3600>0?'':' (regnet ut)'}, ${Math.round(pFresh(4*3600,L))} W for 4 t og ${Math.round(pFresh(10*3600,L))} W for 10 t.${st.ftp>h1*1.12?` <span class="warn">FTP-en din (${st.ftp} W) ligger godt over det rittene tilsier for 1 time.</span>`:''}`:'');
   $('#durNote').textContent=L.races?'Brukes nå bare for stigningene. For hele rittet ligger holdbarheten allerede i rittdataene dine.':'Hvor mye kraften din faller etter mange timer. Middels hvis du ikke vet.'}
 
 // ---------- mål og avstand (beta, skjult) ----------
@@ -533,11 +537,11 @@ $('#goal').addEventListener('input',e=>{st.goalT=e.target.value;recalc()});
 $('#nLT').addEventListener('input',e=>{st.nLT=e.target.value;recalc()});$('#gDate').addEventListener('input',e=>{st.gDate=e.target.value;recalc()});
 $('.top h1').addEventListener('dblclick',()=>setBeta(!beta));addEventListener('hashchange',()=>{if(/beta|mal/.test(location.hash))setBeta(true)});$('#gapSec').hidden=!beta;
 for(const[id,key]of SEG)$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st[key]=b.dataset.v;
-  if(key==='bike'){st.bkg=BKG[b.dataset.v];st.off=(b.dataset.v==='mtb'||b.dataset.v==='gravel')?100:0;if(b.dataset.v!=='tt')st.aer=0;else if(!st.aer)st.aer=70}
+  if(key==='bike'){st.bkg=BKG[b.dataset.v];st.off=offFor(b.dataset.v);if(b.dataset.v!=='tt')st.aer=0;else if(!st.aer)st.aer=70}
   if(key==='goal'&&st.goal==='time'&&!st.goalT&&last)st.goalT=hm(last.r.t*0.95+last.pause);sync();recalc()});
 function rinfo(){const sg=segs(routePts()),d=sg.reduce((a,s)=>a+s.L,0),c=sg.reduce((a,s)=>a+Math.max(0,s.e1-s.e0),0);
   const P=curPreset();$('#rName').textContent=P?P.name:st.route?(st.rname||'Egen løype'):'Eksempelløype (oppdiktet)';$('#rInfo').textContent=`${fmt(d/1000,0)} km · ca. ${fmt(c,0)} høydemeter`}
-async function load(f){if(!f)return;try{const g=parseGPX(await f.text());if(g.pts.length<2)throw new Error('fant ingen spor');st.route=resample(g.pts,80);st.rname=g.name||f.name.replace(/\.gpx$/i,'');rinfo();recalc();if(!g.he)$('#rInfo').textContent+=' · mangler høyde, regnes som flat'}
+async function load(f){if(!f)return;try{const g=parseGPX(await f.text());if(g.pts.length<2)throw new Error('fant ingen spor');st.route=resample(g.pts,80);st.rname=g.name||f.name.replace(/\.gpx$/i,'');st.preset='';st.off=offFor(st.bike);sync();rinfo();recalc();if(!g.he)$('#rInfo').textContent+=' · mangler høyde, regnes som flat'}
   catch(e){$('#rInfo').textContent='Kunne ikke lese filen: '+(e.message||'ukjent feil')}}
 // profilkode
 const PK=['nm','kg','ftp','p5','p60','p300','p1200','p3600','races','dur','bike','bkg','drp','aer'];
@@ -548,11 +552,11 @@ function decode(c){c=String(c||'').trim().replace(/\s+/g,'');if(!c.startsWith('U
   for(const k of['kg','ftp','p5','p60','p300','p1200','p3600','bkg','drp','aer'])if(n[k]!==undefined)n[k]=+n[k]||0;n.nm=String(n.nm||'').slice(0,40);
   if(n.dur&&!DUR[n.dur])delete n.dur;if(n.bike&&!BKG[n.bike])delete n.bike;return n}
 $('#pCopy').addEventListener('click',async()=>{const c=encode();$('#pcode').value=c;try{await navigator.clipboard.writeText(c);$('#pMsg').textContent='Koden er kopiert.'}catch(e){$('#pcode').select();$('#pMsg').textContent='Koden står i feltet – merk og kopier den.'}});
-$('#pUse').addEventListener('click',()=>{try{const n=decode($('#pcode').value);if(n.bike&&n.bike!==st.bike)st.off=(n.bike==='mtb'||n.bike==='gravel')?100:0;Object.assign(st,n);sync();recalc();$('#pMsg').textContent=`Profilen${n.nm?' til '+n.nm:''} er lagt inn.`}catch(e){$('#pMsg').textContent='Kunne ikke lese koden: '+e.message}});
+$('#pUse').addEventListener('click',()=>{try{const n=decode($('#pcode').value);const keepOff=n.bike&&n.bike!==st.bike;Object.assign(st,n);if(keepOff)st.off=offFor(n.bike);sync();recalc();$('#pMsg').textContent=`Profilen${n.nm?' til '+n.nm:''} er lagt inn.`}catch(e){$('#pMsg').textContent='Kunne ikke lese koden: '+e.message}});
 $('#nm').addEventListener('input',e=>{st.nm=e.target.value.slice(0,40);save()});
 {const sel=$('#preset');PRESETS.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=`${p.name} (${p.km} km)`;sel.appendChild(o)});
-  sel.addEventListener('change',e=>{st.preset=e.target.value;const P=curPreset();if(P){st.route=null;st.rname='';st.bike=P.bike;st.bkg=BKG[P.bike];st.off=P.off!=null?P.off:(P.bike==='mtb'||P.bike==='gravel'?100:0);if(P.bike!=='tt')st.aer=0}sync();rinfo();recalc()})}
-$('#gpx').addEventListener('change',e=>{st.preset='';load(e.target.files[0])});$('#demo').addEventListener('click',()=>{st.route=null;st.rname='';st.preset='';sync();rinfo();recalc()});
+  sel.addEventListener('change',e=>{st.preset=e.target.value;const P=curPreset();if(P){st.route=null;st.rname='';st.bike=P.bike;st.bkg=BKG[P.bike];st.off=offFor(P.bike);if(P.bike!=='tt')st.aer=0}sync();rinfo();recalc()})}
+$('#gpx').addEventListener('change',e=>{load(e.target.files[0]);e.target.value=''});$('#demo').addEventListener('click',()=>{st.route=null;st.rname='';st.preset='';st.off=offFor(st.bike);sync();rinfo();recalc()});
 const dz=$('#drop');dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('on')});dz.addEventListener('dragleave',()=>dz.classList.remove('on'));dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('on');st.preset='';load(e.dataTransfer.files[0])});
 $('#vnote').addEventListener('click',e=>{const a=e.target.closest('.toMore');if(!a)return;e.preventDefault();$('#dMore').open=true;$('#dMore').scrollIntoView({behavior:'smooth',block:'start'})});
 $('#goBtn').addEventListener('click',()=>{if(!(st.kg>30&&st.ftp>50)){$('#goNote').textContent='Legg inn vekt og FTP først.';return}st.done=1;run();$('#resSec').scrollIntoView({behavior:'smooth',block:'start'})});
