@@ -8,12 +8,13 @@
 - `main`: versjon 1.4 (energi, karbo og væske; varme trekker ned kapasiteten).
 - `utvikling`: 1.4 + «Margin i klatringene» i stedet for «Krav mot kraftkurven», med en setning som peker ut klatringene der planen ligger på grensen.
 
+- «Hent fra filer» under «Min rytterprofil»: leser .fit, .zip (Garmin), .gz (Strava), GPX og TCX i nettleseren, finner beste watt for 5 sek–60 min og tid og snittwatt i bevegelse, og foreslår de tre hardeste øktene som ritt. Brukeren godtar før noe legges inn. Testet av Mats med egen Birken-fil (4:09, 202 W).
+
 ## Lagplanlegger
 - 2.0 (test), vises som «kommer» på forsiden. Neste: karbo og væske per rytter, varmetrekket fra Rittplanleggeren.
 
 ## Notert, ikke besluttet
 - Klatretabellen som plan (tid + watt) og margin, med «maks du tåler» bak «vis mer».
-- Lokal import av .fit-filer (fyller kraftkurve og ritt automatisk).
 - Valgfri kobling til intervals.icu (gratis API, krever OAuth og personvernerklæring).
 - Instruksjon om snittwatt eller NP for tidligere ritt.
 - Kort for rittdagen og GPX med punkter ved klatringene.

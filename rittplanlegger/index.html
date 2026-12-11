@@ -86,6 +86,7 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink)}
 .drop{border:2px dashed var(--line);border-radius:12px;padding:12px;text-align:center}.drop.on{border-color:var(--cap)}
 .tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--line);color:var(--ink);vertical-align:1px}
 .prof{display:grid;gap:6px}
+.imp{display:grid;gap:8px;border:2px dashed var(--line);border-radius:12px;padding:12px}.imp.on{border-color:var(--cap)}.imp td{vertical-align:top}.imp table{font-size:14px}.imp td:first-child{word-break:break-word}.impc{display:inline-flex;gap:6px;align-items:center;white-space:nowrap;cursor:pointer}.imp .btn.pri{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
 .share summary{cursor:pointer;font-weight:600}.share{display:grid;gap:8px}.share[open]{gap:8px}.code{min-height:70px;padding:8px 10px;font:13px/1.4 ui-monospace,monospace;word-break:break-all}
 .races{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px 10px}
 .verdict .warn{font:500 14px/1.4 Barlow,sans-serif}
@@ -130,7 +131,7 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink)}
     <div class="step"><h2><span>1</span>Velg rittet du vil estimere</h2>
       <div class="fld"><span id="rcLbl" class="sr">Velg ritt</span><div class="rcards" id="rcards" role="radiogroup" aria-labelledby="rcLbl"></div><select class="sr" id="preset" tabindex="-1" aria-hidden="true"><option value="">Egen GPX eller eksempelløype</option></select></div>
       <div class="drop" id="drop"><b id="rName">Eksempelløype</b><br><span class="small" id="rInfo"></span>
-      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px"><label class="btn" for="gpx">Åpne GPX-fil</label><input type="file" id="gpx" accept=".gpx,application/gpx+xml" hidden><button class="btn" id="demo" hidden>Eksempelløype</button></div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px"><label class="btn" for="gpx">Åpne GPX-fil</label><input type="file" id="gpx" accept=".gpx,.fit,.zip,application/gpx+xml" hidden><button class="btn" id="demo" hidden>Eksempelløype</button></div>
       <p class="small" style="margin-top:6px">Eller slipp en GPX-fil her. Filen leses bare i nettleseren din.</p></div>
     </div>
     <div class="step"><h2><span>2</span>Deg og sykkelen</h2>
@@ -155,6 +156,12 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink)}
   <div class="jtabs"><button type="button" id="jb-watt" aria-expanded="false" aria-controls="dMore" data-j="watt">Min rytterprofil</button><button type="button" id="jb-cond" aria-expanded="false" aria-controls="jp-cond" data-j="cond">Underlag, forhold og taktikk</button><button type="button" id="jb-gear" aria-expanded="false" aria-controls="jp-gear" data-j="gear">Utstyr og sittestilling</button></div>
   <div class="jp" id="dMore" role="region" aria-labelledby="jb-watt" hidden>
     <p class="small">Tid og snittwatt fra ritt du har syklet før, og beste watt for 5 sek–60 min. Ingen GPX trengs. Gir et sikrere estimat, særlig for lange ritt. Nederst kan du flytte profilen til en annen nettleser.</p>
+    <div class="imp" id="impBox">
+      <div class="fld"><span>Hent fra filer <span class="tag">enklest</span></span>
+        <span class="small">Last opp .fit-filer fra ritt og harde økter med wattmåler. Siden finner beste watt og tid og snittwatt i rittene, og du ser alt før noe legges inn. Filene leses bare i nettleseren din og sendes ingen steder. <details class="why"><summary>Slik henter du filene</summary><p>Garmin Connect (på PC): åpne økten, trykk på tannhjulet og velg å eksportere originalen. Du får en .zip-fil, som kan lastes opp som den er. Strava (på PC): åpne økten, trykk på de tre prikkene og velg å eksportere originalen. Wahoo og andre: koble sykkelcomputeren til PC-en og hent .fit-filene. Du kan velge mange filer samtidig. GPX- og TCX-filer går også, men de mangler ofte watt.</p></details></span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="btn" for="actF">Velg filer</label><input type="file" id="actF" multiple accept=".fit,.gpx,.tcx,.zip,.gz" hidden><span class="small">eller slipp dem her</span></div>
+      <div id="impRes" aria-live="polite"></div>
+    </div>
     <div class="fld"><span>Ritt du har syklet før <span class="tag">best for lange ritt</span></span>
       <span class="small">Tid og snittwatt fra ritt eller harde turer du har syklet <b>før</b> (minst 30 min, fra Strava eller Garmin). <details class="why"><summary>Les mer</summary><p>Bruk tid i bevegelse og snittwatt i bevegelse, ikke rittet du estimerer, og ingen GPX trengs. Ett ritt gjør estimatet sikrere; to med ulik lengde gir din egen kurve for lange ritt. Uten slike ritt viser siden et spenn.</p></details></span></div>
     <div class="races">
@@ -303,6 +310,7 @@ th{font-size:13px;color:var(--mute);font-weight:600}
     <li><b>FTP og treningsnivå</b> <span class="tag">forskning</span> + <span class="tag">antakelse</span> – FTP tolkes som 95 % av snittwatten i en 20-minutters test, den vanligste FTP-testen. Hvor lenge man holder FTP, varierer med nivå: median 35 min for mosjonister, 42 for trente, 47 for godt trente og 51 for proffer. Kurven går gjennom 20 min (FTP ÷ 0,95) og tiden FTP holdes, og spennet i estimatet bygger på den midterste halvdelen i studien. Studien delte inn etter VO2max; beskrivelsene av nivåene og forlengelsen ut over 1 time er våre antakelser. <a href="https://zaguan.unizar.es/record/118968/files/texto_completo.pdf">Sitko mfl. 2022</a> · <a href="https://doi.org/10.1055/s-0044-101546">Borszcz mfl. 2018</a></li>
     <li><b>Simulert form</b> <span class="tag">antakelse</span> – når du har målte data og velger «Simuler annen form», skaleres kurven med forholdet mellom FTP-en du skriver inn og det dataene gir for 1 time. Fra 5 min og oppover skaleres alt likt, under 1 min ikke, og mellom 1 og 5 min gradvis. Antakelsen er at bedre form mest løfter lange innsatser, og at utholdenheten (hvor fort kraften faller over timer) er den samme.</li>
     <li><b>Kraftkurve</b> <span class="tag">forskning</span> – kraft mot varighet beskrives med en potenslov. For lange varigheter beskriver potensloven data bedre enn critical power-modellen, som er laget for 2–15 min. Har du lagt inn tidligere ritt, lages kurven for lange varigheter fra dem. Med ett ritt antar vi at kraften faller ca. 8 % hver gang varigheten dobles (P ∝ t<sup>−0,12</sup>) <span class="tag">egne data</span>. Uten ritt brukes 5–60 min-verdiene. Over 9 timer trekker vi fra opptil 9 % ekstra <span class="tag">egne data</span>. <a href="https://doi.org/10.1007/s00421-023-05274-5">Drake mfl., Eur J Appl Physiol 2024</a> · <a href="https://doi.org/10.1007/s00421-021-04833-y">Leo mfl., Eur J Appl Physiol 2022 (oversikt)</a></li>
+    <li><b>Hente fra filer</b> <span class="tag">metode</span> – .fit-, .gpx- og .tcx-filer leses i nettleseren din. Beste watt er høyeste snitt over et glidende vindu på 5 sek–60 min, slik Strava og Golden Cheetah regner det. Hull i opptaket på over 10 sek regnes som stopp (0 W). Tid og snittwatt i bevegelse teller sekundene med fart over 1 m/s (3,6 km/t), og watt over 2 500 W regnes som målefeil <span class="tag">antakelse</span>. Siden foreslår de tre øktene som var hardest for lengden (snittwatt × tid<sup>0,12</sup>), men du velger selv hvilke som er ritt.</li>
     <li><b>Rytterprofil</b> <span class="tag">forskning</span> + <span class="tag">antakelse</span> – 5 sek, 1 min, 5 min og FTP brukes som mål på nevromuskulær kraft, anaerob kapasitet, VO₂maks og terskel (Coggan). Pinot og Grappe viste at sprintere er sterkest på korte varigheter og klatrere på mellomlange. Plasseringen på skalaen sprinter–utholdenhet regnes fra hvor bratt kurven din faller, og grensene er veiledende, ikke validert. <a href="https://doi.org/10.1055/s-0031-1279773">Pinot &amp; Grappe, Int J Sports Med 2011</a> · <a href="https://www.trainingpeaks.com/learn/articles/power-profiling/">Coggan, Power profiling (ikke fagfellevurdert)</a></li>
     <li><b>Utholdenhet / holdbarhet</b> <span class="tag">forskning</span> + <span class="tag">antakelse</span> – kraften faller etter mye arbeid. En systematisk oversikt fant 10–20 % fall etter 2,5–15 kJ/kg med hard forutgående jobb, og mindre ved lav intensitet. Hos proffer var prestasjonen klart svekket etter ca. 40 kJ/kg. Norske studier (Almquist, Sandbakk og Rønnestad) fant at eliteryttere holdt sprintevnen etter langvarig sykling. Vi bruker et fall på 1,5 / 3 / 5 % per 10 kJ/kg etter de første 10 kJ/kg for høy / middels / lav holdbarhet, maks 25 %. Holdbarheten hentes fra rittene dine når du har to eller flere ritt av ulik lengde (faller kraften under ca. 7 % per dobling = høy, over ca. 9 % = lav), ellers fra treningsnivået: mosjonist = lav, trent = middels, godt trent og elite = høy. <a href="https://doi.org/10.1007/s00421-025-05885-0">Systematisk oversikt, Eur J Appl Physiol 2025</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/36521188/">Proffer, IJSPP 2023</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8187900/">Almquist, Sandbakk &amp; Rønnestad 2021</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12116599/">Amatører, Front Sports Act Living 2025</a></li>
     <li><b>Pacing</b> <span class="tag">forskning</span> + <span class="tag">antakelse</span> – studier med modeller og felttester viser at det er raskere å legge mer kraft i motbakke og motvind enn å holde jevn watt, med samme snitt. «Mer i bakkene» gir 7 % mer kraft per prosent stigning, mellom 55 % og 135 % av snittet. Snittwatten er den samme. Med jevn watt holdes watten lik overalt unntatt nedover, der farten er begrenset. Rådet om å holde igjen den første timen bygger på én rytters ritt: en start på 107 % av beste time-watt kostet mye senere. Hvor mye kraften varierer, er vårt valg. <a href="https://doi.org/10.1080/02640410600944709">Atkinson, Peacock &amp; Passfield, J Sports Sci 2007</a> · <a href="https://doi.org/10.1055/s-0030-1268440">Cangley mfl., Int J Sports Med 2011 (felttest)</a></li>
@@ -664,8 +672,131 @@ for(const[id,key]of SEG)$(id).addEventListener('click',e=>{const b=e.target.clos
   if(key==='goal'&&st.goal==='time'&&!st.goalT&&last)st.goalT=hm(last.r.t*0.95+last.pause);sync();recalc()});
 function rinfo(){const sg=segs(routePts()),d=sg.reduce((a,s)=>a+s.L,0),c=gainOf(fineProf(d));
   const P=curPreset();$('#rName').textContent=P?P.name:st.route?(st.rname||'Egen løype'):'Eksempelløype (oppdiktet)';$('#rInfo').textContent=`${fmt(d/1000,0)} km · ca. ${fmt(c,0)} høydemeter`;renderCards()}
-async function load(f){if(!f)return;try{const g=parseGPX(await f.text());if(g.pts.length<2)throw new Error('fant ingen spor');st.route=resample(g.pts,25);st.routeRec=g.rec;st.rname=g.name||f.name.replace(/\.gpx$/i,'');st.preset='';st.off=offFor(st.bike);sync();rinfo();recalc();if(!g.he)$('#rInfo').textContent+=' · mangler høyde, regnes som flat'}
+async function load(f){if(!f)return;
+  if(/\.(fit|zip|gz|tcx)$/i.test(f.name)){openJ('watt');impFiles([f]);$('#rInfo').textContent='Dette er en fil fra en økt, ikke en løype. Den er lest inn under «Min rytterprofil».';return}
+  try{const txt=await f.text(),g=parseGPX(txt);if(g.pts.length<2)throw new Error('fant ingen spor');st.route=resample(g.pts,25);st.routeRec=g.rec;st.rname=g.name||f.name.replace(/\.gpx$/i,'');st.preset='';st.off=offFor(st.bike);sync();rinfo();recalc();if(!g.he)$('#rInfo').textContent+=' · mangler høyde, regnes som flat';
+    if(/<(\w+:)?(power|PowerInWatts|Watts)>\s*\d/i.test(txt)){$('#rInfo').insertAdjacentHTML('beforeend','<br>Filen har også watt fra økten din. <button type="button" class="btn" id="gpxW" style="min-height:34px;margin-top:4px">Bruk wattdataene i rytterprofilen</button>');$('#gpxW').addEventListener('click',()=>{openJ('watt');impFiles([f])})}}
   catch(e){$('#rInfo').textContent='Kunne ikke lese filen: '+(e.message||'ukjent feil')}}
+// ---------- hent rytterprofil fra filer (.fit, .gpx, .tcx, .zip, .gz) ----------
+// Alt leses i nettleseren. Ingen data sendes.
+const IMP_D=[[5,'p5','5 sek'],[60,'p60','1 min'],[300,'p300','5 min'],[1200,'p1200','20 min'],[3600,'p3600','60 min']];
+// FIT: Garmins åpne format. Vi leser bare record (20) og session (18).
+function parseFIT(buf){const dv=new DataView(buf),n=buf.byteLength,S=[];let pos=0,sport=null,start=null,lastT=0,bad=0,end=0;const ses={};
+  while(pos+12<=n){const hs=dv.getUint8(pos);if(hs<12||pos+hs>n)break;
+    if(String.fromCharCode(dv.getUint8(pos+8),dv.getUint8(pos+9),dv.getUint8(pos+10),dv.getUint8(pos+11))!=='.FIT')throw new Error('ikke en gyldig .fit-fil');
+    const ds=dv.getUint32(pos+4,true);let p=pos+hs;end=Math.min(n,p+ds);const defs={};
+    try{while(p<end){const h=dv.getUint8(p++);
+      if(h&0x80){const lt=(h>>5)&3,off=h&31,d=defs[lt];if(!d)throw new Error('ødelagt fil');let t=(lastT&~31)+off;if(off<(lastT&31))t+=32;lastT=t;p=readMsg(d,p,t);continue}
+      const lt=h&15;if(h&0x40){p++;const le=dv.getUint8(p++)===0,g=dv.getUint16(p,le);p+=2;const nf=dv.getUint8(p++),f=[];
+        for(let i=0;i<nf;i++){f.push([dv.getUint8(p),dv.getUint8(p+1),dv.getUint8(p+2)&31]);p+=3}
+        let dev=0;if(h&0x20){const nd=dv.getUint8(p++);for(let i=0;i<nd;i++){dev+=dv.getUint8(p+1);p+=3}}
+        defs[lt]={le,g,f,dev};continue}
+      const d=defs[lt];if(!d)throw new Error('ødelagt fil');p=readMsg(d,p,null)}}
+    catch(e){if(S.length>60){bad=1;break}throw e}   // ødelagt eller avkuttet slutt: bruk det som kunne leses
+    pos=end+2}
+  function rd(p,sz,bt,le){// heltall uten fortegn; ugyldig verdi -> null
+    if(bt===0||bt===2||bt===10||bt===13){const v=dv.getUint8(p);return v===0xFF||(bt===10&&v===0)?null:v}
+    if(bt===4||bt===11){if(sz<2)return null;const v=dv.getUint16(p,le);return v===0xFFFF||(bt===11&&v===0)?null:v}
+    if(bt===6||bt===12){if(sz<4)return null;const v=dv.getUint32(p,le);return v===0xFFFFFFFF||(bt===12&&v===0)?null:v}
+    if(bt===5){if(sz<4)return null;const v=dv.getInt32(p,le);return v===0x7FFFFFFF?null:v}
+    if(bt===3){if(sz<2)return null;const v=dv.getInt16(p,le);return v===0x7FFF?null:v}
+    if(bt===1){const v=dv.getInt8(p);return v===0x7F?null:v}
+    return null}
+  function readMsg(d,p,ct){const v={};for(const[num,sz,bt]of d.f){if(p+sz>end)throw new Error('filen slutter for tidlig');if(d.g===20||d.g===18||d.g===0)v[num]=rd(p,sz,bt,d.le);p+=sz}p+=d.dev;
+    if(v[253]!=null)lastT=v[253];
+    if(d.g===20){const t=v[253]!=null?v[253]:ct;if(t!=null){const sp=v[73]!=null?v[73]/1000:v[6]!=null?v[6]/1000:null;S.push({t,w:v[7],v:sp,d:v[5]!=null?v[5]/100:null})}}
+    else if(d.g===18){if(v[5]!=null&&sport==null)sport=v[5];if(ses.w==null){ses.w=v[20];ses.T=v[8]!=null?v[8]/1000:null}}
+    else if(d.g===0&&v[4]!=null&&start==null)start=v[4];
+    return p}
+  const t0=S.length?S[0].t:start;return{S,sport,bad,ses,date:t0!=null?new Date((t0+631065600)*1000):null}}
+// GPX og TCX: watt ligger i <power>, <gpxpx:PowerInWatts> eller <Watts>
+function parseXMLAct(txt){const d=new DOMParser().parseFromString(txt,'application/xml');if(d.getElementsByTagName('parsererror').length)throw new Error('filen kan ikke leses');
+  const tcx=d.getElementsByTagNameNS('*','Trackpoint').length>0,pts=[...(tcx?d.getElementsByTagNameNS('*','Trackpoint'):d.getElementsByTagNameNS('*','trkpt'))],S=[];let prev=null;
+  const kid=(e,names)=>{for(const nm of names){const x=e.getElementsByTagNameNS('*',nm)[0];if(x)return x.textContent}return null};
+  for(const e of pts){const tt=kid(e,['time','Time']);if(!tt)continue;const t=Date.parse(tt)/1000;if(!isFinite(t))continue;
+    const wr=kid(e,['power','PowerInWatts','Watts','watts']),w=wr!=null&&wr.trim()!==''?+wr:null;
+    let lat,lon;if(tcx){const a=kid(e,['LatitudeDegrees']),b=kid(e,['LongitudeDegrees']);lat=a!=null?+a:NaN;lon=b!=null?+b:NaN}else{lat=+e.getAttribute('lat');lon=+e.getAttribute('lon')}
+    const dm=tcx?kid(e,['DistanceMeters']):null;let dist=dm!=null?+dm:null;
+    if(dist==null&&isFinite(lat)&&isFinite(lon)){dist=prev?prev.d+(isFinite(prev.lat)?hav([prev.lat,prev.lon],[lat,lon]):0):0}
+    const s={t,w:isFinite(w)?w:null,v:null,d:dist,lat,lon};S.push(s);prev=s}
+  S.sort((a,b)=>a.t-b.t);return{S,sport:null,date:S.length?new Date(S[0].t*1000):null}}
+// Lag en serie med ett tall per sekund. Hull på over 10 sek regnes som pause (0 W, ikke i bevegelse).
+function actStats(a){const S=a.S.filter(s=>s.t!=null);const hasW=S.some(s=>s.w>0);if(S.length<2||!hasW)return{hasW,n:S.length};
+  const t0=S[0].t,W=[],M=[];let mov=0,sumW=0,hasV=S.some(s=>s.v!=null),hasD=!hasV&&S.some(s=>s.d!=null);
+  for(let i=1;i<S.length;i++){const a0=S[i-1],b=S[i],dt=Math.round(b.t-a0.t);if(dt<=0)continue;
+    let w=b.w!=null&&b.w>=0&&b.w<=2500?b.w:0,m;
+    if(dt>10){const gap=Math.min(dt,1800);for(let k=0;k<gap;k++){W.push(0);M.push(0)}continue}
+    if(hasV)m=b.v!=null?b.v>=1:w>0;else if(hasD)m=b.d!=null&&a0.d!=null?(b.d-a0.d)/dt>=1:w>0;else m=1;
+    for(let k=0;k<dt;k++){W.push(w);M.push(m?1:0);if(m){mov++;sumW+=w}}}
+  const P=new Float64Array(W.length+1);for(let i=0;i<W.length;i++)P[i+1]=P[i]+W[i];
+  const best={};for(const[d,k]of IMP_D){if(W.length<d)continue;let mx=0;for(let i=d;i<=W.length;i++){const s=P[i]-P[i-d];if(s>mx)mx=s}best[k]=Math.round(mx/d)}
+  return{hasW,n:S.length,mov,avg:mov?Math.round(sumW/mov):0,best,len:W.length}}
+// .zip (Garmin Connect «eksporter original») og .gz (Strava-eksport) pakkes ut i nettleseren
+async function inflate(u8,fmt){if(typeof DecompressionStream==='undefined')throw new Error('nettleseren kan ikke pakke ut filen – pakk den ut selv først');
+  const s=new Blob([u8]).stream().pipeThrough(new DecompressionStream(fmt));return new Uint8Array(await new Response(s).arrayBuffer())}
+async function unzip(buf){const dv=new DataView(buf),u=new Uint8Array(buf),out=[];let e=-1;
+  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-65557);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0)throw new Error('ødelagt zip-fil');let p=dv.getUint32(e+16,true);const cnt=dv.getUint16(e+10,true);
+  for(let k=0;k<cnt;k++){if(dv.getUint32(p,true)!==0x02014b50)break;const m=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+    const name=new TextDecoder().decode(u.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;if(!/\.(fit|gpx|tcx)$/i.test(name))continue;
+    const ds=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),raw=u.subarray(ds,ds+cs);
+    out.push({name:name.split('/').pop(),data:m===0?raw.slice():m===8?await inflate(raw,'deflate-raw'):null})}
+  return out}
+async function readActs(files){const out=[];
+  for(const f of files){try{let buf=await f.arrayBuffer(),name=f.name;
+      let items=[{name,data:new Uint8Array(buf)}];
+      if(/\.zip$/i.test(name))items=await unzip(buf);
+      else if(/\.gz$/i.test(name))items=[{name:name.replace(/\.gz$/i,''),data:await inflate(new Uint8Array(buf),'gzip')}];
+      if(!items.length)out.push({name,err:'fant ingen .fit-, .gpx- eller .tcx-fil i zip-filen'});
+      for(const it of items){try{const b=it.data,isFit=b.length>12&&String.fromCharCode(b[8],b[9],b[10],b[11])==='.FIT';
+          if(!isFit&&/\.fit$/i.test(it.name))throw new Error('ikke en gyldig .fit-fil');const a=isFit?parseFIT(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)):parseXMLAct(new TextDecoder().decode(b));
+          out.push(Object.assign({name:it.name,date:a.date,sport:a.sport},actStats(a)))}catch(e){out.push({name:it.name,err:e instanceof RangeError?'filen ser ødelagt ut':e.message||'kunne ikke lese filen'})}}}
+    catch(e){out.push({name:f.name,err:e.message||'kunne ikke lese filen'})}}
+  return out}
+// Vis det som ble funnet, og la brukeren velge før noe legges inn
+let IMP=null;
+const impDate=d=>d?d.toLocaleDateString('nb-NO',{day:'numeric',month:'short',year:'numeric'}):'';
+const SPORT={1:'løping',5:'svømming',11:'gåing',17:'fotturer'};
+function impRender(){const box=$('#impRes');if(!IMP){box.innerHTML='';return}
+  const A=IMP.acts,ok=A.filter(a=>a.use!==undefined),nW=A.filter(a=>!a.err&&!a.hasW).length;
+  let h='';
+  const rows=A.map((a,i)=>{let note='';
+    if(a.err)note=`<span class="warn">Kunne ikke lese: ${esc(a.err)}</span>`;
+    else if(!a.hasW)note='<span class="warn">Mangler watt</span>';
+    else if(a.dup)note=`Samme økt som ${esc(a.dup)}`;
+    else if(a.notBike)note=`Ikke sykling (${SPORT[a.sport]||'annen sport'})`;
+    else if(a.mov<1800)note='Under 30 min: bare beste watt';
+    else note=`<label class="impc"><input type="checkbox" data-r="${i}"${a.use?' checked':''}> Bruk</label>`;
+    return`<tr><td title="${esc(a.name)}">${esc(a.name.length>26?a.name.slice(0,22)+'…'+a.name.slice(-4):a.name)}${a.date?`<br><span class="small">${impDate(a.date)}${a.bad?' · slutten av filen var ødelagt':''}</span>`:''}</td><td class="n">${a.hasW&&!a.err?hm(a.mov):''}</td><td class="n">${a.hasW&&!a.err?a.avg+' W':''}</td><td>${note}</td></tr>`}).join('');
+  h+=`<div class="scroll"><table><thead><tr><th>Fil</th><th class="n">Tid</th><th class="n">Snitt</th><th>Ritt</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  if(ok.length)h+=`<p class="small">Kryss av under «Ritt» bare for ritt eller turer der du kjørte så hardt du klarte hele veien. Rolige turer gjør estimatet for lavt. Vi har foreslått de som var hardest for lengden (høyst tre). Tid og snitt er i bevegelse, med stopp trukket fra, slik modellen forventer.</p>`;
+  const B=IMP.best,bRows=IMP_D.map(([d,k,lbl])=>{const b=B[k];if(!b)return'';return`<tr><td>${lbl}</td><td class="n">${b.w} W</td><td class="small">${esc(b.from)}</td><td class="n">${st[k]>0?Math.round(st[k])+' W':'–'}</td><td><label class="impc"><input type="checkbox" data-b="${k}"${b.use?' checked':''}> Bruk</label></td></tr>`}).join('');
+  if(bRows)h+=`<div class="scroll"><table><thead><tr><th>Beste watt</th><th class="n">Fra filene</th><th>Dato</th><th class="n">Nå</th><th></th></tr></thead><tbody>${bRows}</tbody></table></div><p class="small">Beste watt er høyeste snitt over så lang tid, på tvers av filene. Bruk helst filer fra de siste 2–3 månedene, så tallene viser formen din nå.</p>`;
+  if(nW)h+=`<p class="small"><span class="warn">${nW===1?'Én fil':nW+' filer'} mangler watt.</span> Filen må komme fra en økt med wattmåler. GPX-filer fra Strava har ofte ikke watt – last ned originalfilen (.fit) i stedet. Vil du heller beregne tiden for en løype, åpner du GPX-filen under «Velg ritt» øverst.</p>`;
+  if(ok.length||bRows)h+=`<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn pri" id="impUse">Legg inn i profilen</button><button type="button" class="btn" id="impNo">Avbryt</button></div>`;
+  else h+=`<div><button type="button" class="btn" id="impNo">Lukk</button></div>`;
+  box.innerHTML=h}
+async function impFiles(files){files=[...files];if(!files.length)return;$('#impRes').innerHTML='<p class="small">Leser filene …</p>';
+  const acts=await readActs(files);
+  const seen={};for(const a of acts){if(a.err||!a.hasW)continue;const key=(a.date?+a.date:'')+'|'+a.mov+'|'+a.avg;if(seen[key])a.dup=seen[key];else seen[key]=a.name}
+  for(const a of acts){if(a.err||a.dup)continue;a.notBike=a.sport!=null&&a.sport!==2&&a.sport!==0;if(a.hasW&&!a.notBike&&a.mov>=1800)a.use=false}
+  // forslag: de tre hardeste for lengden (snitt × t^0,12 jevner ut lengdeforskjellen)
+  acts.filter(a=>a.use===false).sort((a,b)=>b.avg*b.mov**.12-a.avg*a.mov**.12).slice(0,3).forEach(a=>a.use=true);
+  const best={};for(const[,k]of IMP_D)for(const a of acts)if(!a.err&&a.hasW&&!a.notBike&&a.best[k]&&(!best[k]||a.best[k]>best[k].w))best[k]={w:a.best[k],from:a.date?impDate(a.date):a.name,use:true};
+  IMP={acts,best};impRender()}
+function impApply(){const A=IMP.acts.filter(a=>a.use),done=[];
+  for(const[,k,lbl]of IMP_D){const b=IMP.best[k];if(b&&b.use){st[k]=b.w;done.push(lbl)}}
+  let added=0,skipped=0;for(const a of A){const t=hm(a.mov);if(st.races.some(r=>String(r.t).trim()===t&&+r.w===a.avg))continue;
+    const i=st.races.findIndex(r=>!String(r.t||'').trim()&&!(+r.w>0));if(i<0){skipped++;continue}st.races[i]={t,w:a.avg};added++}
+  IMP=null;sync();recalc();
+  const msg=[done.length?`beste watt for ${done.join(', ')}`:'',added?`${added===1?'ett ritt':added+' ritt'}`:''].filter(Boolean).join(' og ');
+  $('#impRes').innerHTML=`<p class="small">${msg?'Lagt inn: '+msg+'. Du kan rette tallene i feltene under.':'Ingenting ble lagt inn.'}${skipped?` <span class="warn">${skipped===1?'Ett ritt':skipped+' ritt'} fikk ikke plass. Tøm et av ritt-feltene og legg inn på nytt.</span>`:''}</p>`}
+$('#impRes').addEventListener('change',e=>{const c=e.target;if(!IMP||c.type!=='checkbox')return;
+  if(c.dataset.r!==undefined){const a=IMP.acts[+c.dataset.r];if(c.checked&&IMP.acts.filter(x=>x.use).length>=3){c.checked=false;$('#impRes').querySelector('p.small').insertAdjacentHTML('beforeend',' <span class="warn">Høyst tre ritt – fjern et kryss først.</span>');return}a.use=c.checked}
+  if(c.dataset.b!==undefined)IMP.best[c.dataset.b].use=c.checked});
+$('#impRes').addEventListener('click',e=>{if(e.target.id==='impUse')impApply();else if(e.target.id==='impNo'){IMP=null;impRender()}});
+$('#actF').addEventListener('change',e=>{impFiles(e.target.files);e.target.value=''});
+{const z=$('#impBox');z.addEventListener('dragover',e=>{e.preventDefault();z.classList.add('on')});z.addEventListener('dragleave',()=>z.classList.remove('on'));z.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();z.classList.remove('on');impFiles(e.dataTransfer.files)})}
 // profilkode
 const PK=['nm','kg','ftp','p5','p60','p300','p1200','p3600','races','dur','bike','bkg','drp','aer','lvl'];
 function encode(){const o={v:1};PK.forEach(k=>o[k]=st[k]);return'UTH1.'+btoa(unescape(encodeURIComponent(JSON.stringify(o))))}
@@ -680,7 +811,7 @@ $('#nm').addEventListener('input',e=>{st.nm=e.target.value.slice(0,40);save()});
 {const sel=$('#preset');PRESETS.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=/\d\s*km/.test(p.name)?p.name:`${p.name} (${p.km} km)`;sel.appendChild(o)});
   sel.addEventListener('change',e=>{st.preset=e.target.value;const P=curPreset();if(P){st.route=null;st.rname='';st.bike=P.bike;st.bkg=BKG[P.bike];st.off=offFor(P.bike);if(P.bike!=='tt')st.aer=0}sync();rinfo();recalc()})}
 $('#gpx').addEventListener('change',e=>{load(e.target.files[0]);e.target.value=''});$('#demo').addEventListener('click',()=>{st.route=null;st.rname='';st.preset='';st.off=offFor(st.bike);sync();rinfo();recalc()});
-const dz=$('#drop');dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('on')});dz.addEventListener('dragleave',()=>dz.classList.remove('on'));dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('on');st.preset='';load(e.dataTransfer.files[0])});
+const dz=$('#drop');dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('on')});dz.addEventListener('dragleave',()=>dz.classList.remove('on'));dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('on');load(e.dataTransfer.files[0])});
 $('#vnote').addEventListener('click',e=>{const a=e.target.closest('.toMore');if(!a)return;e.preventDefault();openJ('watt')});
 $('#sumBtn').addEventListener('click',()=>{editing=!editing;sumUpd();if(editing)$('#kg').focus()});
 {const tl=$('#resTab .tabs');tl.addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(b)showTab(b.dataset.tab)});
