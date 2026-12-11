@@ -26,7 +26,8 @@ from pyproj import Transformer
 STEG_M = 25          # avstand mellom profilpunkter
 GLATT_M = 50         # utjevning ± meter (Rittanalyse bruker ±50 m for gode høydedata)
 BRU_TUNNEL_M = 4     # avvik mellom NVDB-høyde og terreng som regnes som bru/tunnel (antakelse)
-SKJOT_M = 15         # største glipe mellom veibiter som skjøtes til samme kjede
+SAMME_VEI_BONUS = 30  # grader, se strekninger()
+SKJOT_M = 15          # største glipe mellom veibiter langs samme vegnummer         # største glipe mellom veibiter som skjøtes til samme kjede
 
 ASFALT = re.compile(r"asfalt|betong|overflatebehandling|topeka|tynndekke|oljegrus|emulsjonsgrus|brostein", re.I)
 GRUS = re.compile(r"^grus$", re.I)
@@ -39,16 +40,108 @@ def les_wkt(wkt):
 
 
 def vegnavn(o):
-    vs = o["vegsystemreferanse"]["vegsystem"]
-    kat = vs["vegkategori"]
-    nr = vs.get("nummer")
+    vr = o.get("vegsystemreferanse") or {}
+    vs = vr.get("vegsystem") or {}
+    kat, nr = vs.get("vegkategori"), vs.get("nummer")
     navn = (o.get("adresse") or {}).get("navn")
-    kort = {"E": f"E{nr}", "R": f"Rv{nr}", "F": f"Fv{nr}", "K": f"Kv{nr}", "P": f"Pv{nr}", "S": f"Sv{nr}"}[kat]
-    return kort, navn
+    pre = {"E": "E", "R": "Rv", "F": "Fv", "K": "Kv", "P": "Pv", "S": "Sv"}.get(kat)
+    return (f"{pre}{nr}" if pre and nr else None), navn, kat
+
+
+def les_kanter(fil):
+    """Alle kjørbare veibiter fra NVDB (vegtrasé-nivå), med geometri i veglenkens retning."""
+    kanter = []
+    for linje in open(fil):
+        o = json.loads(linje)
+        if o.get("detaljnivå") not in ("Vegtrase og kjørebane", "Vegtrase"):
+            continue  # kjørebane/kjørefelt ligger dobbelt opp med vegtraseen
+        vr = o.get("vegsystemreferanse") or {}
+        if (vr.get("vegsystem") or {}).get("fase", "V") != "V":
+            continue
+        if (vr.get("strekning") or {}).get("adskilte_løp") == "Mot":
+            continue
+        kort, navn, kat = vegnavn(o)
+        kanter.append({"g": les_wkt(o["geometri"]["wkt"]), "vlid": o["veglenkesekvensid"],
+                       "p0": o["startposisjon"], "p1": o["sluttposisjon"], "mot": False,
+                       "kort": kort, "navn": navn, "kat": kat or "?"})
+    return kanter
+
+
+def _retning_ut(g, fra_slutt, avst=25.0):
+    """Enhetsvektor fra enden av en linje og innover i den (ca. 25 m)."""
+    pts = g[::-1, :2] if fra_slutt else g[:, :2]
+    d = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(pts, axis=0).T))])
+    k = min(len(pts) - 1, int(np.searchsorted(d, avst)))
+    v = pts[k] - pts[0]
+    n = np.hypot(*v)
+    return v / n if n > 0 else v
+
+
+def strekninger(kanter, maks_knekk=45.0):
+    """Setter veibitene sammen til sammenhengende strekninger gjennom kryss.
+
+    Prinsippet «god fortsettelse» (Thomson og Richardson 1999): i hvert kryss fortsetter
+    strekningen på den veien som gir minst knekk, uansett vegnummer og navn. I punkter der bare
+    to veibiter møtes, skjøtes de alltid. Største knekk i kryss: 45 grader (antakelse).
+    Fortsetter veien med samme vegnummer eller navn, regnes knekken 30 grader mindre, så
+    strekningen følger hovedveien når en sidevei er nesten like rett (antakelse).
+    """
+    noder = defaultdict(list)
+    for i, k in enumerate(kanter):
+        for ende in (0, 1):
+            p = k["g"][-1 if ende else 0]
+            noder[(round(p[0] * 2), round(p[1] * 2))].append((i, ende))
+    kobling = {}
+    for ender in noder.values():
+        if len(ender) < 2:
+            continue
+        v = {e: _retning_ut(kanter[e[0]]["g"], e[1] == 1) for e in ender}
+        par = []
+        for x in range(len(ender)):
+            for y in range(x + 1, len(ender)):
+                a, b = ender[x], ender[y]
+                if a[0] == b[0]:
+                    continue
+                knekk = 180 - math.degrees(math.acos(max(-1, min(1, float(np.dot(v[a], v[b]))))))
+                if len(ender) == 2 or knekk <= maks_knekk:
+                    ka, kb = kanter[a[0]], kanter[b[0]]
+                    samme = (ka["kort"] and ka["kort"] == kb["kort"]) or (ka["navn"] and ka["navn"] == kb["navn"])
+                    par.append((knekk - (SAMME_VEI_BONUS if samme else 0), a, b))
+        par.sort(key=lambda t: t[0])
+        for _, a, b in par:
+            if a not in kobling and b not in kobling:
+                kobling[a], kobling[b] = b, a
+
+    brukt = [False] * len(kanter)
+
+    def gaa(start_kant, start_ende):
+        """Går fra kanten, inn ved start_ende, til strekningen slutter."""
+        biter, i, inn = [], start_kant, start_ende
+        while i is not None and not brukt[i]:
+            brukt[i] = True
+            k = kanter[i]
+            if inn == 0:
+                biter.append(k)
+            else:
+                biter.append({**k, "g": k["g"][::-1], "mot": not k["mot"]})
+            ut = (i, 1 - inn)
+            nxt = kobling.get(ut)
+            i, inn = (nxt if nxt else (None, None))
+        return biter
+
+    ut = []
+    for i in range(len(kanter)):  # først strekninger med en åpen ende
+        for ende in (0, 1):
+            if not brukt[i] and (i, ende) not in kobling:
+                ut.append({"biter": gaa(i, ende)})
+    for i in range(len(kanter)):  # så rene ringer
+        if not brukt[i]:
+            ut.append({"biter": gaa(i, 0)})
+    return ut
 
 
 def les_veglenker(fil):
-    """Gir veibiter gruppert per vei, sortert langs vegens metrering."""
+    """Gir veibiter gruppert per vegnummer, sortert langs vegens metrering."""
     grupper = defaultdict(list)
     for linje in open(fil):
         o = json.loads(linje)
@@ -65,7 +158,7 @@ def les_veglenker(fil):
             g = g[::-1]
         vs = vr["vegsystem"]
         nokkel = (vs["vegkategori"], vs.get("nummer"), o.get("kommune") if vs["vegkategori"] in "KPS" else 0, s.get("arm"))
-        kort, navn = vegnavn(o)
+        kort, navn, _ = vegnavn(o)
         grupper[nokkel].append({"s": s["strekning"], "d": s["delstrekning"], "fra": s["fra_meter"], "g": g,
                                 "vlid": o["veglenkesekvensid"], "p0": o["startposisjon"], "p1": o["sluttposisjon"],
                                 "mot": s.get("retning") == "MOT", "kort": kort, "navn": navn,
@@ -73,8 +166,8 @@ def les_veglenker(fil):
     return grupper
 
 
-def kjeder(grupper):
-    """Skjøter veibitene til sammenhengende kjeder."""
+def vegkjeder(grupper):
+    """Skjøter veibitene langs samme vegnummer (gir klatringer som følger én vei)."""
     ut = []
     for biter in grupper.values():
         biter.sort(key=lambda b: (b["s"], b["d"], b["fra"]))
@@ -86,6 +179,7 @@ def kjeder(grupper):
                 cur = {"biter": [b]}
                 ut.append(cur)
     return ut
+
 
 
 # ---------- høyde ----------
@@ -251,9 +345,11 @@ def main():
     print("Leser høyde ...")
     H = Hoyde(data / "dtm10", omr["bbox_utm33"])
     print("Leser veinett og dekke ...")
-    kj = kjeder(les_veglenker(data / "veglenker.jsonl"))
+    # To måter å sette sammen veiene på. Klatringer fra begge tas med, og der de overlapper,
+    # beholdes den største.
+    kj = strekninger(les_kanter(data / "veglenker.jsonl")) + vegkjeder(les_veglenker(data / "veglenker.jsonl"))
     dekke = les_dekke(data / "vegdekke.jsonl")
-    print(f"  {len(kj)} veikjeder")
+    print(f"  {len(kj)} strekninger")
 
     alle, n_bt, km_vei = [], 0, 0.0
     for k in kj:
@@ -281,10 +377,11 @@ def main():
 
         # underlag per punkt
         d0 = np.concatenate([[0], np.cumsum(np.hypot(np.diff(pts[:, 0]), np.diff(pts[:, 1])))])
-        bitstart = {}
-        for i, bi in enumerate(bit_ix):
-            bitstart.setdefault(bi, d0[i])
         bitlen = {bi: np.hypot(*np.diff(b["g"][:, :2], axis=0).T).sum() for bi, b in enumerate(k["biter"])}
+        bitstart, acc = {}, 0.0
+        for bi in range(len(k["biter"])):
+            bitstart[bi] = acc
+            acc += bitlen[bi]
         pbit = np.searchsorted(d0, t, side="right") - 1
         pbit = np.clip(pbit, 0, len(bit_ix) - 1)
         und = []
@@ -308,11 +405,29 @@ def main():
                 w = max(1, int(round(100 / steg)))
                 maks = float(np.max((prof[w:] - prof[:-w]) / (w * steg))) if len(prof) > w else c["g"]
                 u = und[idx]
-                bit = k["biter"][bit_ix[min(len(bit_ix) - 1, pbit[idx[len(idx) // 2]])]]
+                # veiene klatringen går på, i rekkefølge, med andel av lengden
+                bis = [bit_ix[pbit[j]] for j in idx]
+                veier = []
+                for bi in bis:
+                    b = k["biter"][bi]
+                    nk = (b["kort"], b["navn"], b["kat"])
+                    if veier and veier[-1][0] == nk:
+                        veier[-1][1] += 1
+                    else:
+                        veier.append([nk, 1])
+                tot = {}
+                for nk, n in veier:
+                    tot[nk] = tot.get(nk, 0) + n
+                hoved = max(tot, key=tot.get)
+                rekke = []
+                for nk, n in veier:  # slå sammen og dropp korte stubber under 5 %
+                    if n / len(bis) >= .05 and (not rekke or rekke[-1]["navn"] != nk[1] or rekke[-1]["vei"] != nk[0]):
+                        rekke.append({"vei": nk[0], "navn": nk[1], "kat": nk[2]})
+                bit = {"kort": hoved[0], "navn": hoved[1], "kat": hoved[2]}
                 lon0, lat0 = til_ll.transform(bx, by)
                 lon1, lat1 = til_ll.transform(rp[idx[-1], 0], rp[idx[-1], 1])
                 alle.append({
-                    "vei": bit["kort"], "navn": bit["navn"], "vegkategori": bit["kat"],
+                    "vei": bit["kort"], "navn": bit["navn"], "vegkategori": bit["kat"], "veier": rekke,
                     "lengde_m": round(c["len"]), "hoydemeter": round(c["gain"]), "snitt_pst": round(c["g"] * 100, 1),
                     "maks100_pst": round(maks * 100, 1), "kategori": c["kat"] or "liten",
                     "topp_moh": round(float(prof[-1])), "bunn_moh": round(float(prof[0])),
@@ -322,23 +437,28 @@ def main():
                     "start": [round(lat0, 5), round(lon0, 5)], "topp": [round(lat1, 5), round(lon1, 5)],
                     "avstand_km": round(math.hypot(bx - cx, by - cy) / 1000, 1),
                     "profil_m": [round(float(v), 1) for v in prof[::2]], "profil_steg_m": round(steg * 2, 1),
-                    "_xy": [[float(rp[j, 0]), float(rp[j, 1])] for j in idx[::4]],
+                    "_celler": {(int(rp[j, 0] // 25), int(rp[j, 1] // 25)) for j in idx},
                 })
 
-    # Samme bakke kan komme to ganger der to vegnummer deler trasé – behold den første
-    alle.sort(key=lambda c: -c["hoydemeter"] * c["snitt_pst"])
-    ut, sett = [], []
+    # Samme bakke kan komme flere ganger (fra begge sammensetningene, eller der to vegnummer
+    # deler trasé). Overlapper to klatringer med mer enn halvparten, beholdes den største.
+    alle.sort(key=lambda c: (-c["hoydemeter"] * 100, -c["lengde_m"]))
+    ut, indeks = [], defaultdict(set)
     for c in alle:
-        p = np.array(c["_xy"])
-        dobbel = False
-        for q in sett:
-            if abs(len(q) - len(p)) <= 2 and np.hypot(*(q[0] - p[0])) < 50 and np.hypot(*(q[-1] - p[-1])) < 50:
-                dobbel = True
-                break
-        if not dobbel:
-            sett.append(p)
-            del c["_xy"]
-            ut.append(c)
+        cel = c.pop("_celler")
+        treff = defaultdict(int)
+        for q in cel:
+            for j in indeks[q]:
+                treff[j] += 1
+        if any(n > .5 * min(len(cel), ut[j]["_n"]) for j, n in treff.items()):
+            continue
+        c["_n"] = len(cel)
+        for q in cel:
+            indeks[q].add(len(ut))
+        ut.append(c)
+    for c in ut:
+        del c["_n"]
+    n_km = len(kj)
 
     kilder = {"veinett_og_dekke": "NVDB, Statens vegvesen (NLOD)", "hoyde": "Kartverket, nasjonal høydemodell DTM, 10 m (CC BY 4.0)"}
     (data / "klatringer.json").write_text(json.dumps({"omrade": omr, "kilder": kilder, "klatringer": ut}, ensure_ascii=False))
