@@ -184,34 +184,51 @@ def vegkjeder(grupper):
 
 # ---------- høyde ----------
 class Hoyde:
-    def __init__(self, mappe, bbox):
-        self.x0, self.y0, x1, y1 = bbox
+    """Terrenghøyde fra 10 x 10 km-fliser, lastet ved behov (holder de sist brukte i minnet)."""
+    FLIS = 10_000
+
+    def __init__(self, mappe, maks_i_minnet=200):
+        self.mappe, self.maks = Path(mappe), maks_i_minnet
+        self.cache = {}
         self.res = 10.0
-        nx, ny = int((x1 - self.x0) / self.res), int((y1 - self.y0) / self.res)
-        self.a = np.full((ny, nx), np.nan, dtype=np.float32)
-        for f in Path(mappe).glob("*.tif"):
+
+    def _flis(self, key):
+        if key in self.cache:
+            self.cache[key] = self.cache.pop(key)  # sist brukt
+            return self.cache[key]
+        f = self.mappe / f"{key[0]}_{key[1]}.tif"
+        d = None
+        if f.exists():
             with rasterio.open(f) as r:
                 d = r.read(1).astype(np.float32)
                 if r.nodata is not None:
                     d[d == r.nodata] = np.nan
                 d[d < -100] = np.nan
-                c = int(round((r.bounds.left - self.x0) / self.res))
-                rr = int(round((y1 - r.bounds.top) / self.res))
-                self.a[rr:rr + d.shape[0], c:c + d.shape[1]] = d
-        self.y1 = y1
+        self.cache[key] = d
+        if len(self.cache) > self.maks:
+            self.cache.pop(next(iter(self.cache)))
+        return d
 
     def __call__(self, x, y):
         """Bilineær interpolasjon (rutenettpunktene ligger i cellenes midtpunkt)."""
-        fx = (x - self.x0) / self.res - 0.5
-        fy = (self.y1 - y) / self.res - 0.5
-        i, j = np.floor(fy).astype(int), np.floor(fx).astype(int)
-        ok = (i >= 0) & (j >= 0) & (i < self.a.shape[0] - 1) & (j < self.a.shape[1] - 1)
-        i, j = np.clip(i, 0, self.a.shape[0] - 2), np.clip(j, 0, self.a.shape[1] - 2)
-        dy, dx = fy - i, fx - j
-        a = self.a
-        z = (a[i, j] * (1 - dx) * (1 - dy) + a[i, j + 1] * dx * (1 - dy)
-             + a[i + 1, j] * (1 - dx) * dy + a[i + 1, j + 1] * dx * dy)
-        return np.where(ok, z, np.nan)
+        x, y = np.asarray(x, float), np.asarray(y, float)
+        z = np.full(x.shape, np.nan)
+        kx = (x // self.FLIS).astype(int) * self.FLIS
+        ky = (y // self.FLIS).astype(int) * self.FLIS
+        for key in set(zip(kx.tolist(), ky.tolist())):
+            m = (kx == key[0]) & (ky == key[1])
+            a = self._flis(key)
+            if a is None:
+                continue
+            n = a.shape[0]
+            fx = (x[m] - key[0]) / self.res - 0.5
+            fy = (key[1] + self.FLIS - y[m]) / self.res - 0.5
+            fx, fy = np.clip(fx, 0, n - 1.001), np.clip(fy, 0, n - 1.001)
+            i, j = np.floor(fy).astype(int), np.floor(fx).astype(int)
+            dy, dx = fy - i, fx - j
+            z[m] = (a[i, j] * (1 - dx) * (1 - dy) + a[i, j + 1] * dx * (1 - dy)
+                    + a[i + 1, j] * (1 - dx) * dy + a[i + 1, j + 1] * dx * dy)
+        return z
 
 
 def resampl(pts, steg):
@@ -339,16 +356,19 @@ def main():
     a = ap.parse_args()
     data = Path(a.data)
     omr = json.loads((data / "omrade.json").read_text())
-    cx, cy = omr["sentrum_utm33"]
+    cx, cy = omr.get("sentrum_utm33", (0, 0))
+    radius = omr.get("radius_m")
     til_ll = Transformer.from_crs(25833, 4326, always_xy=True)
 
     print("Leser høyde ...")
-    H = Hoyde(data / "dtm10", omr["bbox_utm33"])
+    H = Hoyde(data / "dtm10")
     print("Leser veinett og dekke ...")
     # To måter å sette sammen veiene på. Klatringer fra begge tas med, og der de overlapper,
     # beholdes den største.
     kj = strekninger(les_kanter(data / "veglenker.jsonl")) + vegkjeder(les_veglenker(data / "veglenker.jsonl"))
     dekke = les_dekke(data / "vegdekke.jsonl")
+    # behandle strekningene omtrent geografisk ordnet, så høydeflisene gjenbrukes
+    kj.sort(key=lambda k: (int(k["biter"][0]["g"][0, 0] // 20000), int(k["biter"][0]["g"][0, 1] // 20000)))
     print(f"  {len(kj)} strekninger")
 
     alle, n_bt, km_vei = [], 0, 0.0
@@ -398,7 +418,7 @@ def main():
                 i0, i1 = c["a"] - 1, c["b"]  # profilpunkter fra bunn til topp
                 idx = np.arange(i0, i1 + 1) if retning == 1 else (len(z) - 1 - np.arange(i0, i1 + 1))
                 bx, by = rp[idx[0], 0], rp[idx[0], 1]
-                if math.hypot(bx - cx, by - cy) > omr["radius_m"]:
+                if radius and math.hypot(bx - cx, by - cy) > radius:
                     continue
                 prof = e[i0:i1 + 1]
                 # bratteste 100 m
@@ -437,6 +457,8 @@ def main():
                     "start": [round(lat0, 5), round(lon0, 5)], "topp": [round(lat1, 5), round(lon1, 5)],
                     "avstand_km": round(math.hypot(bx - cx, by - cy) / 1000, 1),
                     "profil_m": [round(float(v), 1) for v in prof[::2]], "profil_steg_m": round(steg * 2, 1),
+                    "linje": [[round(la, 5), round(lo, 5)] for lo, la in zip(*til_ll.transform(rp[idx[::2], 0], rp[idx[::2], 1]))]
+                    + [[round(lat1, 5), round(lon1, 5)]],
                     "_celler": {(int(rp[j, 0] // 25), int(rp[j, 1] // 25)) for j in idx},
                 })
 
