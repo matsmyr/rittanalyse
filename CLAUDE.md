@@ -7,6 +7,7 @@ Mats er produkteier, ikke utvikler, og ny på GitHub. Forklar tekniske steg enke
 - `lag/index.html` – Rittplanlegger for lag (versjon 2.0 test).
 - `beta/` – skrinlagt kode («Mål og avstand»), med instruksjon for å legge den inn igjen.
 - `segmentsok/` – Segmentsøk (test): klatringer på kart, foreløpig Innlandet. Se `segmentsok/README.md`.
+- `felles/utholden.css` – felles stil (farger, topp, tavle, faner, knapper) for lagplanleggeren og Segmentsøk. Rittanalyse har sin egen kopi for å være én selvstendig fil; endres farger eller skrift, oppdater begge.
 - `docs/` – status, beslutninger og videre planer.
 
 ## Prinsipper

@@ -1,0 +1,74 @@
+/* Felles stil for Utholden-verktøyene (Rittplanlegger for lag og Segmentsøk).
+   Verdiene er hentet fra Rittanalyse (index.html), som har sin egen kopi slik at den
+   fortsatt er én selvstendig fil. Endrer du farger eller skrift her, gjør det samme der.
+   COLOUR and TYPE: asfalt #2f3438, veigul #f2c200, turkis #19a99c, rød for over;
+   Barlow Condensed + Barlow (systemfonter, ingenting hentes fra nettet). */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121517);--ink:light-dark(#15191c,#eef1ee);--mute:light-dark(#5a636a,#a3adb3);--line:light-dark(#dfe3e0,#2a3034);--card:light-dark(#f3f5f2,#1b2023);--asph:#2f3438;--acc:#f2c200;--accInk:#1a1500;--cap:#19a99c;--over:#e5484d;--mid:#e8a33d;--wrap:1180px;--pad:max(4vw,16px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed","Roboto Condensed","Arial Narrow",Barlow,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:3px solid var(--cap);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Smal, sentrert side */
+.band{padding:clamp(18px,3vw,36px) var(--pad)}
+body>header,body>section,body>main{max-width:var(--wrap);margin-inline:auto}
+
+/* Toppen: liten veimaling-strek + navnet på verktøyet, stor overskrift med gul strek under */
+.top{padding-bottom:8px}
+.top h1{font-size:clamp(36px,5.2vw,60px);font-weight:800;letter-spacing:-.01em}
+.kick{display:flex;align-items:center;gap:10px;margin:0 0 8px;font:700 15px/1 Barlow,sans-serif;letter-spacing:.04em;color:var(--ink)}
+.kick i{display:inline-block;width:34px;height:8px;background:repeating-linear-gradient(90deg,var(--acc) 0 12px,transparent 12px 18px);border-radius:1px}
+.top h1 em{font-style:normal;text-decoration:underline;text-decoration-color:var(--acc);text-decoration-thickness:.13em;text-underline-offset:.1em;text-decoration-skip-ink:none}
+.top p{margin:6px 0 0;color:var(--mute);max-width:70ch}
+.top .small{margin-top:6px}
+details.why{display:inline}details.why>summary{display:inline;cursor:pointer;text-decoration:underline;font-weight:600}details.why[open]>p{margin:4px 0 0}
+
+/* Seksjonsoverskrifter og skillelinje mellom input og resultat */
+.sech{font-size:24px;margin:0 0 10px}
+.split{border-top:1px solid var(--line);padding-top:clamp(18px,3vw,30px)!important;margin-top:clamp(12px,2vw,20px)}
+
+/* Resultattavla: asfalt med gule tall */
+.board{background:var(--asph);color:#f4f4f0;border-radius:16px;padding:18px clamp(14px,2.4vw,28px);display:grid;gap:16px;
+  --ink:#f4f4f0;--mute:#c9cfd2;--line:#4a5258;--card:#3a4146;--bg:#262b2e}
+.verdict{font:600 clamp(19px,2vw,23px)/1.25 Barlow,sans-serif;margin:0;text-wrap:balance}
+.verdict em{font-style:normal;color:var(--acc)}
+.vnote{margin:-8px 0 0;font-size:16px;color:#dfe3e5;max-width:80ch}
+.kpi b{display:block;font:700 clamp(28px,3vw,40px)/1 "Barlow Condensed","Roboto Condensed","Arial Narrow",sans-serif;color:var(--acc);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi span{font-size:14px;color:#c9cfd2}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:#c9cfd2}
+.assume{margin:0;font-size:13px;color:#c9cfd2;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
+.assume span{border:1px solid #4a5258;border-radius:99px;padding:1px 9px;white-space:nowrap}.assume b{font-weight:600;margin-right:2px}
+
+/* Kort, knapper og skjema */
+.card{background:var(--card);border-radius:14px;padding:16px;display:grid;gap:12px;align-content:start}
+.small{font-size:13px;color:var(--mute)}
+.inp{width:100%;min-height:42px;padding:0 10px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);font-size:16px}
+.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+.btn.pri{background:var(--acc);color:var(--accInk);border-color:var(--acc);font-weight:700}
+.btn:disabled{opacity:.4;cursor:default}
+.seg{display:inline-flex;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.seg button{min-height:41px;padding:0 12px;border:0;background:transparent;cursor:pointer;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--accInk)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--line);color:var(--ink);white-space:nowrap;vertical-align:1px}
+
+/* Faner */
+.tabs{display:flex;flex-wrap:wrap;gap:2px;border-bottom:2px solid var(--line)}
+.tabs button{flex:none;border:0;background:none;padding:10px 14px;font-weight:600;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;color:var(--mute);white-space:nowrap}
+.tabs button[aria-selected=true]{border-bottom-color:var(--acc);color:var(--ink)}
+
+/* Tabeller */
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:7px 5px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:600}
+.scroll{overflow-x:auto}
+
+/* Modeller og kilder */
+.src{border-top:1px solid var(--line)}
+.src summary{cursor:pointer}
+.src h2{font-size:28px}
+.src ol,.src ul{padding-left:22px;display:grid;gap:8px;max-width:90ch}.src li{font-size:15px}.src a{color:inherit}
