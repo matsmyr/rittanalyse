@@ -5,51 +5,54 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Segmentsøk – finn klatringer</title>
 <link rel="stylesheet" href="lib/leaflet/leaflet.css">
+<link rel="stylesheet" href="../felles/utholden.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121517);--ink:light-dark(#15191c,#eef1ee);--mute:light-dark(#5a636a,#a3adb3);--line:light-dark(#dfe3e0,#2a3034);--card:light-dark(#f3f5f2,#1b2023);--acc:#f2c200;--asf:#2f3438;--gru:#b0581c;--ukj:#6f7c85}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1400px;margin:0 auto}
-h1{font:700 clamp(30px,4.5vw,44px)/1.05 "Barlow Condensed","Roboto Condensed","Arial Narrow",Barlow,sans-serif;margin:0 0 8px}
-h2{font:700 22px/1.1 "Barlow Condensed","Roboto Condensed","Arial Narrow",Barlow,sans-serif;margin:0 0 8px}
-.lead{max-width:72ch;color:var(--mute);margin:0}
-.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;margin-top:18px}
+/* Segmentsøk. Felles stil (farger, topp, tavle, knapper) ligger i ../felles/utholden.css.
+   LAYOUT: kart | tavle med valgt klatring, så listen under en skillelinje, så hvordan listen er laget */
+:root{--asf:#2f3438;--gru:#b0581c;--ukj:#6f7c85}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
-.card{background:var(--card);border-radius:12px;padding:16px}
-#map{height:clamp(380px,62vh,640px);border-radius:12px;z-index:0}
+#map{height:clamp(380px,62vh,640px);border-radius:16px;z-index:0}
 .leaflet-container{font:13px Barlow,system-ui,sans-serif}
 .mapbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:8px 0 0;font-size:14px;color:var(--mute)}
 .leg i{display:inline-block;width:18px;height:4px;border-radius:2px;margin:0 6px 0 0;vertical-align:3px}
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px 16px;margin:10px 0}
-.facts div{font-size:13px;color:var(--mute)}.facts b{display:block;font:600 20px/1.2 Barlow,system-ui,sans-serif;color:var(--ink);white-space:nowrap}
+.board{align-content:start;gap:10px}
+.board h2{font-size:clamp(26px,2.6vw,32px)}
+.board .small{margin:0}
+#status{font-weight:600;color:var(--acc);margin:0}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:12px 18px;margin:6px 0}
+.facts div{font-size:14px;color:#c9cfd2}
+.facts b{display:block;font:700 clamp(28px,3vw,38px)/1 "Barlow Condensed","Roboto Condensed","Arial Narrow",sans-serif;color:var(--acc);font-variant-numeric:tabular-nums;white-space:nowrap;margin-bottom:2px}
+.facts div:last-child b{font-size:clamp(22px,2.2vw,26px);color:#f4f4f0}
 .fig{position:relative;min-height:220px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
-.filt{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:8px 0 12px}
-label{font-size:13px;color:var(--mute);display:grid;gap:4px}
-select,button{font:16px Barlow,system-ui,sans-serif;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-button{cursor:pointer}
-select:focus-visible,button:focus-visible,a:focus-visible,tr:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
-th{font-weight:600;color:var(--mute);font-size:13px}
+.filt{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:0 0 12px;background:var(--card);border-radius:14px;padding:12px 14px}
+label{font-size:13px;color:var(--mute);display:grid;gap:4px;font-weight:600}
+select{font:16px Barlow,system-ui,sans-serif;min-height:44px;padding:0 10px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+select:focus-visible,a:focus-visible,tr:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+th,td{padding:8px;white-space:nowrap}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 td.w{white-space:normal;min-width:180px}
-tbody tr{cursor:pointer}tbody tr:hover{background:var(--card)}tr.sel{background:color-mix(in srgb,var(--acc) 25%,transparent)!important}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--card)}tr.sel{background:color-mix(in srgb,var(--acc) 25%,transparent)!important;box-shadow:inset 4px 0 0 var(--acc)}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
-.small{font-size:13px;color:var(--mute)}
 a{color:inherit}
-.tag{font-size:12px;border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--mute);white-space:nowrap}
-ul.notes{padding-left:18px;max-width:84ch}ul.notes li{margin:6px 0}
-#status{font-weight:600;color:var(--ink)}
+.tag{font-weight:600;color:var(--mute);background:none;border:1px solid var(--line)}
+.top .tag{vertical-align:2px}
+.src summary{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.src summary::before{content:"▸";font-size:18px;transition:transform .15s}.src details[open]>summary::before{transform:rotate(90deg)}
+.src summary::-webkit-details-marker{display:none}.src summary{list-style:none}
+ul.notes{margin-top:12px}ul.notes li{color:var(--mute)}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}}
 </style>
 </head>
 <body>
-<header class="band">
-  <h1>Finn klatringer</h1>
-  <p class="lead">Trykk i kartet der du vil starte, og velg hvor langt unna klatringene kan ligge. Klatringene er funnet automatisk fra Vegvesenets veidata og Kartverkets terrenghøyde, med de samme reglene som Rittanalyse. Foreløpig dekker Segmentsøk Innlandet. <span class="tag">test</span></p>
+<header class="band top">
+  <p class="kick"><i aria-hidden="true"></i>Segmentsøk <span class="tag">test</span></p>
+  <h1>Finn <em>klatringene</em> der du sykler</h1>
+  <p>Trykk i kartet der du vil starte, og velg hvor langt unna klatringene kan ligge. Klatringene er funnet automatisk fra Vegvesenets veidata og Kartverkets terrenghøyde, med de samme reglene som Rittanalyse. Foreløpig dekker Segmentsøk Innlandet.</p>
+  <p class="small"><b>Personvern:</b> stedet du trykker på, lagres ikke, og ingenting du gjør sendes noe sted. Bare kartbildene hentes fra Kartverket.</p>
 </header>
-<main class="band" style="padding-top:0">
+<main>
+  <section class="band" style="padding-top:0">
   <div class="grid">
     <div>
       <div id="map" role="application" aria-label="Kart. Trykk for å velge startpunkt."></div>
@@ -57,7 +60,7 @@ ul.notes{padding-left:18px;max-width:84ch}ul.notes li{margin:6px 0}
         <span class="leg"><i style="background:var(--asf)"></i>Asfalt</span><span class="leg"><i style="background:var(--gru)"></i>Grus</span><span class="leg"><i style="background:var(--ukj)"></i>Ukjent underlag</span><span>Tykkere linje = høyere kategori</span>
       </div>
     </div>
-    <div class="card" id="detail">
+    <div class="board" id="detail" aria-live="polite">
       <p class="small" id="status">Laster …</p>
       <h2 id="dTitle">Velg en klatring</h2>
       <p class="small" id="dSub">Trykk på en linje i kartet eller en rad i listen.</p>
@@ -66,9 +69,10 @@ ul.notes{padding-left:18px;max-width:84ch}ul.notes li{margin:6px 0}
       <p class="small">Km og moh. Farge = stigning per 200 m: gul fra 3 %, oransje fra 5 %, rød fra 8 %.</p>
     </div>
   </div>
+  </section>
 
-  <section style="margin-top:28px">
-    <h2>Klatringer i nærheten</h2>
+  <section class="band split">
+    <h2 class="sech">Klatringer i nærheten</h2>
     <div class="filt">
       <label>Avstand<select id="fRad"><option value="5">5 km</option><option value="10">10 km</option><option value="25" selected>25 km</option><option value="50">50 km</option></select></label>
       <label>Veitype<select id="fVei"><option value="ERFKSP?">Alle</option><option value="ERFK">Offentlige veier</option><option value="S">Skogsbilveier</option><option value="P">Private veier</option></select></label>
@@ -83,9 +87,9 @@ ul.notes{padding-left:18px;max-width:84ch}ul.notes li{margin:6px 0}
     </table></div>
   </section>
 
-  <section style="margin-top:32px">
-    <h2>Slik er listen laget</h2>
-    <ul class="notes small">
+  <section class="band src">
+    <details><summary><h2>Slik er listen laget</h2><span class="small">– kilder, regler og antakelser</span></summary>
+    <ul class="notes">
       <li><b>Personvern:</b> kartbildene hentes fra Kartverket, og klatringene lastes fra denne nettsiden. Dine egne data sendes ingen steder, og stedet du trykker på, lagres ikke.</li>
       <li><b>Veier og dekke:</b> NVDB, Statens vegvesen (NLOD). Veibitene settes sammen på to måter: langs samme vegnummer, og gjennom kryss der veien fortsetter rettest, uansett nummer og navn (prinsippet om «god fortsettelse», Thomson og Richardson 1999, ICA-konferansen). Klatringer fra begge tas med, og der de overlapper, beholdes den største. Klatringer finnes i begge retninger.</li>
       <li><b>Kryss</b> <span class="tag">antakelse</span>: strekningen fortsetter bare gjennom et kryss hvis knekken er under 45 grader. Fortsetter veien med samme nummer eller navn, regnes knekken 30 grader mindre. En bakke som svinger skarpt i et kryss, blir derfor delt.</li>
@@ -97,6 +101,7 @@ ul.notes{padding-left:18px;max-width:84ch}ul.notes li{margin:6px 0}
       <li><b>Ikke med ennå:</b> tid fra watt og vekt, avstand på vei, underlag fra OpenStreetMap, om veien er stengt for sykkel (motorvei) eller har bom.</li>
       <li><b>Kart:</b> © Kartverket. Kartvisning med <a href="https://leafletjs.com">Leaflet</a> (BSD-lisens).</li>
     </ul>
+    </details>
   </section>
 </main>
 <script src="lib/leaflet/leaflet.js"></script>
