@@ -489,7 +489,9 @@ const withK=(L,k,sc=1,k2=L.k2)=>({...L,k,k2,a:Math.exp(L.my+k*L.mx)*sc});
 // Hvor lenge FTP (20 min × 0,95) holdes, i minutter: median og midterste halvdel (Sitko mfl. 2022)
 const LVL={rec:{t:35,lo:31,hi:38,n:'mosjonist'},tr:{t:42,lo:38,hi:51,n:'trent'},wt:{t:47,lo:41,hi:56,n:'godt trent'},pro:{t:51,lo:44,hi:59,n:'elite'}};
 function userShort(){return[[5,st.p5],[60,st.p60],[300,st.p300],[1200,st.p1200],[3600,st.p3600]].filter(x=>x[1]>0)}
-function anchors(L){const p=[[5,st.p5],[60,st.p60],[300,st.p300],[1200,st.p1200]].filter(x=>x[1]>0);
+// Ritt sier lite om korte innsatser: uten målt 20 min (eller 60 min) brukes FTP under 1 time også når rittene gir kurven over 1 time.
+const ftpShort=L=>L.races&&!(st.p1200>0)&&!(st.p3600>0)&&st.ftp>50;
+function anchors(L){const p=[[5,st.p5],[60,st.p60],[300,st.p300],[1200,st.p1200>0?st.p1200:ftpShort(L)?st.ftp/.95:0]].filter(x=>x[1]>0);
   p.push([3600,st.p3600>0?st.p3600:law(L,3600)]);return p}
 function pFresh(t,L){const A=anchors(L),lg=Math.log;let v;const last=A[A.length-1];
   if(t>=last[0])v=law(L,t)*(L.races||!(st.p3600>0)?1:last[1]/law(L,last[0]));
@@ -617,7 +619,7 @@ function renderProfile(L){
     const why=[];if(lv)why.push(`Som ${lv.n} holder man FTP i ca. ${lv.t} min (vanlig spenn ${lv.lo}–${lv.hi} min, Sitko mfl. 2022). Det gir ca. ${Math.round(pFresh(3600,L))} W for 1 time og ${Math.round(pFresh(4*3600,L))} W for 4 t.`);
     if(L.meas)why.push(`Målte verdier under «Min rytterprofil» går foran FTP. De gir ca. ${Math.round(L.h1m)} W for 1 time.${nr||st.p3600>0?' Treningsnivå trengs ikke – rittene viser hvor godt du holder kraften over tid.':''} Vil du se hva bedre eller dårligere form gir, skriv inn FTP på rittdagen. Da flyttes kurven din opp eller ned (fra 5 min og oppover), men formen på den er den samme. Tomt felt = målt form.`);
     $('#basis').innerHTML=h+(why.length?` <details class="why"><summary>Hvorfor?</summary><p>${why.join(' ')}</p></details>`:'');
-    $('#lvlRow').hidden=!lv;$('#ftpRow').hidden=!!L.meas;$('#ftpDayRow').hidden=!L.meas;$('#ftpHelp').hidden=false}
+    $('#lvlRow').hidden=!lv;$('#ftpRow').hidden=!!L.meas&&!ftpShort(L);$('#ftpDayRow').hidden=!L.meas;$('#ftpHelp').hidden=false}
   $('#raceInfo').innerHTML=(badR.length?`<span class="warn">Obs: ${badR.join('; ')}.</span> `:'')+(R.length?`Kurven for lange ritt bygger på ${R.length} ritt. Den gir ca. ${Math.round(h1)} W for 1 time${st.p3600>0?'':' (regnet ut)'}, ${Math.round(pFresh(4*3600,L))} W for 4 t og ${Math.round(pFresh(10*3600,L))} W for 10 t.${st.ftp>pFresh(1200,L)*.95*1.12&&!L.meas?` <span class="warn">FTP-en din (${st.ftp} W) ligger godt over det rittene tilsier for 1 time.</span>`:''}`:'');
   }
 
