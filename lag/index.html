@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rittplanlegger for lag</title>
+<title>Lagplanlegger – Utholden</title>
 <link rel="stylesheet" href="../felles/utholden.css">
 <style>
 /* VOICE: klubbens planleggingsark før et langritt – nøkternt, tall først
@@ -83,7 +83,7 @@ fieldset.lock{border:0;padding:0;margin:0;min-width:0;display:grid;gap:12px}
 <body>
 
 <header class="band top">
-  <p class="kick"><i aria-hidden="true"></i>Rittplanlegger for lag</p>
+  <p class="kick"><i aria-hidden="true"></i><a href="../">Utholden</a><span class="sl" aria-hidden="true">/</span>Lagplanlegger <span class="tag">kommer</span></p>
   <h1>Hva klarer laget&nbsp;– og <em>hvem drar?</em></h1>
   <p>For lagledere i landeveissykling. Legg inn rytterne, velg rittet og målet, og se hvilken tid laget kan klare, hvem som får det tøft, og hvordan rulla bør settes opp. Forslagene er forslag – du kjenner rytterne best.</p>
   <p class="small"><b>Personvern:</b> alt regnes ut i nettleseren din. Ingenting du legger inn sendes noe sted, og siden henter ingenting fra internett etter at den er lastet. Laget lagres bare i denne nettleseren.</p>
@@ -108,7 +108,7 @@ fieldset.lock{border:0;padding:0;margin:0;min-width:0;display:grid;gap:12px}
     <p class="small" id="sampleNote">Eksempellag – bytt ut med deres egne ryttere. Maks 30.</p>
     <div class="scroll"><table class="team"><thead><tr><th>Navn</th><th class="n">Vekt kg</th><th class="n">FTP W</th><th class="n">W/kg</th><th>Data</th><th class="bk">Sykkel kg</th><th title="Ligger i halen bak rulla">Hale</th><th></th></tr></thead><tbody id="teamBody"></tbody><tfoot id="teamFoot"></tfoot></table></div>
     <div class="row"><button class="btn" id="addR">+ Legg til rytter</button><button class="btn" id="clearT">Tøm laget</button></div>
-    <details id="dCode"><summary>Legg inn rytter med profilkode fra Rittanalyse</summary>
+    <details id="dCode"><summary>Legg inn rytter med profilkode fra Rittplanleggeren</summary>
       <div style="display:grid;gap:8px">
         <p class="small">Profilkoden (starter med UTH1.) har vekt, FTP, kraftverdier og tidligere ritt. Det gir et sikrere estimat enn FTP alene. Har laget en rytter med samme navn, oppdateres den.</p>
         <textarea class="inp" id="codeIn" placeholder="UTH1.…" aria-label="Profilkode"></textarea>
@@ -233,7 +233,7 @@ fieldset.lock{border:0;padding:0;margin:0;min-width:0;display:grid;gap:12px}
 
 <section class="band src">
   <details><summary><h2 style="display:inline">Modeller og kilder</h2>&nbsp;<span class="small">– hva beregningene bygger på</span></summary>
-  <p>Merking: <span class="tag">forskning</span> bygger på fagfellevurderte studier, <span class="tag">typiske verdier</span> er vanlige verdier uten god studie bak, <span class="tag">antakelse</span> er en forenkling vi har valgt. Samme motor som i Rittanalyse, utvidet med formasjoner.</p>
+  <p>Merking: <span class="tag">forskning</span> bygger på fagfellevurderte studier, <span class="tag">typiske verdier</span> er vanlige verdier uten god studie bak, <span class="tag">antakelse</span> er en forenkling vi har valgt. Samme motor som i Rittplanleggeren, utvidet med formasjoner.</p>
   <ol>
     <li><b>Effekt og fart</b> <span class="tag">forskning</span> – luftmotstand, rullemotstand, stigning og tap i drivverket etter Martin mfl. (1998). Lufttetthet fra temperatur og høyde. <a href="https://doi.org/10.1123/jab.14.3.276">Martin mfl., J Appl Biomech 1998</a></li>
     <li><b>Kroppsstørrelse og sittestilling</b> <span class="tag">forskning</span> – CdA øker med kroppsvekt opphøyd i 0,32 (grunnverdi 0,36 m² på hoods for 90 kg), og er ca. 17 % lavere i bukken. <a href="https://doi.org/10.1007/s004210100424">Heil 2001</a> · <a href="https://doi.org/10.1007/s12283-025-00495-7">Sports Engineering 2025</a></li>
@@ -244,7 +244,7 @@ fieldset.lock{border:0;padding:0;margin:0;min-width:0;display:grid;gap:12px}
     <li><b>Formasjonene</b> <span class="tag">antakelse</span> – rulle: alle tar føringer, men svakere kan hoppe over noen (ned til halvparten av en jevn andel) slik at sterkere tar flere (opptil 50 % mer); fartsrekka går litt fortere (4 % mer luftmotstand fremst); den fremste i hvilerekka går litt saktere og er delvis i le av fartsrekka (80 % av full luftmotstand). Én rekke: sterke ryttere kan dra lenger, svakere kortere eller ikke i det hele tatt. Føringstiden per rytter er andelen av tiden foran (på flate partier) ganget med antall i rekka og valgt snittlengde; den som slipper seg bakover er i vinden (90 %). To rekker: de to fremste er i vinden og må holde lagets fart i hele vakta (x minutter); det sjekkes mot hva de klarer i så lang tid.</li>
     <li><b>Ujevn belastning</b> <span class="tag">antakelse</span> + <span class="tag">typiske verdier</span> – en føring koster mer enn snittwatten sier, fordi kroppen tåler jevn belastning best. Vi regner belastningen som en normalisert effekt (som NP, der hard innsats teller mer enn lett): korte føringer i rulle jevnes nesten helt ut (15 %), føringer på én rekke etter valgt snittlengde (60 sek ≈ 85 %, kortere teller mindre), og vakter på flere minutter i to rekker fullt. <a href="https://www.trainingpeaks.com/learn/articles/normalized-power-intensity-factor-training-stress/">Coggan, normalisert effekt (ikke fagfellevurdert)</a></li>
     <li><b>Lagets fart</b> <span class="tag">antakelse</span> – laget holder sammen. På hver bit av løypa er farten den høyeste der alle holder seg innenfor det de tåler. Det betyr at den som er mest presset, bestemmer farten – typisk i bakker.</li>
-    <li><b>Hva hver rytter tåler</b> <span class="tag">forskning</span> + <span class="tag">antakelse</span> – samme kraftkurve som Rittanalyse: med profilkode fra tidligere ritt og kraftverdier, ellers fra FTP med en typisk helning og et spenn. Kraften faller etter mye arbeid (holdbarhet). <a href="https://doi.org/10.1007/s00421-025-05885-0">Systematisk oversikt 2025</a></li>
+    <li><b>Hva hver rytter tåler</b> <span class="tag">forskning</span> + <span class="tag">antakelse</span> – samme kraftkurve som Rittplanleggeren: med profilkode fra tidligere ritt og kraftverdier, ellers fra FTP med en typisk helning og et spenn. Kraften faller etter mye arbeid (holdbarhet). <a href="https://doi.org/10.1007/s00421-025-05885-0">Systematisk oversikt 2025</a></li>
     <li><b>Pacing</b> <span class="tag">forskning</span> + <span class="tag">antakelse</span> – laget legger mer kraft i motbakkene (7 % per prosent stigning, mellom 55 og 135 % av snittet). <a href="https://doi.org/10.1080/02640410600944709">Atkinson mfl. 2007</a></li>
     <li><b>Anbefalt intensitet</b> <span class="tag">antakelse</span> – 100 % er det modellen mener rytterne tåler. Vi anbefaler litt margin på lange ritt (1 prosentpoeng per time over 4 timer, maks 6) og når de fleste bare har FTP (2 prosentpoeng).</li>
     <li><b>Forslag underveis</b> <span class="tag">antakelse</span> – lang klatring: Strava-kategori 3 eller tyngre, eller mer enn 5 minutter. Lang utforkjøring: mer enn 3 minutter over 50 km/t. Låst rulle foreslås bare i klatringer av kategori 3 eller tyngre, og bare når laget er ujevnt (beste rytter har minst 20 % mer W/kg i bakken – eller i utforkjøring 20 % mer vekt per luftmotstand – enn den svakeste) og det ikke koster mer enn 10 sekunder på hele rittet. Modellen viser at le betyr lite i bratte bakker, så gevinsten er jevnt tempo og at de tunge slipper føringer.</li>
@@ -293,7 +293,7 @@ if(!Array.isArray(st.team))st.team=SAMPLE();
 st.team.forEach(r=>{if(!r.id)r.id=nid()});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 
-// ---------- løype (samme som Rittanalyse) ----------
+// ---------- løype (samme som Rittplanleggeren) ----------
 function hav(a,b){const R=6371000,t=Math.PI/180,dl=(b[0]-a[0])*t,dn=(b[1]-a[1])*t,x=Math.sin(dl/2)**2+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
 function brg(a,b){const t=Math.PI/180,y=Math.sin((b[1]-a[1])*t)*Math.cos(b[0]*t),x=Math.cos(a[0]*t)*Math.sin(b[0]*t)-Math.sin(a[0]*t)*Math.cos(b[0]*t)*Math.cos((b[1]-a[1])*t);return(Math.atan2(y,x)/t+360)%360}
 function resample(p,step){const r=[p[0].slice()];let acc=0,pr=p[0];for(let i=1;i<p.length;i++){const q=p[i];let d=hav(pr,q);while(acc+d>=step){const f=(step-acc)/d,m=[pr[0]+(q[0]-pr[0])*f,pr[1]+(q[1]-pr[1])*f,pr[2]+(q[2]-pr[2])*f];r.push(m);pr=m;d=hav(pr,q);acc=0}acc+=d;pr=q}
@@ -319,7 +319,7 @@ function coarse(sg,n){if(sg.length<=n)return sg;const k=Math.ceil(sg.length/n),o
     o.push({x:p[0].x,L,g:(p[p.length-1].e1-p[0].e0)/L,br:(Math.atan2(sy,sx)*180/Math.PI+360)%360,e0:p[0].e0,e1:p[p.length-1].e1,ele:p.reduce((a,s)=>a+s.ele*s.L,0)/L,i0:i,i1:Math.min(sg.length,i+k)})}
   return prepSeg(o)}
 
-// ---------- kraftkurve per rytter (samme modell som Rittanalyse) ----------
+// ---------- kraftkurve per rytter (samme modell som Rittplanleggeren) ----------
 const H9=9*3600,ultra=t=>t>H9?1-.06*Math.min(1.5,(t-H9)/(8.4*3600)):1;
 function parseT(s){s=String(s||'').trim();const m=s.match(/^(\d{1,2})[:.,](\d{2})(?:[:.,](\d{2}))?$/)||s.match(/^(\d{1,2})(\d{2})?$/);if(!m)return NaN;const mm=+(m[2]||0),ss=+(m[3]||0);if(mm>59||ss>59)return NaN;return(+m[1])*3600+mm*60+ss}
 function logfit(p){const X=p.map(q=>Math.log(q[0])),Y=p.map(q=>Math.log(q[1])),mx=X.reduce((a,b)=>a+b)/X.length,my=Y.reduce((a,b)=>a+b)/Y.length;
@@ -706,7 +706,7 @@ function intUI(){const r=LAST,rec=r?r.rec:100,v=st.int!=null?st.int:rec;$('#int'
   $('#intHelp').innerHTML=`100 % = det modellen mener rytterne tåler. Anbefalt for dette laget og rittet: <b>${rec} %</b>${st.int!=null?` · <button class="btn s" id="intReset">Bruk anbefalt</button>`:''}`}
 function rinfo(){const P=st.preset?PRESETS.find(p=>p.id===st.preset):null,pts=routePts(),sg=segs(pts),d=sg.reduce((a,s)=>a+s.L,0),c=sg.reduce((a,s)=>a+Math.max(0,s.e1-s.e0),0);
   $('#rName').textContent=P?P.name:st.route?(st.rname||'Egen løype'):'Eksempelløype (oppdiktet)';$('#rInfo').textContent=`${fmt(d/1000,0)} km · ca. ${Math.round(c)} høydemeter`}
-// profilkode (samme format som Rittanalyse)
+// profilkode (samme format som Rittplanleggeren)
 const PK=['nm','kg','ftp','p5','p60','p300','p1200','p3600','races','dur','bike','bkg','drp','aer'];
 function decode(c){c=String(c||'').trim().replace(/\s+/g,'');if(!c.startsWith('UTH1.'))throw new Error('koden må starte med UTH1.');const o=JSON.parse(decodeURIComponent(escape(atob(c.slice(5)))));
   if(!(o.kg>30))throw new Error('mangler vekt');if(!(o.ftp>50))throw new Error('mangler FTP');if(o.bike&&o.bike!=='road')o.bkg=0;return o}

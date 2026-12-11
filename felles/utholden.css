@@ -1,5 +1,5 @@
-/* Felles stil for Utholden-verktøyene (Rittplanlegger for lag og Segmentsøk).
-   Verdiene er hentet fra Rittanalyse (index.html), som har sin egen kopi slik at den
+/* Felles stil for Utholden-verktøyene (forsiden, Lagplanlegger og Segmentsøk).
+   Verdiene er hentet fra Rittplanleggeren (rittplanlegger/index.html), som har sin egen kopi slik at den
    fortsatt er én selvstendig fil. Endrer du farger eller skrift her, gjør det samme der.
    COLOUR and TYPE: asfalt #2f3438, veigul #f2c200, turkis #19a99c, rød for over;
    Barlow Condensed + Barlow (systemfonter, ingenting hentes fra nettet). */
@@ -21,8 +21,10 @@ body>header,body>section,body>main{max-width:var(--wrap);margin-inline:auto}
 /* Toppen: liten veimaling-strek + navnet på verktøyet, stor overskrift med gul strek under */
 .top{padding-bottom:8px}
 .top h1{font-size:clamp(36px,5.2vw,60px);font-weight:800;letter-spacing:-.01em}
-.kick{display:flex;align-items:center;gap:10px;margin:0 0 8px;font:700 15px/1 Barlow,sans-serif;letter-spacing:.04em;color:var(--ink)}
+.kick,.top .kick{display:flex;align-items:center;gap:10px;margin:0 0 8px;font:700 15px/1 Barlow,sans-serif;letter-spacing:.04em;color:var(--ink)}
 .kick i{display:inline-block;width:34px;height:8px;background:repeating-linear-gradient(90deg,var(--acc) 0 12px,transparent 12px 18px);border-radius:1px}
+/* «Utholden / Verktøy»: Utholden lenker til forsiden */
+.kick a{color:inherit;text-decoration:none}.kick a:hover{text-decoration:underline}.kick .sl{color:var(--mute);font-weight:400;margin:0 -2px}
 .top h1 em{font-style:normal;text-decoration:underline;text-decoration-color:var(--acc);text-decoration-thickness:.13em;text-underline-offset:.1em;text-decoration-skip-ink:none}
 .top p{margin:6px 0 0;color:var(--mute);max-width:70ch}
 .top .small{margin-top:6px}
