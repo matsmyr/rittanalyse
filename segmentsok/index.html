@@ -114,7 +114,7 @@ ul.notes{margin-top:12px}ul.notes li{color:var(--mute)}
       <li><b>Bruer og tunneler</b> <span class="tag">antakelse</span>: der veiens egen høyde i NVDB avviker mer enn 4 m fra terrenget, regnes en rett linje mellom endene.</li>
       <li><b>Underlag:</b> NVDB har dekke for de fleste riks- og fylkesveier, men sjelden for kommunale, private og skogsbilveier. Der står det «ukjent».</li>
       <li><b>Luftlinje:</b> avstanden er målt i rett linje fra punktet du valgte til bunnen av klatringen, ikke langs veien.</li>
-      <li><b>Tid all-out</b> <span class="tag">forskning</span> + <span class="tag">antakelse</span>: samme modell som Rittplanleggeren. Farten regnes fra watt, systemvekt, stigning, luft- og rullemotstand for hver 50 m av klatringen (<a href="https://doi.org/10.1123/jab.14.3.276">Martin mfl., J Appl Biomech 1998</a>). Watten er det du tåler så lenge klatringen tar, fra kraftkurven: målt kraft (5, 20 eller 60 min) fra Rittplanleggeren hvis du har lagt den inn der og FTP-en er den samme, ellers FTP (20 min × 0,95) og hvor lenge trente holder FTP (<a href="https://zaguan.unizar.es/record/118968/files/texto_completo.pdf">Sitko mfl. 2022</a>). Tidligere ritt brukes ikke her, fordi snittet i et langt ritt er lavere enn det du klarer all-out i en klatring. Luftmotstand 0,36 m² på hoods (MTB 0,40), justert for kroppsvekt (<a href="https://doi.org/10.1007/s004210100424">Heil 2001</a>). Rullemotstand på asfalt 0,005 (gravel 0,006, MTB 0,009) og på grus 0,012 (MTB 0,016), som i Rittplanleggeren; ukjent underlag regnes som grus på skogsbilveier og asfalt ellers <span class="tag">antakelse</span>. Jevn watt, vindstille og 15 °C. Under 2 min er anslaget usikkert.</li>
+      <li><b>Tid all-out</b> <span class="tag">forskning</span> + <span class="tag">antakelse</span>: samme fysikk som Rittplanleggeren. Farten regnes fra watt, systemvekt, stigning, luft- og rullemotstand for hver 50 m av klatringen (<a href="https://doi.org/10.1123/jab.14.3.276">Martin mfl., J Appl Biomech 1998</a>). Watten er det en uthvilt rytter klarer så lenge klatringen tar, regnet bare fra FTP: FTP er 95 % av beste 20 min, og trente holder FTP i ca. 42 min (<a href="https://zaguan.unizar.es/record/118968/files/texto_completo.pdf">Sitko mfl. 2022</a>). Ruten før klatringen, tretthet og tidligere ritt er ikke med. Luftmotstand 0,36 m² på hoods (MTB 0,40), justert for kroppsvekt (<a href="https://doi.org/10.1007/s004210100424">Heil 2001</a>). Rullemotstand på asfalt 0,005 (gravel 0,006, MTB 0,009) og på grus 0,012 (MTB 0,016), som i Rittplanleggeren; ukjent underlag regnes som grus på skogsbilveier og asfalt ellers <span class="tag">antakelse</span>. Jevn watt, vindstille og 15 °C. Under 2 min er anslaget usikkert.</li>
       <li><b>Til test</b>: «Ca. 8 min» viser klatringer på 6,5–10 min, «Ca. 20 min» 17–24 min, sortert etter hvor nær tiden er. 20-minuttersprøven er den vanlige FTP-testen; FTP regnes som 95 % av snittet (<a href="https://pubmed.ncbi.nlm.nih.gov/29809063/">Borszcz mfl. 2018</a> fant at FTP slik målt ligger nær terskelen hos trente). Velg gjerne en klatring med jevn stigning og lite trafikk.</li>
       <li><b>Ikke med ennå:</b> avstand på vei, underlag fra OpenStreetMap, om veien er stengt for sykkel (motorvei) eller har bom.</li>
       <li><b>Kart:</b> © Kartverket. Kartvisning med <a href="https://leafletjs.com">Leaflet</a> (BSD-lisens).</li>
@@ -163,7 +163,7 @@ function load(){if(!IX)return;const rkm=+$('#fRad').value;ring.setLatLng(P).setR
   $('#status').textContent='Laster klatringer …';pending++;
   Promise.all(ks.map(k=>fetch('data/ruter/'+k+'.json').then(r=>r.json()).then(a=>{a.forEach((c,i)=>{c.id=k+':'+i;c.sc=c.h*100});cache[k]=a}))).then(()=>{pending--;apply()}).catch(()=>{pending--;$('#status').textContent='Noe gikk galt under lasting. Prøv igjen.'})}
 
-
+// Profilen fra Rittplanleggeren (localStorage «rittanalyse.v2») brukes bare til å fylle ut vekt, FTP og sykkel første gang, og endres aldri herfra.
 // ---------- tid fra watt og vekt (samme modell som Rittplanleggeren) ----------
 // Profilen fra Rittplanleggeren (localStorage «rittanalyse.v2») leses, men endres aldri herfra.
 // Egne felt her lagres i «segmentsok.v1», bare i denne nettleseren.
@@ -184,30 +184,12 @@ function lesRytter(){PR=lsGet('rittanalyse.v2')||{};if(PR.bkg)PR.bkg=nyBkg(PR.bk
   $('#rKg').value=R.kg?String(R.kg).replace('.',','):'';$('#rFtp').value=R.ftp||'';$('#rBkg').value=R.bkg?String(R.bkg).replace('.',','):'';notat()}
 function lagreRytter(){R={kg:num($('#rKg').value),ftp:num($('#rFtp').value),bike:$('#rBike').value,bkg:num($('#rBkg').value)};$('#rBkg').placeholder=nf(BKG[sykkel()],BKG[sykkel()]%1?1:0);try{localStorage.setItem('segmentsok.v1',JSON.stringify(R))}catch(e){}TK='';notat()}
 const rytterKlar=()=>R.kg>30&&R.kg<200&&R.ftp>50&&R.ftp<700;
-// Kraftkurven: målte verdier fra Rittplanleggeren går foran FTP
-const LVL={rec:{t:35},tr:{t:42},wt:{t:47},pro:{t:51}};
-function parseT(s){s=String(s||'').trim();const m=s.match(/^(\d{1,2})[:.,](\d{2})(?:[:.,](\d{2}))?$/)||s.match(/^(\d{1,2})(\d{2})?$/);if(!m)return NaN;return(+m[1])*3600+(+(m[2]||0))*60+(+(m[3]||0))}
-function logfit(p){const X=p.map(q=>Math.log(q[0])),Y=p.map(q=>Math.log(q[1])),mx=X.reduce((a,b)=>a+b)/X.length,my=Y.reduce((a,b)=>a+b)/Y.length;let sxy=0,sxx=0;X.forEach((x,i)=>{sxy+=(x-mx)*(Y[i]-my);sxx+=(x-mx)**2});return{mx,my,k:sxx>0?-sxy/sxx:NaN}}
-const law=(L,t)=>L.a*t**-L.k;
-const malt=()=>[[5,num(PR.p5)],[60,num(PR.p60)],[300,num(PR.p300)],[1200,num(PR.p1200)],[3600,num(PR.p3600)]].filter(x=>x[1]>0);
-// Tidligere ritt brukes ikke her: snittwatt i et langt ritt sier lite om hva du klarer all-out i 5–60 min.
-const racePts=()=>[];
-function fitLong(){const RP=racePts(),p3600=num(PR.p3600),p1200=num(PR.p1200);
-  if(RP.length){const p=RP.slice();if(p3600>0)p.push([3600,p3600]);const ts=p.map(q=>q[0]),f=logfit(p);let k=.12;if(p.length>=2&&Math.max(...ts)/Math.min(...ts)>=1.5&&isFinite(f.k))k=cl(f.k,.04,.2);return{k,a:Math.exp(f.my+k*f.mx),races:true}}
-  const p=malt().filter(x=>x[0]>=300);
-  if(p3600>0&&p.length>=2){const f=logfit(p),k=cl(f.k,.03,.2);return{k,a:Math.exp(f.my+k*f.mx)}}
-  const lv=LVL[PR.lvl]||LVL.tr,an=p1200>0?[1200,p1200]:p3600>0?[3600,p3600]:[1200,R.ftp/.95],k=Math.log(1/.95)/Math.log(lv.t*60/1200);
-  return{k,a:Math.exp(Math.log(an[1])+k*Math.log(an[0]))}}
-function pFresh(t,L){const A=malt().filter(x=>x[0]<3600);A.push([3600,num(PR.p3600)>0?num(PR.p3600):law(L,3600)]);const lg=Math.log,last=A[A.length-1];
-  if(t>=last[0])return law(L,t)*(L.races||!(num(PR.p3600)>0)?1:last[1]/law(L,last[0]));
-  if(t<=A[0][0])return A[0][0]>=300?law(L,t)*A[0][1]/law(L,A[0][0]):A[0][1];
-  for(let i=1;i<A.length;i++){const[a,pa]=A[i-1],[b,pb]=A[i];if(t<=b){const f=(lg(t)-lg(a))/(lg(b)-lg(a));return Math.exp(lg(pa)+(lg(pb)-lg(pa))*f)}}}
-// Malt kraft brukes bare når FTP-en her er den samme som i profilen (ellers gjelder FTP-en du skrev inn)
-const brukMalt=()=>PR.ftp&&Math.round(num(PR.ftp))===Math.round(R.ftp)&&malt().some(x=>x[0]>=300);
-function kurve(){if(!brukMalt()){const P0=PR;PR={lvl:P0.lvl};const L=fitLong(),f=t=>pFresh(t,L);PR=P0;return f}const L=fitLong();return t=>pFresh(t,L)}
+// Kraftkurven: bare FTP. Uthvilt rytter, ingenting om rute, tretthet eller tidligere ritt (Mats, des. 2026).
+// P(t) = FTP/0,95 × (1200/t)^k, der k gir FTP i ca. 42 min, som for trente (Sitko mfl. 2022).
+const K_FTP=Math.log(1/.95)/Math.log(42*60/1200);
+function kurve(){const p20=R.ftp/.95;return t=>p20*(1200/t)**K_FTP}
 function notat(){const n=$('#rNote');if(!rytterKlar()){n.textContent='Valgfritt. Legg inn vekt og FTP, så får hver klatring et anslag på tiden du klarer den på når du gir alt.';return}
-  const m=brukMalt()?malt().filter(x=>x[0]>=300).map(x=>({300:'5 min',1200:'20 min',3600:'60 min'})[x[0]]).filter(Boolean):[];
-  n.textContent=`Systemvekt ${nf(R.kg+(R.bkg||BKG[sykkel()]),1)} kg. `+(m.length?`Bruker målt kraft fra Rittplanleggeren (${m.join(', ')}).`:'Anslag fra FTP. Har du målt kraft i Rittplanleggeren, brukes den automatisk.')}
+  n.textContent=`Systemvekt ${nf(R.kg+(R.bkg||BKG[sykkel()]),1)} kg. `+'Anslag fra FTP for en uthvilt rytter som gir alt i akkurat denne klatringen.'}
 function powerAt(v,g,m,crr,rho,C){const th=Math.atan(g);return(.5*rho*C*v*v*v+crr*m*G*Math.cos(th)*v+m*G*Math.sin(th)*v)/ETA}
 function speedFor(Pw,g,m,crr,rho,C){let lo=.3,hi=18;if(powerAt(hi,g,m,crr,rho,C)<=Pw)return hi;for(let i=0;i<40;i++){const md=(lo+hi)/2;if(powerAt(md,g,m,crr,rho,C)>Pw)hi=md;else lo=md}return lo}
 let TK='',KF=null;
