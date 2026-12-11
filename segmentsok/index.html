@@ -92,8 +92,7 @@ ul.notes{margin-top:12px}ul.notes li{color:var(--mute)}
       <label>Avstand<select id="fRad"><option value="5">5 km</option><option value="10">10 km</option><option value="25" selected>25 km</option><option value="50">50 km</option></select></label>
       <label>Veitype<select id="fVei"><option value="ERFKSP?">Alle</option><option value="ERFK">Offentlige veier</option><option value="S">Skogsbilveier</option><option value="P">Private veier</option></select></label>
       <label>Underlag<select id="fUnd"><option value="">Alle</option><option value="a">Mest asfalt</option><option value="g">Mest grus</option><option value="u">Ukjent</option></select></label>
-      <label>Størrelse<select id="fKat"><option value="4">Kat. 4 og større</option><option value="3">Kat. 3 og større</option><option value="0">Alle, også små</option></select></label>
-      <label>Til test<select id="fTest"><option value="">Alle</option><option value="8">Ca. 8 min</option><option value="20">Ca. 20 min</option></select></label>
+      <label>Kategori<select id="fKat"><option value="4">Kat. 4 og større</option><option value="3">Kat. 3 og større</option><option value="0">Alle, også små</option></select></label>
       <label>Sorter<select id="fSort"><option value="sc">Hardest først</option><option value="L">Lengst først</option><option value="g">Brattest først</option><option value="dk">Nærmest først</option><option value="T">Kortest tid først</option></select></label>
     </div>
     <p class="small" id="count"></p>
@@ -114,8 +113,7 @@ ul.notes{margin-top:12px}ul.notes li{color:var(--mute)}
       <li><b>Bruer og tunneler</b> <span class="tag">antakelse</span>: der veiens egen høyde i NVDB avviker mer enn 4 m fra terrenget, regnes en rett linje mellom endene.</li>
       <li><b>Underlag:</b> NVDB har dekke for de fleste riks- og fylkesveier, men sjelden for kommunale, private og skogsbilveier. Der står det «ukjent».</li>
       <li><b>Luftlinje:</b> avstanden er målt i rett linje fra punktet du valgte til bunnen av klatringen, ikke langs veien.</li>
-      <li><b>Tid all-out</b> <span class="tag">forskning</span> + <span class="tag">antakelse</span>: samme fysikk som Rittplanleggeren. Farten regnes fra watt, systemvekt, stigning, luft- og rullemotstand for hver 50 m av klatringen (<a href="https://doi.org/10.1123/jab.14.3.276">Martin mfl., J Appl Biomech 1998</a>). Watten er det en uthvilt rytter klarer så lenge klatringen tar, regnet bare fra FTP: FTP er 95 % av beste 20 min, og trente holder FTP i ca. 42 min (<a href="https://zaguan.unizar.es/record/118968/files/texto_completo.pdf">Sitko mfl. 2022</a>). Ruten før klatringen, tretthet og tidligere ritt er ikke med. Luftmotstand 0,36 m² på hoods (MTB 0,40), justert for kroppsvekt (<a href="https://doi.org/10.1007/s004210100424">Heil 2001</a>). Rullemotstand på asfalt 0,005 (gravel 0,006, MTB 0,009) og på grus 0,012 (MTB 0,016), som i Rittplanleggeren; ukjent underlag regnes som grus på skogsbilveier og asfalt ellers <span class="tag">antakelse</span>. Jevn watt, vindstille og 15 °C. Under 2 min er anslaget usikkert.</li>
-      <li><b>Til test</b>: «Ca. 8 min» viser klatringer på 6,5–10 min, «Ca. 20 min» 17–24 min, sortert etter hvor nær tiden er. 20-minuttersprøven er den vanlige FTP-testen; FTP regnes som 95 % av snittet (<a href="https://pubmed.ncbi.nlm.nih.gov/29809063/">Borszcz mfl. 2018</a> fant at FTP slik målt ligger nær terskelen hos trente). Velg gjerne en klatring med jevn stigning og lite trafikk.</li>
+      <li><b>Tid all-out</b> <span class="tag">forskning</span> + <span class="tag">antakelse</span>: samme fysikk som Rittplanleggeren. Farten regnes fra watt, systemvekt, stigning, luft- og rullemotstand for hver 50 m av klatringen (<a href="https://doi.org/10.1123/jab.14.3.276">Martin mfl., J Appl Biomech 1998</a>). Watten er det en uthvilt rytter klarer så lenge klatringen tar, regnet bare fra FTP: FTP er 95 % av beste 20 min (<a href="https://pubmed.ncbi.nlm.nih.gov/29809063/">Borszcz mfl. 2018</a>), og trente holder FTP i ca. 42 min (<a href="https://zaguan.unizar.es/record/118968/files/texto_completo.pdf">Sitko mfl. 2022</a>). Ruten før klatringen, tretthet og tidligere ritt er ikke med. Luftmotstand 0,36 m² på hoods (MTB 0,40), justert for kroppsvekt (<a href="https://doi.org/10.1007/s004210100424">Heil 2001</a>). Rullemotstand på asfalt 0,005 (gravel 0,006, MTB 0,009) og på grus 0,012 (MTB 0,016), som i Rittplanleggeren; ukjent underlag regnes som grus på skogsbilveier og asfalt ellers <span class="tag">antakelse</span>. Jevn watt, vindstille og 15 °C. Under 2 min er anslaget usikkert.</li>
       <li><b>Ikke med ennå:</b> avstand på vei, underlag fra OpenStreetMap, om veien er stengt for sykkel (motorvei) eller har bom.</li>
       <li><b>Kart:</b> © Kartverket. Kartvisning med <a href="https://leafletjs.com">Leaflet</a> (BSD-lisens).</li>
     </ul>
@@ -204,11 +202,11 @@ let D_ID={};
 function apply(){if(!IX)return;const rkm=+$('#fRad').value,v=$('#fVei').value,u=$('#fUnd').value,k=+$('#fKat').value,s=$('#fSort').value;
   const all=keysFor(P,rkm).flatMap(key=>cache[key]||[]);
   all.forEach(c=>c.dk=km(P,c.s));
-  const ok=rytterKlar(),te=+$('#fTest').value,TW={8:[390,600],20:[1020,1440]}[te];
+  const ok=rytterKlar();
   all.forEach(c=>{if(ok)tidFor(c);else c.T=c.P=0});
-  list=all.filter(c=>c.dk<=rkm&&v.includes(c.k)&&(!u||und(c)===u)&&(k===0||(k===4?rank[c.c]>=1:rank[c.c]>=2))&&(!TW||(ok&&c.T>=TW[0]&&c.T<=TW[1])));
-  list.sort((a,b)=>s==='dk'?a.dk-b.dk:s==='T'?(a.T||1e9)-(b.T||1e9):TW?Math.abs(a.T-te*60)-Math.abs(b.T-te*60):b[s]-a[s]);
-  $('#status').textContent=all.length||Object.keys(IX.ruter).length?(list.length?`${nf(list.length)} klatringer innen ${rkm} km fra punktet du valgte.`:TW&&!ok?'Legg inn vekt og FTP for å finne klatringer til test.':keysFor(P,rkm).length?'Ingen klatringer passer filtrene her.':'Ingen data her ennå. Foreløpig dekker Segmentsøk Innlandet.'):'';
+  list=all.filter(c=>c.dk<=rkm&&v.includes(c.k)&&(!u||und(c)===u)&&(k===0||(k===4?rank[c.c]>=1:rank[c.c]>=2)));
+  list.sort((a,b)=>s==='dk'?a.dk-b.dk:s==='T'?(a.T||1e9)-(b.T||1e9):b[s]-a[s]);
+  $('#status').textContent=all.length||Object.keys(IX.ruter).length?(list.length?`${nf(list.length)} klatringer innen ${rkm} km fra punktet du valgte.`:keysFor(P,rkm).length?'Ingen klatringer passer filtrene her.':'Ingen data her ennå. Foreløpig dekker Segmentsøk Innlandet.'):'';
   const show=list.slice(0,200);
   $('#count').textContent=list.length>200?`Viser de 200 første av ${nf(list.length)}. Alle vises i kartet.`:'';
   $('#rows').innerHTML=show.map(c=>`<tr data-id="${esc(c.id)}" tabindex="0"${sel===c.id?' class="sel"':''}><td class="w">${nm(c)}${typeTag(c)}</td><td>${katTxt(c.c)}</td><td class="n">${c.T?`<b>${ms(c.T)}</b><br><span class="small">${Math.round(c.P)} W</span>`:'–'}</td><td class="n">${nf(c.L/1000,1)} km</td><td class="n">${nf(c.g,1)} %</td><td class="n">${nf(c.m,1)} %</td><td class="n">${nf(c.h)} m</td><td><span class="dot" style="background:${COL[und(c)]}"></span>${esc(undTxt(c))}</td><td class="n">${nf(c.dk,1)} km</td></tr>`).join('')||'<tr><td colspan="9" class="small">Ingen klatringer å vise.</td></tr>';
@@ -249,7 +247,7 @@ const ro=new ResizeObserver(()=>{drawProf();map.invalidateSize()});ro.observe(ps
 $('#fRad').addEventListener('change',load);
 ['#rKg','#rFtp','#rBkg','#rBike'].forEach(s=>$(s).addEventListener(s==='#rBike'?'change':'input',()=>{lagreRytter();apply()}));
 lesRytter();
-['#fVei','#fUnd','#fKat','#fSort','#fTest'].forEach(s=>$(s).addEventListener('change',apply));
+['#fVei','#fUnd','#fKat','#fSort'].forEach(s=>$(s).addEventListener('change',apply));
 $('#rows').addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(r)pick(r.dataset.id,false,true)});
 $('#rows').addEventListener('keydown',e=>{const r=e.target.closest('tr[data-id]');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(r.dataset.id,false,true)}});
 }
