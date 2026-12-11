@@ -96,15 +96,14 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink)}
 .sum .btn{margin-left:auto;min-height:38px}
 .startcard+.sum,.sum+.startcard{margin-top:10px}
 .go{min-height:52px;padding:0 28px;border-radius:12px;border:0;background:var(--acc);color:var(--accInk);font-weight:700;font-size:19px;cursor:pointer;justify-self:start}
-.more{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:row dense;gap:10px;padding-top:0;align-items:start}
-@media(max-width:900px){.more{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:480px){.more{grid-template-columns:minmax(0,1fr)}}
-.more>details[open]{grid-column:1/-1}.more>details[open]>div{max-width:760px}
-.more>details:not([open])>summary small{display:none}
-.more>details{background:var(--card);border-radius:12px;padding:10px 14px}
-.more>details>summary{cursor:pointer;font:700 19px/1.2 "Barlow Condensed","Roboto Condensed","Arial Narrow",sans-serif;list-style-position:inside}
-.more>details>summary small{display:block;font:400 14px/1.4 Barlow,sans-serif;color:var(--mute);margin-top:2px}
-.more>details[open]>div{display:grid;gap:12px;margin-top:12px}
+.more{display:grid;gap:10px;padding-top:0}
+.jtabs{scroll-margin-top:12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:900px){.jtabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.jtabs button{background:var(--card);border:2px solid transparent;border-radius:12px;padding:10px 14px;cursor:pointer;text-align:left;font:700 19px/1.2 "Barlow Condensed","Roboto Condensed","Arial Narrow",sans-serif;display:flex;gap:8px;align-items:center;min-height:48px}
+.jtabs button::before{content:"▸";font-size:14px;transition:transform .15s}
+.jtabs button[aria-expanded=true]{border-color:var(--acc)}.jtabs button[aria-expanded=true]::before{transform:rotate(90deg)}
+.jp{background:var(--card);border-radius:12px;padding:14px 16px;display:grid;gap:12px;scroll-margin-top:12px}
+.jp>*{max-width:760px}
 </style>
 <section class="band start" aria-label="Kom i gang">
   <div class="sum" id="sum" hidden><span id="sumTxt"></span><button class="btn" id="sumBtn" type="button" aria-controls="startCard" aria-expanded="false">Endre</button></div>
@@ -149,8 +148,10 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink)}
 </section>
 
 <section class="band more" aria-label="Juster">
-  <p class="small" style="grid-column:1/-1;margin:0">Juster estimatet:</p>
-  <details id="dMore"><summary>Legg inn mer wattdata<small>Tid og snittwatt fra ritt du har syklet før, og beste watt for 5 sek–60 min. Ingen GPX trengs. Gir et sikrere estimat, særlig for lange ritt.</small></summary><div>
+  <p class="small" style="margin:0">Juster estimatet:</p>
+  <div class="jtabs"><button type="button" id="jb-watt" aria-expanded="false" aria-controls="dMore" data-j="watt">Legg inn mer wattdata</button><button type="button" id="jb-cond" aria-expanded="false" aria-controls="jp-cond" data-j="cond">Underlag, forhold og taktikk</button><button type="button" id="jb-gear" aria-expanded="false" aria-controls="jp-gear" data-j="gear">Utstyr og sittestilling</button><button type="button" id="jb-prof" aria-expanded="false" aria-controls="jp-prof" data-j="prof">Eksporter profilen</button></div>
+  <div class="jp" id="dMore" role="region" aria-labelledby="jb-watt" hidden>
+    <p class="small">Tid og snittwatt fra ritt du har syklet før, og beste watt for 5 sek–60 min. Ingen GPX trengs. Gir et sikrere estimat, særlig for lange ritt.</p>
     <div class="fld"><span>Ritt du har syklet før <span class="tag">best for lange ritt</span></span>
       <span class="small">Tid og snittwatt fra ritt eller harde turer du har syklet <b>før</b> (minst 30 min, fra Strava eller Garmin). <details class="why"><summary>Les mer</summary><p>Bruk tid i bevegelse og snittwatt i bevegelse, ikke rittet du estimerer, og ingen GPX trengs. Ett ritt gjør estimatet sikrere; to med ulik lengde gir din egen kurve for lange ritt. Uten slike ritt viser siden et spenn.</p></details></span></div>
     <div class="races">
@@ -169,8 +170,9 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink)}
     </div>
 
     <div class="prof" id="profBox"></div>
-  </div></details>
-  <details><summary>Underlag, forhold og taktikk<small>Grus og asfalt, føre, gruppe, pacing, vind, temperatur og pauser.</small></summary><div>
+  </div>
+  <div class="jp" id="jp-cond" role="region" aria-labelledby="jb-cond" hidden>
+    <p class="small">Grus og asfalt, føre, gruppe, pacing, vind, temperatur og pauser.</p>
     <label class="fld">Andel grus og sti <output id="vOff"></output><input type="range" id="off" min="0" max="100" step="5"><span class="small" id="offNote">Settes til 100 % for MTB og gravel og 0 % for landevei og tempo. Juster for blandede løyper.</span></label>
     <label class="fld">Asfalten<select class="inp" id="aq"><option value="g">Nylagt</option><option value="n">Vanlig (anbefalt)</option><option value="r">Grov eller slitt</option></select></label>
     <p class="small" id="aqHelp">Nylagt: ny, jevn asfalt det meste av veien. Vanlig: typiske norske veier, en blanding av hovedvei og slitt asfalt – det modellen er testet mot. Grov eller slitt: mye grov steinasfalt, lapper, spor og telehiv det meste av veien.</p>
@@ -189,8 +191,9 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink)}
     <p class="small">Værmeldingen gjelder vind i 10 meters høyde. Ved rytteren regner vi med 65 % av den.</p>
     <label class="fld">Temperatur (°C)<input class="inp" type="text" inputmode="decimal" autocomplete="off" id="tc" min="-10" max="45" step="1"></label>
     <label class="fld">Pauser totalt (min, valgfritt)<input class="inp" type="text" inputmode="decimal" autocomplete="off" id="pause" min="0" max="900" step="5"></label>
-  </div></details>
-  <details><summary>Utstyr og sittestilling<small>Sykkelvekt, dekk, sittestilling og maks fart nedover.</small></summary><div>
+  </div>
+  <div class="jp" id="jp-gear" role="region" aria-labelledby="jb-gear" hidden>
+    <p class="small">Sykkelvekt, dekk, sittestilling og maks fart nedover.</p>
     <label class="fld">Sykkel + utstyr (kg)<input class="inp" type="text" inputmode="decimal" autocomplete="off" id="bkg" min="5" max="25" step="0.1"></label>
     <label class="fld">Dekk<select class="inp" id="tyre"><option value="race">Konkurransedekk</option><option value="std">Vanlige dekk</option><option value="wide">Brede, slitte eller vinterdekk</option></select></label>
     <label class="fld">Egen rullemotstand (Crr, valgfritt)<input class="inp" type="text" inputmode="decimal" autocomplete="off" id="crrO" min="0" max="0.05" step="0.001" placeholder="f.eks. 0,016"></label>
@@ -198,8 +201,9 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink)}
     <label class="fld" id="aeroRow">Andel på aerobøyle <output id="vAero"></output><input type="range" id="aer" min="0" max="100" step="10"></label>
     <label class="fld">Maks fart nedover (km/t)<input class="inp" type="text" inputmode="decimal" autocomplete="off" id="vmax" min="25" max="100" step="1"></label>
     <p class="small" id="cdaInfo"></p>
-  </div></details>
-  <details><summary>Flytt profilen<small>Ta med verdiene dine til en annen nettleser.</small></summary><div>
+  </div>
+  <div class="jp" id="jp-prof" role="region" aria-labelledby="jb-prof" hidden>
+    <p class="small">Ta med verdiene dine til en annen nettleser.</p>
     <label class="fld">Navn (valgfritt)<input class="inp" type="text" id="nm" maxlength="40" placeholder="f.eks. Kari"></label>
     <div class="share">
       <p class="small">Profilkoden har navn, vekt, kraftverdier, tidligere ritt og sykkel – ikke løypa. Lim den inn i en annen nettleser eller på en annen maskin for å ta med deg verdiene dine.</p>
@@ -207,7 +211,7 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink)}
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="pCopy">Kopier min kode</button><button class="btn" id="pUse">Bruk koden i feltet</button></div>
       <p class="small" id="pMsg" aria-live="polite"></p>
     </div>
-  </div></details>
+  </div>
 </section>
 
 <style>
@@ -639,11 +643,14 @@ $('#nm').addEventListener('input',e=>{st.nm=e.target.value.slice(0,40);save()});
   sel.addEventListener('change',e=>{st.preset=e.target.value;const P=curPreset();if(P){st.route=null;st.rname='';st.bike=P.bike;st.bkg=BKG[P.bike];st.off=offFor(P.bike);if(P.bike!=='tt')st.aer=0}sync();rinfo();recalc()})}
 $('#gpx').addEventListener('change',e=>{load(e.target.files[0]);e.target.value=''});$('#demo').addEventListener('click',()=>{st.route=null;st.rname='';st.preset='';st.off=offFor(st.bike);sync();rinfo();recalc()});
 const dz=$('#drop');dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('on')});dz.addEventListener('dragleave',()=>dz.classList.remove('on'));dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('on');st.preset='';load(e.dataTransfer.files[0])});
-$('#vnote').addEventListener('click',e=>{const a=e.target.closest('.toMore');if(!a)return;e.preventDefault();$('#dMore').open=true;$('#dMore').scrollIntoView({behavior:'smooth',block:'start'})});
+$('#vnote').addEventListener('click',e=>{const a=e.target.closest('.toMore');if(!a)return;e.preventDefault();openJ('watt')});
 $('#sumBtn').addEventListener('click',()=>{editing=!editing;sumUpd();if(editing)$('#kg').focus()});
 {const tl=$('#resTab .tabs');tl.addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(b)showTab(b.dataset.tab)});
   tl.addEventListener('keydown',e=>{const bs=[...tl.querySelectorAll('[role=tab]')],i=bs.indexOf(document.activeElement);if(i<0)return;let j=e.key==='ArrowRight'?i+1:e.key==='ArrowLeft'?i-1:e.key==='Home'?0:e.key==='End'?bs.length-1:-9;if(j===-9)return;e.preventDefault();j=(j+bs.length)%bs.length;bs[j].focus();showTab(bs[j].dataset.tab)})}
 showTab(tab);
+function openJ(k,tog){let shown=null;document.querySelectorAll('.jtabs button').forEach(b=>{const p=document.getElementById(b.getAttribute('aria-controls')),on=b.dataset.j===k&&!(tog&&b.getAttribute('aria-expanded')==='true');b.setAttribute('aria-expanded',on);p.hidden=!on;if(on)shown=p});
+  if(shown){const t=$('.jtabs'),r=shown.getBoundingClientRect();if(t.getBoundingClientRect().top<0||r.top>innerHeight*.55)t.scrollIntoView({behavior:'smooth',block:'start'})}}
+$('.jtabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)openJ(b.dataset.j,true)});
 $('#goBtn').addEventListener('click',()=>{if(!(st.kg>30&&st.ftp>50)){$('#goNote').textContent='Legg inn vekt og FTP først.';return}st.done=1;run();$('#resSec').scrollIntoView({behavior:'smooth',block:'start'})});
 sync();rinfo();run();
 }
