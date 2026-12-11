@@ -5,7 +5,7 @@ Mats er produkteier, ikke utvikler, og ny på GitHub. Forklar tekniske steg enke
 ## Verktøyene i dette repoet
 - Alt publiseres på GitHub Pages fra `main` (verktoy.utholden.no). «Utholden» er navnet som står øverst på alle sidene og lenker til forsiden.
 - `index.html` – forsiden: Utholden med tre verktøy (Rittplanlegger, Segmentsøk, Lagplanlegger som «kommer», uten lenke).
-- `rittplanlegger/index.html` – Rittplanlegger (én rytter), tidligere «Rittanalyse» på rotadressen. Lagrede profiler ligger i localStorage under `rittanalyse.v2`; ikke endre nøkkelen.
+- `rittplanlegger/index.html` – Rittplanlegger (én rytter, merket «test» til modellen er sjekket mot flere ryttere), tidligere «Rittanalyse» på rotadressen. Lagrede profiler ligger i localStorage under `rittanalyse.v2`; ikke endre nøkkelen.
 - `lag/index.html` – Lagplanlegger (versjon 2.0 test, ikke ferdig; ikke lenket fra forsiden).
 - `beta/` – skrinlagt kode («Mål og avstand»), med instruksjon for å legge den inn igjen.
 - `segmentsok/` – Segmentsøk (test): klatringer på kart, foreløpig Innlandet. Se `segmentsok/README.md`.
