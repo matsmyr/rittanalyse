@@ -6,11 +6,12 @@ Mats er produkteier, ikke utvikler, og ny på GitHub. Forklar tekniske steg enke
 - `index.html` – Rittanalyse (én rytter). Publiseres på GitHub Pages fra `main`.
 - `lag/index.html` – Rittplanlegger for lag (versjon 2.0 test).
 - `beta/` – skrinlagt kode («Mål og avstand»), med instruksjon for å legge den inn igjen.
+- `segmentsok/` – Segmentsøk (test): klatringer på kart, foreløpig Innlandet. Se `segmentsok/README.md`.
 - `docs/` – status, beslutninger og videre planer.
 
 ## Prinsipper
 - Modellene bygger på forskning, med kildene åpent i appens kildeliste. Antakelser merkes som antakelser.
-- Ingen data sendes noe sted. Alt regnes ut i nettleseren. Ingen nettverkskall fra sidene.
+- Ingen data sendes noe sted. Alt regnes ut i nettleseren. Ingen nettverkskall fra sidene, med ett unntak: Segmentsøk henter bakgrunnskart fra Kartverket.
 - Enkelt for nye brukere. Avanserte data er valgfrie, og målte data går foran FTP.
 - Grensesnittet er på norsk. Bruk «klatring» om bakker og «stigning» om bratthet.
 - Ingen produktanbefalinger (gels, sportsdrikke) – bare g karbo og liter væske per time.
