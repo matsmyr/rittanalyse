@@ -20,6 +20,8 @@ details.adv>summary{cursor:pointer;font-weight:600;font-size:14px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Barlow Condensed","Roboto Condensed","Arial Narrow",Barlow,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
 .band{padding:clamp(18px,3vw,36px) max(4vw,16px)}
+body>header,body>section{max-width:1180px;margin-inline:auto}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 button,select,input{font:inherit;color:inherit}
 .fig{position:relative;min-height:250px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .scroll{overflow-x:auto}
@@ -36,7 +38,7 @@ button,select,input{font:inherit;color:inherit}
 <header class="band top">
   <h1>Rittanalyse: hvor fort går rittet for deg?</h1>
   <p id="intro">Velg et ritt, legg inn vekt og FTP, og trykk Beregn. Vil du ha et mer treffsikkert estimat, kan du legge inn mer wattdata og forholdene på rittdagen under resultatet.</p>
-  <p class="small"><b>Personvern:</b> alt regnes ut i nettleseren din. Ingenting du legger inn sendes noe sted, og siden henter ingenting fra internett etter at den er lastet. Verdiene lagres bare i denne nettleseren.</p>
+  <div class="small"><b>Personvern:</b> alt regnes ut i nettleseren din, og ingenting du legger inn sendes noe sted. <details class="why"><summary>Les mer</summary><p>Siden henter ingenting fra internett etter at den er lastet. Verdiene lagres bare i denne nettleseren.</p></details></div>
 </header>
 
 <style>
@@ -90,17 +92,23 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink)}
 .startcard .full{grid-column:1/-1}
 .step{display:grid;gap:10px;align-content:start}
 .step h2{font-size:22px}.step h2 span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc);color:var(--accInk);font-size:17px;margin-right:6px;vertical-align:2px}
+.sum{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;background:var(--card);border-radius:12px;padding:8px 8px 8px 16px;font-size:15px}
+.sum .btn{margin-left:auto;min-height:38px}
+.startcard+.sum,.sum+.startcard{margin-top:10px}
 .go{min-height:52px;padding:0 28px;border-radius:12px;border:0;background:var(--acc);color:var(--accInk);font-weight:700;font-size:19px;cursor:pointer;justify-self:start}
-.more{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding-top:0;align-items:start}
-@media(max-width:1100px){.more{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:700px){.more{grid-template-columns:minmax(0,1fr)}}
-.more>details{background:var(--card);border-radius:14px;padding:14px 16px}
-.more>details>summary{cursor:pointer;font:700 22px/1.2 "Barlow Condensed","Roboto Condensed","Arial Narrow",sans-serif;list-style-position:inside}
+.more{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:row dense;gap:10px;padding-top:0;align-items:start}
+@media(max-width:900px){.more{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.more{grid-template-columns:minmax(0,1fr)}}
+.more>details[open]{grid-column:1/-1}.more>details[open]>div{max-width:760px}
+.more>details:not([open])>summary small{display:none}
+.more>details{background:var(--card);border-radius:12px;padding:10px 14px}
+.more>details>summary{cursor:pointer;font:700 19px/1.2 "Barlow Condensed","Roboto Condensed","Arial Narrow",sans-serif;list-style-position:inside}
 .more>details>summary small{display:block;font:400 14px/1.4 Barlow,sans-serif;color:var(--mute);margin-top:2px}
 .more>details[open]>div{display:grid;gap:12px;margin-top:12px}
 </style>
 <section class="band start" aria-label="Kom i gang">
-  <div class="startcard">
+  <div class="sum" id="sum" hidden><span id="sumTxt"></span><button class="btn" id="sumBtn" type="button" aria-controls="startCard" aria-expanded="false">Endre</button></div>
+  <div class="startcard" id="startCard">
     <div class="step"><h2><span>1</span>Velg rittet du vil estimere</h2>
       <label class="fld">Kjente ritt<select class="inp" id="preset"><option value="">Egen GPX eller eksempelløype</option></select></label>
       <div class="drop" id="drop"><b id="rName">Eksempelløype</b><br><span class="small" id="rInfo"></span>
@@ -131,16 +139,17 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink)}
     <div class="kpis" id="kpis"></div>
     <div class="charts">
       <div><h3>Løypa og klatringene</h3><div class="fig" id="f1"><svg id="sProf" role="img" aria-label="Høydeprofil med klatringer"></svg></div>
-        <div class="legend"><span><i style="background:#5d666c"></i>Høyde</span><span><i style="background:var(--acc)"></i>Klatring (nummer i tabellen under, lysere = liten, under kat. 4)</span><span><i style="background:var(--over)"></i>Planlagt watt over det du tåler</span></div></div>
+        <div class="legend"><span><i style="background:#5d666c"></i>Høyde</span><span><i style="background:var(--acc)"></i>Klatring</span><span><i style="background:var(--over)"></i>Over det du tåler</span></div></div>
       <div><h3>Margin i klatringene</h3><div class="fig" id="f2"><svg id="sPD" role="img" aria-label="Margin mellom planlagt watt og det du tåler i hver klatring"></svg></div>
-        <div class="legend"><span><i style="background:#19a99c"></i>God margin (15 % eller mer)</span><span><i style="background:#f2c200"></i>Lite margin (5–15 %)</span><span><i style="background:#e5484d"></i>Ingen margin (under 5 %)</span></div>
+        <div class="legend"><span><i style="background:#19a99c"></i>God (15 %+)</span><span><i style="background:#f2c200"></i>Lite (5–15 %)</span><span><i style="background:#e5484d"></i>Ingen (under 5 %)</span></div>
         <p id="mgTip" style="color:#fff;margin:8px 0 0;font-weight:600"></p>
-        <p class="small" style="color:#c9cfd2;margin:6px 0 0">Margin = hvor langt planlagt watt ligger under det du tåler i klatringen, så sliten som du er akkurat der i rittet. Lysere søyle = liten klatring (under kat. 4). Gjelder én klatring alene – kommer flere tett, blir marginen mindre.</p></div>
+        <div class="small" style="color:#c9cfd2;margin:6px 0 0"><details class="why"><summary>Hva betyr margin?</summary><p>Margin = hvor langt planlagt watt ligger under det du tåler i klatringen, så sliten som du er akkurat der i rittet. Lysere søyle = liten klatring (under kat. 4). Gjelder én klatring alene – kommer flere tett, blir marginen mindre. Tallene i høydeprofilen er nummeret i tabellen «Klatringene».</p></details></div></div>
     </div>
   </div>
 </section>
 
 <section class="band more" aria-label="Juster">
+  <p class="small" style="grid-column:1/-1;margin:0">Juster estimatet:</p>
   <details id="dMore"><summary>Legg inn mer wattdata<small>Tid og snittwatt fra ritt du har syklet før, og beste watt for 5 sek–60 min. Ingen GPX trengs. Gir et sikrere estimat, særlig for lange ritt.</small></summary><div>
     <div class="fld"><span>Ritt du har syklet før <span class="tag">best for lange ritt</span></span>
       <span class="small">Tid og snittwatt fra ritt eller harde turer du har syklet <b>før</b> (minst 30 min, fra Strava eller Garmin). <details class="why"><summary>Les mer</summary><p>Bruk tid i bevegelse og snittwatt i bevegelse, ikke rittet du estimerer, og ingen GPX trengs. Ett ritt gjør estimatet sikrere; to med ulik lengde gir din egen kurve for lange ritt. Uten slike ritt viser siden et spenn.</p></details></span></div>
@@ -210,26 +219,33 @@ th{font-size:13px;color:var(--mute);font-weight:600}
 .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ok{color:var(--cap);font-weight:700}.no{color:var(--over);font-weight:700}
 .lvl3{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--line);white-space:nowrap}.lvl3.hi{background:var(--acc);color:var(--accInk)}.lvl3.lo{background:var(--over);color:#fff}.lvl3.ok{background:var(--cap);color:#fff}
+.tabs{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px;border-bottom:2px solid var(--line);margin-bottom:-4px}
+.tabs button{border:0;background:none;padding:10px 14px;font-weight:600;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;color:var(--mute)}
+.tabs button[aria-selected=true]{border-bottom-color:var(--acc);color:var(--ink)}
+.res{grid-template-columns:minmax(0,1fr)!important}
 .hb{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.hb i{display:block;height:100%;background:var(--acc)}
 </style>
 <section class="band res" id="resTab">
-  <div class="card" id="gapCard" style="grid-column:1/-1"><h2>Rytterprofil mot rittets krav</h2>
+  <div class="tabs" role="tablist" aria-label="Detaljer">
+    <button role="tab" id="tb-climb" aria-controls="tp-climb" data-tab="climb">Klatringene</button><button role="tab" id="tb-fuel" aria-controls="fuelCard" data-tab="fuel">Energi og væske</button><button role="tab" id="tb-gap" aria-controls="gapCard" data-tab="gap">Rytterprofil</button><button role="tab" id="tb-ter" aria-controls="tp-ter" data-tab="ter">Terreng</button>
+  </div>
+  <div class="card" id="gapCard" role="tabpanel" aria-labelledby="tb-gap" data-tab="gap"><h2 class="sr">Rytterprofil mot rittets krav</h2>
     <p class="small">Hva dette rittet krever, og hvordan profilen din passer. Profilen måles mot deg selv: hver evne sammenlignes med terskelen din, så du ser hva som er sterkt og svakere hos deg.</p>
     <p id="gapSum"></p>
     <div class="scroll"><table><thead><tr><th>Evne</th><th>Rittet krever</th><th>Din profil</th></tr></thead><tbody id="gapTab"></tbody></table></div>
     <p class="small" id="gapNote"></p>
   </div>
-  <div class="card" id="fuelCard" style="grid-column:1/-1"><h2>Energi, karbohydrater og væske</h2>
+  <div class="card" id="fuelCard" role="tabpanel" aria-labelledby="tb-fuel" data-tab="fuel"><h2 class="sr">Energi, karbohydrater og væske</h2>
     <p class="small">Anslag ut fra watten i planen, hvor hardt du sykler i forhold til terskelen, fart og temperatur. Hvordan du dekker behovet, velger du selv.</p>
     <div class="kpis" id="fuelK"></div>
     <div class="scroll"><table><thead><tr><th>Time</th><th class="n">Snitt W</th><th class="n">% av terskel</th><th class="n">Karbo g/t</th><th class="n">Svettetap L/t</th></tr></thead><tbody id="fuelTab"></tbody></table></div>
     <p class="small" id="fuelNote"></p>
   </div>
-  <div class="card"><h2>Klatringene</h2>
-    <p class="small">Klatringer er minst 500 m med 3 % i snitt, eller lange slake klatringer som når kat. 4. Kortere, bratte kneiker (100–500 m, minst 5 %) telles for seg og vises ikke i tabellen. Kategori som på Strava: lengde (m) × snittstigning (%) over 8 000 = kat. 4, over 16 000 = kat. 3, over 32 000 = kat. 2, over 64 000 = kat. 1, over 80 000 = HC. Tid = med planlagt watt og pacingen du har valgt under «Underlag, forhold og taktikk» («Mer i bakkene» gir mer watt og kortere tid i klatringene enn «Jevn watt»). Maks du tåler = hva kraftkurven din gir for så lang tid, justert for hvor sliten du er der i løypa. Forskjellen viser hvor det lønner seg å legge inn ekstra.</p>
+  <div class="card" id="tp-climb" role="tabpanel" aria-labelledby="tb-climb" data-tab="climb"><h2 class="sr">Klatringene</h2>
+    <div class="small">Tid med planlagt watt, og hva du kan vinne ved å gi det du tåler. <details class="why"><summary>Les mer</summary><p>Klatringer er minst 500 m med 3 % i snitt, eller lange slake klatringer som når kat. 4. Kortere, bratte kneiker (100–500 m, minst 5 %) telles for seg og vises ikke i tabellen. Kategori som på Strava: lengde (m) × snittstigning (%) over 8 000 = kat. 4, over 16 000 = kat. 3, over 32 000 = kat. 2, over 64 000 = kat. 1, over 80 000 = HC. Tid = med planlagt watt og pacingen du har valgt under «Underlag, forhold og taktikk» («Mer i bakkene» gir mer watt og kortere tid i klatringene enn «Jevn watt»). Maks du tåler = hva kraftkurven din gir for så lang tid, justert for hvor sliten du er der i løypa. Forskjellen viser hvor det lønner seg å legge inn ekstra.</p></details></div>
     <div class="scroll"><table><thead><tr><th>#</th><th>Kat.</th><th class="n">Km</th><th class="n">Lengde</th><th class="n">Snitt</th><th class="n">Høyde</th><th class="n">Tid</th><th class="n">Maks du tåler</th><th class="n">Tid med maks</th></tr></thead><tbody id="climbs"></tbody></table></div>
   </div>
-  <div class="card"><h2>Terreng og arbeid</h2>
+  <div class="card" id="tp-ter" role="tabpanel" aria-labelledby="tb-ter" data-tab="ter"><h2 class="sr">Terreng og arbeid</h2>
     <div class="scroll"><table><thead><tr><th>Stigning</th><th class="n">Km</th><th>Andel av tiden</th><th class="n">Tid</th></tr></thead><tbody id="bins"></tbody></table></div>
     <p class="small" id="workNote"></p>
   </div>
@@ -485,7 +501,12 @@ function hm(sec){const h=Math.floor(sec/3600),m=Math.round(sec%3600/60);return m
 function ms(sec){const s=Math.round(sec);return s<3600?`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:hm(s)}
 function parseT(s){s=String(s||'').trim();const m=s.match(/^(\d{1,2})[:.,](\d{2})(?:[:.,](\d{2}))?$/)||s.match(/^(\d{1,2})(\d{2})?$/);if(!m)return NaN;const mm=+(m[2]||0),ss=+(m[3]||0);if(mm>59||ss>59)return NaN;return(+m[1])*3600+mm*60+ss}
 let last=null;
-function run(){save();$('#resSec').hidden=$('#resTab').hidden=!st.done;$('#goWrap').hidden=!!st.done;$('#intro').textContent=st.done?'Velg et ritt og legg inn vekt og FTP. Estimatet under oppdateres med en gang du endrer noe. Vil du ha et mer treffsikkert estimat, kan du legge inn mer wattdata og forholdene på rittdagen under resultatet.':'Velg et ritt, legg inn vekt og FTP, og trykk Beregn. Vil du ha et mer treffsikkert estimat, kan du legge inn mer wattdata og forholdene på rittdagen under resultatet.';if(!st.done)return;
+let editing=false,tab='climb';
+function showTab(k){tab=k;document.querySelectorAll('#resTab [data-tab]').forEach(el=>{if(el.getAttribute('role')==='tab'){const on=el.dataset.tab===k;el.setAttribute('aria-selected',on);el.tabIndex=on?0:-1}else el.hidden=el.dataset.tab!==k})}
+function sumUpd(){const b=$('#sumBtn');$('#sum').hidden=!st.done;$('#startCard').hidden=!!st.done&&!editing;b.textContent=editing?'Skjul':'Endre';b.setAttribute('aria-expanded',editing);
+  const bk={road:'Landevei',gravel:'Gravel',mtb:'MTB',tt:'Tempo'}[st.bike]||'',lv={rec:'mosjonist',tr:'trent',wt:'godt trent',pro:'elite'}[st.lvl]||'';
+  $('#sumTxt').innerHTML=`<b>${$('#rName').textContent.replace(/ \(oppdiktet\)/,'')}</b> (${$('#rInfo').textContent.split(' · ')[0]}) · <b>${fmt(st.kg,st.kg%1?1:0)} kg</b>, FTP <b>${Math.round(st.ftp)} W</b>, ${lv} · ${bk}`}
+function run(){save();$('#resSec').hidden=$('#resTab').hidden=!st.done;$('#goWrap').hidden=!!st.done;sumUpd();$('#intro').textContent=st.done?'Estimatet oppdateres med en gang du endrer noe. Under resultatet kan du legge inn mer wattdata og forholdene på rittdagen.':'Velg et ritt, legg inn vekt og FTP, og trykk Beregn. Vil du ha et mer treffsikkert estimat, kan du legge inn mer wattdata og forholdene på rittdagen under resultatet.';if(!st.done)return;
   if(!(st.kg>30&&st.ftp>50)){$('#verdict').textContent='Legg inn vekt og FTP for å komme i gang.';return}
   C=ctx();const L=fitLong();LCUR=L;{const meas=racePts().length>0||st.p3600>0||st.p1200>0;L.h1m=pFresh(3600,L);L.meas=meas;L.p20m=pFresh(1200,L);if(meas&&st.ftpDay>50)L.sc=(st.ftpDay/.95)/L.p20m}const dist=C.sg.reduce((a,s)=>a+s.L,0),FP=fineProf(C.sg.reduce((a,s)=>a+s.L,0)),climbM=gainOf(FP);
   const cap=sustain(L),capLo=sustain(withK(L,L.kHi,L.est&&!L.lvl?.93:1)),capHi=sustain(withK(L,L.kLo)),pause=(st.pause||0)*60;let mode=st.goal,P,r,T=parseT(st.goalT);
@@ -515,8 +536,7 @@ function run(){save();$('#resSec').hidden=$('#resTab').hidden=!st.done;$('#goWra
   if(r.t>5400&&!(mode==='time'&&margin<-.25))vn+=` Hold snittwatten den første timen under ca. ${Math.round(first)} W.`;
   const hint=L.races?(L.fixed?'Legg inn ett ritt til med en annen lengde under «Legg inn mer wattdata» for å snevre inn spennet.':''):L.est?'Estimatet bygger bare på FTP og treningsnivå, derfor spennet. Legg inn tid og snittwatt fra ritt du har syklet før under «Legg inn mer wattdata» for et mer treffsikkert estimat.':'Estimatet bygger på watt opp til 60 min. For lange ritt blir det mye sikrere med tid og snittwatt fra et ritt du har syklet før – under «Legg inn mer wattdata».';
   $('#verdict').innerHTML=v;$('#vnote').innerHTML=vn.trim()+(hint?`<br><span class="warn">${hint.replace('«Legg inn mer wattdata»','<a href="#dMore" class="toMore">«Legg inn mer wattdata»</a>')}</span>`:'');
-  $('#kpis').innerHTML=[[hm(tot),`total tid med ${Math.round(pause/60)} min pause`],[`${kmh(avgV)} km/t`,'snittfart i bevegelse'],[`${Math.round(P)} W`,`${fmt(P/st.kg,2)} W/kg · tilsvarer ca. ${Math.round(r.np)} W jevnt`],
-    [`${fmt(dist/1000,0)} km`,`${fmt(climbM,0)} høydemeter`],...(mode==='time'?[[`${Math.round(capAtT)} W`,L.races?'tåler så lenge (fra rittene dine)':`tåler så lenge (holdbarhet ${({low:'lav',mid:'middels',high:'høy'})[durKey()]})`]]:[]),
+  $('#kpis').innerHTML=[[hm(tot),`total tid${pause?` med ${Math.round(pause/60)} min pause`:''} · ${kmh(avgV)} km/t`],[`${Math.round(P)} W`,`${fmt(P/st.kg,2)} W/kg · tilsvarer ca. ${Math.round(r.np)} W jevnt`],...(mode==='time'?[[`${Math.round(capAtT)} W`,L.races?'tåler så lenge (fra rittene dine)':`tåler så lenge (holdbarhet ${({low:'lav',mid:'middels',high:'høy'})[durKey()]})`]]:[]),
     ...(r.t>5400?[[`${Math.round(first)} W`,'maks anbefalt snittwatt første time']]:[])]
     .map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
   const nUk=cl_.filter(c=>!c.cat).length,nK=cl_.length-nUk;
@@ -620,6 +640,10 @@ $('#nm').addEventListener('input',e=>{st.nm=e.target.value.slice(0,40);save()});
 $('#gpx').addEventListener('change',e=>{load(e.target.files[0]);e.target.value=''});$('#demo').addEventListener('click',()=>{st.route=null;st.rname='';st.preset='';st.off=offFor(st.bike);sync();rinfo();recalc()});
 const dz=$('#drop');dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('on')});dz.addEventListener('dragleave',()=>dz.classList.remove('on'));dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('on');st.preset='';load(e.dataTransfer.files[0])});
 $('#vnote').addEventListener('click',e=>{const a=e.target.closest('.toMore');if(!a)return;e.preventDefault();$('#dMore').open=true;$('#dMore').scrollIntoView({behavior:'smooth',block:'start'})});
+$('#sumBtn').addEventListener('click',()=>{editing=!editing;sumUpd();if(editing)$('#kg').focus()});
+{const tl=$('#resTab .tabs');tl.addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(b)showTab(b.dataset.tab)});
+  tl.addEventListener('keydown',e=>{const bs=[...tl.querySelectorAll('[role=tab]')],i=bs.indexOf(document.activeElement);if(i<0)return;let j=e.key==='ArrowRight'?i+1:e.key==='ArrowLeft'?i-1:e.key==='Home'?0:e.key==='End'?bs.length-1:-9;if(j===-9)return;e.preventDefault();j=(j+bs.length)%bs.length;bs[j].focus();showTab(bs[j].dataset.tab)})}
+showTab(tab);
 $('#goBtn').addEventListener('click',()=>{if(!(st.kg>30&&st.ftp>50)){$('#goNote').textContent='Legg inn vekt og FTP først.';return}st.done=1;run();$('#resSec').scrollIntoView({behavior:'smooth',block:'start'})});
 sync();rinfo();run();
 }
