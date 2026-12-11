@@ -83,7 +83,7 @@ ul.notes{margin-top:12px}ul.notes li{color:var(--mute)}
     <div class="filt" id="rider">
       <label>Din vekt (kg)<input class="inp" type="text" inputmode="decimal" autocomplete="off" id="rKg" placeholder="kg"></label>
       <label>FTP (W)<input class="inp" type="text" inputmode="decimal" autocomplete="off" id="rFtp" placeholder="W"></label>
-      <label>Sykkel (kg)<input class="inp" type="text" inputmode="decimal" autocomplete="off" id="rBkg" placeholder="8,5"></label>
+      <label>Sykkel + utstyr (kg)<input class="inp" type="text" inputmode="decimal" autocomplete="off" id="rBkg" placeholder="11" title="Sykkel med klær, sko og flasker"></label>
       <p class="small" id="rNote" style="margin:0">Valgfritt. Legg inn vekt og FTP, så får hver klatring et anslag på tiden du klarer den på når du gir alt.</p>
     </div>
     <div class="filt">
@@ -171,7 +171,10 @@ const num=v=>{const x=parseFloat(String(v||'').replace(',','.'));return isFinite
 const ms=sec=>{const s=Math.round(sec);return s<3600?`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:`${Math.floor(s/3600)}:${String(Math.round(s%3600/60)).padStart(2,'0')}`};
 let PR={},R={kg:0,ftp:0,bkg:0};
 const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
-function lesRytter(){PR=lsGet('rittanalyse.v2')||{};const egen=lsGet('segmentsok.v1');
+// Gammel standard for sykkel + utstyr (før des. 2026) flyttes til ny, som tar med klær, sko og flasker (sjekket mot GoldenCheetah OpenData).
+const BKG_NY={8.5:11,9.5:12,12:14.5,9:11.5},BKG_STD=11;
+const nyBkg=b=>BKG_NY[b]||b||0;
+function lesRytter(){PR=lsGet('rittanalyse.v2')||{};if(PR.bkg)PR.bkg=nyBkg(PR.bkg);const egen=lsGet('segmentsok.v1');if(egen&&egen.bkg)egen.bkg=nyBkg(egen.bkg);
   R=egen||{kg:PR.kg||0,ftp:PR.ftp||0,bkg:PR.bkg||0};
   $('#rKg').value=R.kg?String(R.kg).replace('.',','):'';$('#rFtp').value=R.ftp||'';$('#rBkg').value=R.bkg?String(R.bkg).replace('.',','):'';notat()}
 function lagreRytter(){R={kg:num($('#rKg').value),ftp:num($('#rFtp').value),bkg:num($('#rBkg').value)};try{localStorage.setItem('segmentsok.v1',JSON.stringify(R))}catch(e){}TK='';notat()}
@@ -198,13 +201,13 @@ const brukMalt=()=>PR.ftp&&Math.round(num(PR.ftp))===Math.round(R.ftp)&&(malt().
 function kurve(){if(!brukMalt()){const P0=PR;PR={lvl:P0.lvl};const L=fitLong(),f=t=>pFresh(t,L);PR=P0;return f}const L=fitLong();return t=>pFresh(t,L)}
 function notat(){const n=$('#rNote');if(!rytterKlar()){n.textContent='Valgfritt. Legg inn vekt og FTP, så får hver klatring et anslag på tiden du klarer den på når du gir alt.';return}
   const m=brukMalt()?malt().filter(x=>x[0]>=300).map(x=>({300:'5 min',1200:'20 min',3600:'60 min'})[x[0]]).filter(Boolean):[];
-  n.textContent=`Systemvekt ${nf(R.kg+(R.bkg||8.5),1)} kg. `+(m.length?`Bruker målt kraft fra Rittplanleggeren (${m.join(', ')}).`:racePts().length&&brukMalt()?'Bruker tidligere ritt fra Rittplanleggeren.':'Anslag fra FTP. Har du målt kraft i Rittplanleggeren, brukes den automatisk.')}
+  n.textContent=`Systemvekt ${nf(R.kg+(R.bkg||BKG_STD),1)} kg. `+(m.length?`Bruker målt kraft fra Rittplanleggeren (${m.join(', ')}).`:racePts().length&&brukMalt()?'Bruker tidligere ritt fra Rittplanleggeren.':'Anslag fra FTP. Har du målt kraft i Rittplanleggeren, brukes den automatisk.')}
 function powerAt(v,g,m,crr,rho,C){const th=Math.atan(g);return(.5*rho*C*v*v*v+crr*m*G*Math.cos(th)*v+m*G*Math.sin(th)*v)/ETA}
 function speedFor(Pw,g,m,crr,rho,C){let lo=.3,hi=18;if(powerAt(hi,g,m,crr,rho,C)<=Pw)return hi;for(let i=0;i<40;i++){const md=(lo+hi)/2;if(powerAt(md,g,m,crr,rho,C)>Pw)hi=md;else lo=md}return lo}
 let TK='',KF=null;
 function tidFor(c){const key=`${R.kg}|${R.ftp}|${R.bkg}`;if(TK!==key){TK=key;KF=kurve();D_ID={}}
   if(D_ID[c.id]){c.T=D_ID[c.id][0];c.P=D_ID[c.id][1];return}
-  const m=R.kg+(R.bkg||8.5),C=CDA*(R.kg/90)**.32,ug=c.k==='S'?1:0,
+  const m=R.kg+(R.bkg||BKG_STD),C=CDA*(R.kg/90)**.32,ug=c.k==='S'?1:0,
     crr=(c.a*CRR_ASF+c.gr*CRR_GRUS+c.u*(ug?CRR_GRUS:CRR_ASF))/Math.max(1,c.a+c.gr+c.u),p=c.p,st=c.ps;
   const T=Pw=>{let t=0;for(let i=1;i<p.length;i++){const g=cl((p[i]-p[i-1])/st,-.25,.25),rho=1.225*Math.exp(-(p[i]+p[i-1])/2/8400);t+=st/speedFor(Pw,g,m,crr,rho,C)}return t};
   let Pw=KF(600),t=T(Pw);for(let i=0;i<12;i++){const Pn=KF(Math.max(60,t));if(Math.abs(Pn-Pw)<.5){Pw=Pn;break}Pw=(Pw+Pn)/2;t=T(Pw)}t=T(Pw);
