@@ -113,7 +113,7 @@ ul.notes{margin-top:12px}ul.notes li{color:var(--mute)}
       <li><b>Bruer og tunneler</b> <span class="tag">antakelse</span>: der veiens egen høyde i NVDB avviker mer enn 4 m fra terrenget, regnes en rett linje mellom endene.</li>
       <li><b>Underlag:</b> NVDB har dekke for de fleste riks- og fylkesveier, men sjelden for kommunale, private og skogsbilveier. Der står det «ukjent».</li>
       <li><b>Luftlinje:</b> avstanden er målt i rett linje fra punktet du valgte til bunnen av klatringen, ikke langs veien.</li>
-      <li><b>Tid all-out</b> <span class="tag">forskning</span> + <span class="tag">antakelse</span>: samme fysikk som Rittplanleggeren. Farten regnes fra watt, systemvekt, stigning, luft- og rullemotstand for hver 50 m av klatringen (<a href="https://doi.org/10.1123/jab.14.3.276">Martin mfl., J Appl Biomech 1998</a>). Watten er det en uthvilt rytter klarer så lenge klatringen tar, regnet bare fra FTP: FTP er 95 % av beste 20 min (<a href="https://pubmed.ncbi.nlm.nih.gov/29809063/">Borszcz mfl. 2018</a>), og trente holder FTP i ca. 42 min (<a href="https://zaguan.unizar.es/record/118968/files/texto_completo.pdf">Sitko mfl. 2022</a>). Ruten før klatringen, tretthet og tidligere ritt er ikke med. Luftmotstand 0,36 m² på hoods (MTB 0,40), justert for kroppsvekt (<a href="https://doi.org/10.1007/s004210100424">Heil 2001</a>). Rullemotstand på asfalt 0,005 (gravel 0,006, MTB 0,009) og på grus 0,012 (MTB 0,016), som i Rittplanleggeren; ukjent underlag regnes som grus på skogsbilveier og asfalt ellers <span class="tag">antakelse</span>. Jevn watt, vindstille og 15 °C. Under 2 min er anslaget usikkert.</li>
+      <li><b>Tid all-out</b> <span class="tag">forskning</span> + <span class="tag">antakelse</span>: farten regnes fra watt, systemvekt, stigning, luft- og rullemotstand for hver 50 m av klatringen (<a href="https://doi.org/10.1123/jab.14.3.276">Martin mfl., J Appl Biomech 1998</a>). Watten er det en uthvilt rytter klarer så lenge klatringen tar, regnet bare fra FTP: FTP er 95 % av beste 20 min (<a href="https://pubmed.ncbi.nlm.nih.gov/29809063/">Borszcz mfl. 2018</a>), og trente holder FTP i ca. 42 min (<a href="https://zaguan.unizar.es/record/118968/files/texto_completo.pdf">Sitko mfl. 2022</a>). Ruten før klatringen, tretthet og tidligere ritt er ikke med. Luftmotstand 0,36 m² på hoods (MTB 0,40), justert for kroppsvekt (<a href="https://doi.org/10.1007/s004210100424">Heil 2001</a>). Rullemotstand på asfalt 0,005 (gravel 0,006, MTB 0,009) og på grus 0,012 (MTB 0,016); ukjent underlag regnes som grus på skogsbilveier og asfalt ellers <span class="tag">antakelse</span>. Jevn watt, vindstille og 15 °C. Under 2 min er anslaget usikkert.</li>
       <li><b>Ikke med ennå:</b> avstand på vei, underlag fra OpenStreetMap, om veien er stengt for sykkel (motorvei) eller har bom.</li>
       <li><b>Kart:</b> © Kartverket. Kartvisning med <a href="https://leafletjs.com">Leaflet</a> (BSD-lisens).</li>
     </ul>
@@ -161,12 +161,11 @@ function load(){if(!IX)return;const rkm=+$('#fRad').value;ring.setLatLng(P).setR
   $('#status').textContent='Laster klatringer …';pending++;
   Promise.all(ks.map(k=>fetch('data/ruter/'+k+'.json').then(r=>r.json()).then(a=>{a.forEach((c,i)=>{c.id=k+':'+i;c.sc=c.h*100});cache[k]=a}))).then(()=>{pending--;apply()}).catch(()=>{pending--;$('#status').textContent='Noe gikk galt under lasting. Prøv igjen.'})}
 
-// Profilen fra Rittplanleggeren (localStorage «rittanalyse.v2») brukes bare til å fylle ut vekt, FTP og sykkel første gang, og endres aldri herfra.
-// ---------- tid fra watt og vekt (samme modell som Rittplanleggeren) ----------
-// Profilen fra Rittplanleggeren (localStorage «rittanalyse.v2») leses, men endres aldri herfra.
-// Egne felt her lagres i «segmentsok.v1», bare i denne nettleseren.
+// ---------- tid all-out fra FTP, vekt og sykkel ----------
+// Feltene lagres i «segmentsok.v1», bare i denne nettleseren. Finnes en profil i «rittanalyse.v2»,
+// fylles feltene ut fra den første gang; den endres aldri herfra.
 const G=9.81,ETA=.976;
-// Samme verdier per sykkeltype som Rittplanleggeren (CdA på hoods, Crr asfalt og tørr grus)
+// Per sykkeltype: luftmotstand (CdA på hoods), rullemotstand på asfalt og tørr grus, standard sykkel + utstyr (kg)
 const CDA_B={road:.36,gravel:.36,mtb:.40},CRR_A={road:.005,gravel:.006,mtb:.009},CRR_O={road:.012,gravel:.012,mtb:.016},BKG={road:11,gravel:12,mtb:14.5};
 const sykkel=()=>CDA_B[R.bike]?R.bike:'road';
 const cl=(x,a,b)=>Math.min(b,Math.max(a,x));
@@ -174,7 +173,7 @@ const num=v=>{const x=parseFloat(String(v||'').replace(',','.'));return isFinite
 const ms=sec=>{const s=Math.round(sec);return s<3600?`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:`${Math.floor(s/3600)}:${String(Math.round(s%3600/60)).padStart(2,'0')}`};
 let PR={},R={kg:0,ftp:0,bkg:0};
 const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
-// Gammel standard for sykkel + utstyr (før des. 2026) flyttes til ny, som tar med klær, sko og flasker (sjekket mot GoldenCheetah OpenData).
+// Lagrede verdier lik en eldre standard (bare sykkelen) byttes til standarden med klær, sko og flasker.
 const BKG_NY={8.5:11,9.5:12,12:14.5,9:11.5};
 const nyBkg=b=>BKG_NY[b]||b||0;
 function lesRytter(){PR=lsGet('rittanalyse.v2')||{};if(PR.bkg)PR.bkg=nyBkg(PR.bkg);const egen=lsGet('segmentsok.v1');if(egen&&egen.bkg)egen.bkg=nyBkg(egen.bkg);
@@ -182,7 +181,7 @@ function lesRytter(){PR=lsGet('rittanalyse.v2')||{};if(PR.bkg)PR.bkg=nyBkg(PR.bk
   $('#rKg').value=R.kg?String(R.kg).replace('.',','):'';$('#rFtp').value=R.ftp||'';$('#rBkg').value=R.bkg?String(R.bkg).replace('.',','):'';notat()}
 function lagreRytter(){R={kg:num($('#rKg').value),ftp:num($('#rFtp').value),bike:$('#rBike').value,bkg:num($('#rBkg').value)};$('#rBkg').placeholder=nf(BKG[sykkel()],BKG[sykkel()]%1?1:0);try{localStorage.setItem('segmentsok.v1',JSON.stringify(R))}catch(e){}TK='';notat()}
 const rytterKlar=()=>R.kg>30&&R.kg<200&&R.ftp>50&&R.ftp<700;
-// Kraftkurven: bare FTP. Uthvilt rytter, ingenting om rute, tretthet eller tidligere ritt (Mats, des. 2026).
+// Kraftkurven: bare FTP, uthvilt rytter.
 // P(t) = FTP/0,95 × (1200/t)^k, der k gir FTP i ca. 42 min, som for trente (Sitko mfl. 2022).
 const K_FTP=Math.log(1/.95)/Math.log(42*60/1200);
 function kurve(){const p20=R.ftp/.95;return t=>p20*(1200/t)**K_FTP}

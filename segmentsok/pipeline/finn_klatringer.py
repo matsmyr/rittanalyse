@@ -9,8 +9,8 @@ Steg:
   2. Legger punkter hvert 25. m og henter høyde fra Kartverkets DTM (10 m).
   3. Bruer og tunneler: der NVDB-veiens egen høyde avviker mer enn 4 m fra terrenget,
      erstattes terrenghøyden med en rett linje mellom endene (antakelse).
-  4. Jevner ut høyden over ±50 m og finner klatringer i begge retninger med samme
-     regler som Rittanalyse (funksjonen climbs i index.html).
+  4. Jevner ut høyden over ±50 m og finner klatringer i begge retninger: minst 500 m
+     og 3 %, eller 2 % hvis klatringen når kat. 4.
   5. Underlag fra NVDB vegdekke (241). Mangler det, merkes underlaget som ukjent.
 
 Bruk:  python3 finn_klatringer.py [--data ~/segdata/kongsvinger]
@@ -24,7 +24,7 @@ import rasterio
 from pyproj import Transformer
 
 STEG_M = 25          # avstand mellom profilpunkter
-GLATT_M = 50         # utjevning ± meter (Rittanalyse bruker ±50 m for gode høydedata)
+GLATT_M = 50         # utjevning ± meter (passer for 10 m terrengmodell)
 BRU_TUNNEL_M = 4     # avvik mellom NVDB-høyde og terreng som regnes som bru/tunnel (antakelse)
 SAMME_VEI_BONUS = 30  # grader, se strekninger()
 SKJOT_M = 15          # største glipe mellom veibiter langs samme vegnummer         # største glipe mellom veibiter som skjøtes til samme kjede
@@ -273,13 +273,13 @@ def glatt(z, steg, halv):
     return (c[2 * k + 1:] - c[:-2 * k - 1]) / (2 * k + 1)
 
 
-# ---------- klatringer (samme regler som climbs() i Rittanalyse) ----------
+# ---------- klatringer: minst 500 m og 3 %, eller 2 % og minst kat. 4 ----------
 def kat_av(sc):
     return "HC" if sc > 80000 else "1" if sc > 64000 else "2" if sc > 32000 else "3" if sc > 16000 else "4" if sc > 8000 else ""
 
 
 def klatringer(e, steg):
-    """e = høyde i enden av hver bit (bitlengde = steg). Direkte oversatt fra index.html."""
+    """e = høyde i enden av hver bit (bitlengde = steg). Gir start, topp og høydemeter for hver klatring."""
     n = len(e)
     g = np.empty(n)
     g[0] = 0
