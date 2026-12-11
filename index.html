@@ -132,8 +132,10 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink)}
     <div class="charts">
       <div><h3>Løypa og klatringene</h3><div class="fig" id="f1"><svg id="sProf" role="img" aria-label="Høydeprofil med klatringer"></svg></div>
         <div class="legend"><span><i style="background:#5d666c"></i>Høyde</span><span><i style="background:var(--acc)"></i>Klatring (nummer i tabellen under, lysere = liten, under kat. 4)</span><span><i style="background:var(--over)"></i>Planlagt watt over det du tåler</span></div></div>
-      <div><h3>Krav mot kraftkurven</h3><div class="fig" id="f2"><svg id="sPD" role="img" aria-label="Kraftkurve med kravene fra klatringene"></svg></div>
-        <div class="legend"><span><i style="background:var(--cap)"></i>Kapasitet uthvilt</span><span><i style="background:#7fd4c9"></i>Maks i klatringen (sliten)</span><span><i style="background:var(--acc)"></i>Planlagt watt</span><span><i style="background:var(--over)"></i>Planlagt over det du tåler</span></div></div>
+      <div><h3>Margin i klatringene</h3><div class="fig" id="f2"><svg id="sPD" role="img" aria-label="Margin mellom planlagt watt og det du tåler i hver klatring"></svg></div>
+        <div class="legend"><span><i style="background:#19a99c"></i>God margin (15 % eller mer)</span><span><i style="background:#f2c200"></i>Lite margin (5–15 %)</span><span><i style="background:#e5484d"></i>Ingen margin (under 5 %)</span></div>
+        <p id="mgTip" style="color:#fff;margin:8px 0 0;font-weight:600"></p>
+        <p class="small" style="color:#c9cfd2;margin:6px 0 0">Margin = hvor langt planlagt watt ligger under det du tåler i klatringen, så sliten som du er akkurat der i rittet. Lysere søyle = liten klatring (under kat. 4). Gjelder én klatring alene – kommer flere tett, blir marginen mindre.</p></div>
     </div>
   </div>
 </section>
@@ -552,22 +554,25 @@ function drawProf(){if(!last)return;const W=sP.clientWidth,H=sP.clientHeight;if(
     const mx=X((sg[c.a].x+sg[c.b].x)/2),my=Y(sg[c.b].ele)-8;return`<path d="${d}" fill="${c.over?'#e5484d':'#f2c200'}" opacity="${c.cat?.9:.45}"/><text x="${mx}" y="${Math.max(12,my)}" fill="#fff" font-size="12" font-weight="700" text-anchor="middle">${c.i}</text>`}).join('');
   const tk=dist>300e3?100e3:dist>120e3?20e3:dist>50e3?10e3:5e3;let t='';for(let d=0;d<=dist;d+=tk)if(X(d)<W-pr-26)t+=`<text x="${X(d)}" y="${H-6}" fill="#c9cfd2" font-size="12" text-anchor="middle">${d/1000}</text>`;
   sP.innerHTML=`<path d="${a}" fill="#5d666c"/>${cs}${t}<text x="${pl-6}" y="${pt+10}" fill="#c9cfd2" font-size="12" text-anchor="end">${Math.round(e1)}</text><text x="${pl-6}" y="${pt+h}" fill="#c9cfd2" font-size="12" text-anchor="end">${Math.round(e0)}</text><text x="${W-pr}" y="${H-6}" fill="#c9cfd2" font-size="12" text-anchor="end">km</text>`}
-function drawPD(){if(!last)return;const W=sD.clientWidth,H=sD.clientHeight;if(!W||!H)return;const{L,r,cl}=last,pl=44,pr=10,pt=10,pb=24,w=W-pl-pr,h=H-pt-pb;
-  const R=racePts(),tmax=Math.max(4*3600,r.t*1.1,...R.map(q=>q[0]*1.1));
-  const t0=Math.log(5),t1=Math.log(tmax),X=t=>pl+(Math.log(t)-t0)/(t1-t0)*w;
-  const pts=[];for(let i=0;i<=80;i++){const t=Math.exp(t0+(t1-t0)*i/80);pts.push([t,pFresh(t,L)])}
-  const pmax=Math.max(...pts.map(p=>p[1]),...cl.map(c=>c.kap))*1.08,pmin=0,Y=p=>pt+h-(p-pmin)/(pmax-pmin)*h;
-  const line=pts.map((p,i)=>`${i?'L':'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
-  const tired=pts.map((p,i)=>`${i?'L':'M'}${X(p[0]).toFixed(1)},${Y(p[1]*durF(r.W/1000/st.kg)).toFixed(1)}`).join('');
-  const ticks=[[5,'5 s'],[60,'1 min'],[300,'5 min'],[1200,'20 min'],[3600,'1 t'],[2*3600,'2 t'],[4*3600,'4 t'],[6*3600,'6 t'],[8*3600,'8 t'],[12*3600,'12 t'],[24*3600,'24 t']].filter(x=>Math.log(x[0])<=t1);
-  let tk=ticks.map(([t,n])=>`<line x1="${X(t)}" x2="${X(t)}" y1="${pt}" y2="${pt+h}" stroke="rgba(255,255,255,.08)"/><text x="${X(t)}" y="${H-6}" fill="#c9cfd2" font-size="12" text-anchor="middle">${W<420&&n.includes('s')&&t>5?'':n}</text>`).join('');
-  const step=pmax>900?250:pmax>400?100:50;for(let p=step;p<pmax;p+=step)tk+=`<text x="${pl-6}" y="${Y(p)+4}" fill="#c9cfd2" font-size="12" text-anchor="end">${p}</text>`;
-  const dots=cl.map(c=>`<line x1="${X(c.tP).toFixed(1)}" x2="${X(c.tP).toFixed(1)}" y1="${Y(c.pc).toFixed(1)}" y2="${Y(c.kap).toFixed(1)}" stroke="#7fd4c9" stroke-width="1.5"/><circle cx="${X(c.tP).toFixed(1)}" cy="${Y(c.kap).toFixed(1)}" r="6" fill="#7fd4c9" stroke="#2f3438" stroke-width="2"/><circle cx="${X(c.tP).toFixed(1)}" cy="${Y(c.pc).toFixed(1)}" r="5" fill="${c.over?'#e5484d':'#f2c200'}" stroke="#2f3438" stroke-width="2"/><text x="${(X(c.tP)+9).toFixed(1)}" y="${(Y(c.kap)+4).toFixed(1)}" fill="#fff" font-size="12" font-weight="700">${c.i}</text>`).join('');
-  const plan=`<line x1="${pl}" x2="${W-pr}" y1="${Y(last.P).toFixed(1)}" y2="${Y(last.P).toFixed(1)}" stroke="#f2c200" stroke-width="1.5" stroke-dasharray="6 5"/><text x="${pl+4}" y="${(Y(last.P)-6).toFixed(1)}" fill="#f2c200" font-size="12">planlagt snitt ${Math.round(last.P)} W</text>`;
-  const own=[[5,st.p5],[60,st.p60],[300,st.p300],[1200,st.p1200],[3600,st.p3600]].filter(x=>x[1]>0).map(([t,p])=>`<circle cx="${X(t).toFixed(1)}" cy="${Y(p).toFixed(1)}" r="3.5" fill="#fff"/>`).join('')
-    +R.map(([t,p])=>`<rect x="${(X(t)-4).toFixed(1)}" y="${(Y(p)-4).toFixed(1)}" width="8" height="8" fill="#fff"/>`).join('');
-  const rideDot=`<rect x="${(X(r.t)-5).toFixed(1)}" y="${(Y(last.P)-5).toFixed(1)}" width="10" height="10" fill="#f2c200" transform="rotate(45 ${X(r.t).toFixed(1)} ${Y(last.P).toFixed(1)})"/><text x="${(X(r.t)-8).toFixed(1)}" y="${(Y(last.P)-10).toFixed(1)}" fill="#fff" font-size="12" text-anchor="end">hele rittet</text>`;
-  sD.innerHTML=`${tk}<path d="${line}" fill="none" stroke="#19a99c" stroke-width="2.5"/><path d="${tired}" fill="none" stroke="#7fd4c9" stroke-width="2" stroke-dasharray="5 4"/>${plan}${own}${dots}${rideDot}<text x="${pl}" y="${pt+8}" fill="#c9cfd2" font-size="12">W</text>`}
+function drawPD(){if(!last)return;const{L,cl}=last;const C0=cl;
+  {const R=C0.map(c=>{const cap=pFresh(c.tP,L)*c.fat;return{i:c.i,m:(cap-c.pc)/cap}}),lst=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' og '+a[a.length-1],
+    red=R.filter(o=>o.m<.05),overR=red.some(o=>o.m<-.005),yel=R.filter(o=>o.m>=.05&&o.m<.15),best=R.slice().sort((a,b)=>b.m-a.m)[0];let t='';
+    if(red.length)t=`Hold igjen i klatring ${lst(red.map(o=>o.i))} – der ligger planen ${overR?'på eller over':'på'} grensen av det du tåler.`;
+    else if(yel.length){const w=yel.slice().sort((a,b)=>a.m-b.m)[0];t=`Ingen klatringer på grensen. Minst margin i klatring ${w.i} (${Math.round(w.m*100)} %).`}
+    else if(R.length)t='God margin i alle klatringene.';
+    if(best&&best.m>=.15&&(red.length||yel.length))t+=` Mest å gå på i klatring ${best.i} (${Math.round(best.m*100)} %).`;
+    $('#mgTip').textContent=t}
+  const fig=sD.parentElement,rowH=30,pt=8,pb=26,need=Math.max(120,C0.length*rowH+pt+pb);if(fig.style.minHeight!==need+'px'){fig.style.minHeight=need+'px';return}
+  const W=sD.clientWidth,H=sD.clientHeight;if(!W||!H)return;
+  if(!C0.length){sD.innerHTML=`<text x="${W/2}" y="${H/2}" fill="#c9cfd2" font-size="14" text-anchor="middle">Ingen klatringer i denne løypa</text>`;return}
+  const rows=C0.map(c=>{const cap=pFresh(c.tP,L)*c.fat;return{c,cap,m:(cap-c.pc)/cap}});
+  const narrow=W<380,pl=30,pr=narrow?52:150,w=W-pl-pr,lo=Math.min(-.1,...rows.map(o=>o.m))-.02,hi=Math.max(.4,...rows.map(o=>o.m))+.02,X=m=>pl+(m-lo)/(hi-lo)*w,x0=X(0);
+  const col=m=>m>=.15?'#19a99c':m>=.05?'#f2c200':'#e5484d';
+  let g='';(narrow||w<300?[-.2,0,.2,.4,.6]:[-.2,-.1,0,.1,.2,.3,.4,.5,.6]).filter(m=>m>=lo&&m<=hi).forEach(m=>{g+=`<line x1="${X(m).toFixed(1)}" x2="${X(m).toFixed(1)}" y1="${pt}" y2="${H-pb}" stroke="${m===0?'rgba(255,255,255,.55)':'rgba(255,255,255,.08)'}"/><text x="${X(m).toFixed(1)}" y="${H-8}" fill="#c9cfd2" font-size="12" text-anchor="middle">${m>0?'+':''}${Math.round(m*100)} %</text>`});
+  const bars=rows.map((o,k)=>{const y=pt+k*rowH,bh=16,by=y+(rowH-bh)/2,a=Math.min(x0,X(o.m)),b=Math.max(x0,X(o.m)),cx=y+rowH/2+4;
+    return`<text x="${pl-8}" y="${cx}" fill="#fff" font-size="13" font-weight="700" text-anchor="end" opacity="${o.c.cat?1:.6}">${o.c.i}</text><rect x="${a.toFixed(1)}" y="${by}" width="${Math.max(2,b-a).toFixed(1)}" height="${bh}" rx="3" fill="${col(o.m)}" opacity="${o.c.cat?1:.5}"><title>Klatring ${o.c.i}: plan ${Math.round(o.c.pc)} W i ${ms(o.c.tP)}, du tåler ca. ${Math.round(o.cap)} W</title></rect>`
+      +`<text x="${W-pr+8}" y="${cx}" fill="#fff" font-size="12.5">${Math.round(o.m*100)} %${narrow?'':` <tspan fill="#c9cfd2">· ${Math.round(o.c.pc)} av ${Math.round(o.cap)} W</tspan>`}</text>`}).join('');
+  sD.innerHTML=g+bars}
 const ro1=new ResizeObserver(drawProf);ro1.observe(sP);const ro2=new ResizeObserver(drawPD);ro2.observe(sD);
 
 // ---------- kontroller ----------
