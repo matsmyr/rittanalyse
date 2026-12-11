@@ -37,7 +37,7 @@ button,select,input{font:inherit;color:inherit}
 </style>
 <header class="band top">
   <h1>Rittanalyse: hvor fort går rittet for deg?</h1>
-  <p id="intro">Velg et ritt, legg inn vekt og FTP, og trykk Beregn. Vil du ha et mer treffsikkert estimat, kan du legge inn mer wattdata og forholdene på rittdagen under resultatet.</p>
+  <p id="intro">Velg et ritt, legg inn vekt og FTP, og trykk Beregn. Vil du ha et mer treffsikkert estimat, kan du legge inn mer om deg og rittdagen etterpå.</p>
   <div class="small"><b>Personvern:</b> alt regnes ut i nettleseren din, og ingenting du legger inn sendes noe sted. <details class="why"><summary>Les mer</summary><p>Siden henter ingenting fra internett etter at den er lastet. Verdiene lagres bare i denne nettleseren.</p></details></div>
 </header>
 
@@ -86,7 +86,7 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink)}
 @media(max-width:600px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <style>
-.start{padding-top:0}
+.start{padding-top:0;padding-bottom:12px}
 .startcard{background:var(--card);border-radius:16px;padding:18px;display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:800px){.startcard{grid-template-columns:minmax(0,1fr)}}
 .startcard .full{grid-column:1/-1}
@@ -95,17 +95,21 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink)}
 .sum{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;background:var(--card);border-radius:12px;padding:8px 8px 8px 16px;font-size:15px}
 .sum .btn{margin-left:auto;min-height:38px}
 .startcard+.sum,.sum+.startcard{margin-top:10px}
+.sech{font-size:24px;margin:0 0 10px}
+#resSec{border-top:1px solid var(--line);padding-top:clamp(18px,3vw,30px)!important;margin-top:clamp(12px,2vw,20px)}
+#resTab{padding-top:0}
 .go{min-height:52px;padding:0 28px;border-radius:12px;border:0;background:var(--acc);color:var(--accInk);font-weight:700;font-size:19px;cursor:pointer;justify-self:start}
-.more{display:grid;gap:10px;padding-top:0}
-.jtabs{scroll-margin-top:12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-@media(max-width:900px){.jtabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.more{display:grid;gap:10px;padding-top:0;padding-bottom:8px}
+.jtabs{scroll-margin-top:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:640px){.jtabs{grid-template-columns:minmax(0,1fr)}}
 .jtabs button{background:var(--card);border:2px solid transparent;border-radius:12px;padding:10px 14px;cursor:pointer;text-align:left;font:700 19px/1.2 "Barlow Condensed","Roboto Condensed","Arial Narrow",sans-serif;display:flex;gap:8px;align-items:center;min-height:48px}
 .jtabs button::before{content:"▸";font-size:14px;transition:transform .15s}
 .jtabs button[aria-expanded=true]{border-color:var(--acc)}.jtabs button[aria-expanded=true]::before{transform:rotate(90deg)}
 .jp{background:var(--card);border-radius:12px;padding:14px 16px;display:grid;gap:12px;scroll-margin-top:12px}
 .jp>*{max-width:760px}
 </style>
-<section class="band start" aria-label="Kom i gang">
+<section class="band start" aria-label="Dine tall">
+  <h2 class="sech" id="hIn">Dine tall</h2>
   <div class="sum" id="sum" hidden><span id="sumTxt"></span><button class="btn" id="sumBtn" type="button" aria-controls="startCard" aria-expanded="false">Endre</button></div>
   <div class="startcard" id="startCard">
     <div class="step"><h2><span>1</span>Velg rittet du vil estimere</h2>
@@ -131,27 +135,11 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink)}
   </div>
 </section>
 
-<section class="band" style="padding-top:0" id="resSec">
-  <div class="board" aria-live="polite">
-    <p class="verdict" id="verdict">Regner …</p>
-    <p class="vnote" id="vnote"></p>
-    <div class="kpis" id="kpis"></div>
-    <div class="charts">
-      <div><h3>Løypa og klatringene</h3><div class="fig" id="f1"><svg id="sProf" role="img" aria-label="Høydeprofil med klatringer"></svg></div>
-        <div class="legend"><span><i style="background:#5d666c"></i>Høyde</span><span><i style="background:var(--acc)"></i>Klatring</span><span><i style="background:var(--over)"></i>Over det du tåler</span></div></div>
-      <div><h3>Margin i klatringene</h3><div class="fig" id="f2"><svg id="sPD" role="img" aria-label="Margin mellom planlagt watt og det du tåler i hver klatring"></svg></div>
-        <div class="legend"><span><i style="background:#19a99c"></i>God (15 %+)</span><span><i style="background:#f2c200"></i>Lite (5–15 %)</span><span><i style="background:#e5484d"></i>Ingen (under 5 %)</span></div>
-        <p id="mgTip" style="color:#fff;margin:8px 0 0;font-weight:600"></p>
-        <div class="small" style="color:#c9cfd2;margin:6px 0 0"><details class="why"><summary>Hva betyr margin?</summary><p>Margin = hvor langt planlagt watt ligger under det du tåler i klatringen, så sliten som du er akkurat der i rittet. Lysere søyle = liten klatring (under kat. 4). Gjelder én klatring alene – kommer flere tett, blir marginen mindre. Tallene i høydeprofilen er nummeret i tabellen «Klatringene».</p></details></div></div>
-    </div>
-  </div>
-</section>
-
-<section class="band more" aria-label="Juster">
-  <p class="small" style="margin:0">Juster estimatet:</p>
-  <div class="jtabs"><button type="button" id="jb-watt" aria-expanded="false" aria-controls="dMore" data-j="watt">Legg inn mer wattdata</button><button type="button" id="jb-cond" aria-expanded="false" aria-controls="jp-cond" data-j="cond">Underlag, forhold og taktikk</button><button type="button" id="jb-gear" aria-expanded="false" aria-controls="jp-gear" data-j="gear">Utstyr og sittestilling</button><button type="button" id="jb-prof" aria-expanded="false" aria-controls="jp-prof" data-j="prof">Eksporter profilen</button></div>
+<section class="band more" aria-label="Mer om deg og rittdagen">
+  <p class="small" style="margin:0">Mer om deg og rittdagen (valgfritt):</p>
+  <div class="jtabs"><button type="button" id="jb-watt" aria-expanded="false" aria-controls="dMore" data-j="watt">Min rytterprofil</button><button type="button" id="jb-cond" aria-expanded="false" aria-controls="jp-cond" data-j="cond">Underlag, forhold og taktikk</button><button type="button" id="jb-gear" aria-expanded="false" aria-controls="jp-gear" data-j="gear">Utstyr og sittestilling</button></div>
   <div class="jp" id="dMore" role="region" aria-labelledby="jb-watt" hidden>
-    <p class="small">Tid og snittwatt fra ritt du har syklet før, og beste watt for 5 sek–60 min. Ingen GPX trengs. Gir et sikrere estimat, særlig for lange ritt.</p>
+    <p class="small">Tid og snittwatt fra ritt du har syklet før, og beste watt for 5 sek–60 min. Ingen GPX trengs. Gir et sikrere estimat, særlig for lange ritt. Nederst kan du flytte profilen til en annen nettleser.</p>
     <div class="fld"><span>Ritt du har syklet før <span class="tag">best for lange ritt</span></span>
       <span class="small">Tid og snittwatt fra ritt eller harde turer du har syklet <b>før</b> (minst 30 min, fra Strava eller Garmin). <details class="why"><summary>Les mer</summary><p>Bruk tid i bevegelse og snittwatt i bevegelse, ikke rittet du estimerer, og ingen GPX trengs. Ett ritt gjør estimatet sikrere; to med ulik lengde gir din egen kurve for lange ritt. Uten slike ritt viser siden et spenn.</p></details></span></div>
     <div class="races">
@@ -170,6 +158,14 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink)}
     </div>
 
     <div class="prof" id="profBox"></div>
+    <h3 style="font-size:19px;margin-top:6px">Ta med profilen til en annen nettleser</h3>
+    <label class="fld">Navn (valgfritt)<input class="inp" type="text" id="nm" maxlength="40" placeholder="f.eks. Kari"></label>
+    <div class="share">
+      <p class="small">Profilkoden har navn, vekt, kraftverdier, tidligere ritt og sykkel – ikke løypa. Lim den inn i en annen nettleser eller på en annen maskin for å ta med deg verdiene dine.</p>
+      <textarea class="inp code" id="pcode" rows="3" spellcheck="false" aria-label="Profilkode"></textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="pCopy">Kopier min kode</button><button class="btn" id="pUse">Bruk koden i feltet</button></div>
+      <p class="small" id="pMsg" aria-live="polite"></p>
+    </div>
   </div>
   <div class="jp" id="jp-cond" role="region" aria-labelledby="jb-cond" hidden>
     <p class="small">Grus og asfalt, føre, gruppe, pacing, vind, temperatur og pauser.</p>
@@ -202,17 +198,25 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink)}
     <label class="fld">Maks fart nedover (km/t)<input class="inp" type="text" inputmode="decimal" autocomplete="off" id="vmax" min="25" max="100" step="1"></label>
     <p class="small" id="cdaInfo"></p>
   </div>
-  <div class="jp" id="jp-prof" role="region" aria-labelledby="jb-prof" hidden>
-    <p class="small">Ta med verdiene dine til en annen nettleser.</p>
-    <label class="fld">Navn (valgfritt)<input class="inp" type="text" id="nm" maxlength="40" placeholder="f.eks. Kari"></label>
-    <div class="share">
-      <p class="small">Profilkoden har navn, vekt, kraftverdier, tidligere ritt og sykkel – ikke løypa. Lim den inn i en annen nettleser eller på en annen maskin for å ta med deg verdiene dine.</p>
-      <textarea class="inp code" id="pcode" rows="3" spellcheck="false" aria-label="Profilkode"></textarea>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="pCopy">Kopier min kode</button><button class="btn" id="pUse">Bruk koden i feltet</button></div>
-      <p class="small" id="pMsg" aria-live="polite"></p>
+</section>
+
+<section class="band" style="padding-top:0" id="resSec">
+  <h2 class="sech">Resultat</h2>
+  <div class="board" aria-live="polite">
+    <p class="verdict" id="verdict">Regner …</p>
+    <p class="vnote" id="vnote"></p>
+    <div class="kpis" id="kpis"></div>
+    <div class="charts">
+      <div><h3>Løypa og klatringene</h3><div class="fig" id="f1"><svg id="sProf" role="img" aria-label="Høydeprofil med klatringer"></svg></div>
+        <div class="legend"><span><i style="background:#5d666c"></i>Høyde</span><span><i style="background:var(--acc)"></i>Klatring</span><span><i style="background:var(--over)"></i>Over det du tåler</span></div></div>
+      <div><h3>Margin i klatringene</h3><div class="fig" id="f2"><svg id="sPD" role="img" aria-label="Margin mellom planlagt watt og det du tåler i hver klatring"></svg></div>
+        <div class="legend"><span><i style="background:#19a99c"></i>God (15 %+)</span><span><i style="background:#f2c200"></i>Lite (5–15 %)</span><span><i style="background:#e5484d"></i>Ingen (under 5 %)</span></div>
+        <p id="mgTip" style="color:#fff;margin:8px 0 0;font-weight:600"></p>
+        <div class="small" style="color:#c9cfd2;margin:6px 0 0"><details class="why"><summary>Hva betyr margin?</summary><p>Margin = hvor langt planlagt watt ligger under det du tåler i klatringen, så sliten som du er akkurat der i rittet. Lysere søyle = liten klatring (under kat. 4). Gjelder én klatring alene – kommer flere tett, blir marginen mindre. Tallene i høydeprofilen er nummeret i tabellen «Klatringene».</p></details></div></div>
     </div>
   </div>
 </section>
+
 
 <style>
 .res{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;padding-top:0}
@@ -231,7 +235,7 @@ th{font-size:13px;color:var(--mute);font-weight:600}
 </style>
 <section class="band res" id="resTab">
   <div class="tabs" role="tablist" aria-label="Detaljer">
-    <button role="tab" id="tb-climb" aria-controls="tp-climb" data-tab="climb">Klatringene</button><button role="tab" id="tb-fuel" aria-controls="fuelCard" data-tab="fuel">Energi og væske</button><button role="tab" id="tb-gap" aria-controls="gapCard" data-tab="gap">Rytterprofil</button><button role="tab" id="tb-ter" aria-controls="tp-ter" data-tab="ter">Terreng</button>
+    <button role="tab" id="tb-climb" aria-controls="tp-climb" data-tab="climb">Klatringene</button><button role="tab" id="tb-fuel" aria-controls="fuelCard" data-tab="fuel">Energi og væske</button><button role="tab" id="tb-gap" aria-controls="gapCard" data-tab="gap">Rittets krav</button><button role="tab" id="tb-ter" aria-controls="tp-ter" data-tab="ter">Terreng</button>
   </div>
   <div class="card" id="gapCard" role="tabpanel" aria-labelledby="tb-gap" data-tab="gap"><h2 class="sr">Rytterprofil mot rittets krav</h2>
     <p class="small">Hva dette rittet krever, og hvordan profilen din passer. Profilen måles mot deg selv: hver evne sammenlignes med terskelen din, så du ser hva som er sterkt og svakere hos deg.</p>
@@ -406,7 +410,7 @@ function gapCard(L,r,cl_,g){const pf=riderProfile(L),T=r.t;
   if(g.mode==='time'&&g.margin<0)sum+=` For å nå ønsket sluttid må du tåle ca. <b>${Math.round(g.P)} W</b> i snitt i ${hm(T)} – ${Math.round(-g.margin*100)} % mer enn tallene dine gir i dag.`;
   else if(g.mode==='time')sum+=' Ønsket sluttid er innenfor det tallene dine gir.';
   $('#gapSum').innerHTML=sum;
-  $('#gapNote').innerHTML='Klatretiden er tiden på klatringene i tabellen «Klatringene», også de små, med flatere partier inni dem. «Terreng og arbeid» teller i stedet all motbakke over 1 %, også utenfor klatringene – derfor er tallene ulike. '+(pf.ok?'«Typisk» er forholdet mellom varighetene hos godt trente syklister. Avvik på under 10 % regnes som typisk. Profilen sier noe om hva som er relativt sterkt og svakere hos deg – ikke om nivået ditt mot andre.':'Legg inn beste watt for minst to av 5 sek, 1 min og 5 min under «Legg inn mer wattdata» for å se profilen din. Rittets krav vises uansett.');
+  $('#gapNote').innerHTML='Klatretiden er tiden på klatringene i tabellen «Klatringene», også de små, med flatere partier inni dem. «Terreng og arbeid» teller i stedet all motbakke over 1 %, også utenfor klatringene – derfor er tallene ulike. '+(pf.ok?'«Typisk» er forholdet mellom varighetene hos godt trente syklister. Avvik på under 10 % regnes som typisk. Profilen sier noe om hva som er relativt sterkt og svakere hos deg – ikke om nivået ditt mot andre.':'Legg inn beste watt for minst to av 5 sek, 1 min og 5 min under «Min rytterprofil» for å se profilen din. Rittets krav vises uansett.');
   LAST_PROF=pf.ok}
 let LAST_PROF=false,showUk=false;
 document.addEventListener('click',e=>{if(e.target&&e.target.id==='ukBtn'){showUk=!showUk;run()}});
@@ -510,7 +514,7 @@ function showTab(k){tab=k;document.querySelectorAll('#resTab [data-tab]').forEac
 function sumUpd(){const b=$('#sumBtn');$('#sum').hidden=!st.done;$('#startCard').hidden=!!st.done&&!editing;b.textContent=editing?'Skjul':'Endre';b.setAttribute('aria-expanded',editing);
   const bk={road:'Landevei',gravel:'Gravel',mtb:'MTB',tt:'Tempo'}[st.bike]||'',lv={rec:'mosjonist',tr:'trent',wt:'godt trent',pro:'elite'}[st.lvl]||'';
   $('#sumTxt').innerHTML=`<b>${$('#rName').textContent.replace(/ \(oppdiktet\)/,'')}</b> (${$('#rInfo').textContent.split(' · ')[0]}) · <b>${fmt(st.kg,st.kg%1?1:0)} kg</b>, FTP <b>${Math.round(st.ftp)} W</b>, ${lv} · ${bk}`}
-function run(){save();$('#resSec').hidden=$('#resTab').hidden=!st.done;$('#goWrap').hidden=!!st.done;sumUpd();$('#intro').textContent=st.done?'Estimatet oppdateres med en gang du endrer noe. Under resultatet kan du legge inn mer wattdata og forholdene på rittdagen.':'Velg et ritt, legg inn vekt og FTP, og trykk Beregn. Vil du ha et mer treffsikkert estimat, kan du legge inn mer wattdata og forholdene på rittdagen under resultatet.';if(!st.done)return;
+function run(){save();$('#resSec').hidden=$('#resTab').hidden=!st.done;$('#goWrap').hidden=!!st.done;sumUpd();$('#intro').textContent=st.done?'Estimatet oppdateres med en gang du endrer noe.':'Velg et ritt, legg inn vekt og FTP, og trykk Beregn. Vil du ha et mer treffsikkert estimat, kan du legge inn mer om deg og rittdagen etterpå.';if(!st.done)return;
   if(!(st.kg>30&&st.ftp>50)){$('#verdict').textContent='Legg inn vekt og FTP for å komme i gang.';return}
   C=ctx();const L=fitLong();LCUR=L;{const meas=racePts().length>0||st.p3600>0||st.p1200>0;L.h1m=pFresh(3600,L);L.meas=meas;L.p20m=pFresh(1200,L);if(meas&&st.ftpDay>50)L.sc=(st.ftpDay/.95)/L.p20m}const dist=C.sg.reduce((a,s)=>a+s.L,0),FP=fineProf(C.sg.reduce((a,s)=>a+s.L,0)),climbM=gainOf(FP);
   const cap=sustain(L),capLo=sustain(withK(L,L.kHi,L.est&&!L.lvl?.93:1)),capHi=sustain(withK(L,L.kLo)),pause=(st.pause||0)*60;let mode=st.goal,P,r,T=parseT(st.goalT);
@@ -538,8 +542,8 @@ function run(){save();$('#resSec').hidden=$('#resTab').hidden=!st.done;$('#goWra
   if(best&&best.tP-best.tK>20)vn+=` Mest å hente i klatring ${best.i}: ${ms(best.tP-best.tK)} raskere hvis du gir det du tåler der (${Math.round(best.kap)} W) – betales igjen senere i rittet.`;
   {const hl=heatLoss(r.t);if(hl>=.005)vn+=` Varmen (${fmt(st.tc,0)} °C) trekker det du tåler ned med ca. ${Math.round(hl*100)} %${hl>=.03?' hvis du ikke er vant til å sykle i varme':''}.`}
   if(r.t>5400&&!(mode==='time'&&margin<-.25))vn+=` Hold snittwatten den første timen under ca. ${Math.round(first)} W.`;
-  const hint=L.races?(L.fixed?'Legg inn ett ritt til med en annen lengde under «Legg inn mer wattdata» for å snevre inn spennet.':''):L.est?'Estimatet bygger bare på FTP og treningsnivå, derfor spennet. Legg inn tid og snittwatt fra ritt du har syklet før under «Legg inn mer wattdata» for et mer treffsikkert estimat.':'Estimatet bygger på watt opp til 60 min. For lange ritt blir det mye sikrere med tid og snittwatt fra et ritt du har syklet før – under «Legg inn mer wattdata».';
-  $('#verdict').innerHTML=v;$('#vnote').innerHTML=vn.trim()+(hint?`<br><span class="warn">${hint.replace('«Legg inn mer wattdata»','<a href="#dMore" class="toMore">«Legg inn mer wattdata»</a>')}</span>`:'');
+  const hint=L.races?(L.fixed?'Legg inn ett ritt til med en annen lengde under «Min rytterprofil» for å snevre inn spennet.':''):L.est?'Estimatet bygger bare på FTP og treningsnivå, derfor spennet. Legg inn tid og snittwatt fra ritt du har syklet før under «Min rytterprofil» for et mer treffsikkert estimat.':'Estimatet bygger på watt opp til 60 min. For lange ritt blir det mye sikrere med tid og snittwatt fra et ritt du har syklet før – under «Min rytterprofil».';
+  $('#verdict').innerHTML=v;$('#vnote').innerHTML=vn.trim()+(hint?`<br><span class="warn">${hint.replace('«Min rytterprofil»','<a href="#dMore" class="toMore">«Min rytterprofil»</a>')}</span>`:'');
   $('#kpis').innerHTML=[[hm(tot),`total tid${pause?` med ${Math.round(pause/60)} min pause`:''} · ${kmh(avgV)} km/t`],[`${Math.round(P)} W`,`${fmt(P/st.kg,2)} W/kg · tilsvarer ca. ${Math.round(r.np)} W jevnt`],...(mode==='time'?[[`${Math.round(capAtT)} W`,L.races?'tåler så lenge (fra rittene dine)':`tåler så lenge (holdbarhet ${({low:'lav',mid:'middels',high:'høy'})[durKey()]})`]]:[]),
     ...(r.t>5400?[[`${Math.round(first)} W`,'maks anbefalt snittwatt første time']]:[])]
     .map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
@@ -562,7 +566,7 @@ function renderProfile(L){
     let h=`<b>Estimatet bygger på:</b> ${src}${lv?` og treningsnivå «${lv.n}»`:''}.`;
     if(L.sc)h+=` <b>Simulert form:</b> FTP ${Math.round(st.ftpDay)} W på rittdagen (${L.sc>=1?'+':'−'}${Math.abs(Math.round((L.sc-1)*100))} %).`;
     const why=[];if(lv)why.push(`Som ${lv.n} holder man FTP i ca. ${lv.t} min (vanlig spenn ${lv.lo}–${lv.hi} min, Sitko mfl. 2022). Det gir ca. ${Math.round(pFresh(3600,L))} W for 1 time og ${Math.round(pFresh(4*3600,L))} W for 4 t.`);
-    if(L.meas)why.push(`Målte verdier under «Legg inn mer wattdata» går foran FTP. De gir ca. ${Math.round(L.h1m)} W for 1 time.${nr||st.p3600>0?' Treningsnivå trengs ikke – rittene viser hvor godt du holder kraften over tid.':''} Vil du se hva bedre eller dårligere form gir, skriv inn FTP på rittdagen. Da flyttes kurven din opp eller ned (fra 5 min og oppover), men formen på den er den samme. Tomt felt = målt form.`);
+    if(L.meas)why.push(`Målte verdier under «Min rytterprofil» går foran FTP. De gir ca. ${Math.round(L.h1m)} W for 1 time.${nr||st.p3600>0?' Treningsnivå trengs ikke – rittene viser hvor godt du holder kraften over tid.':''} Vil du se hva bedre eller dårligere form gir, skriv inn FTP på rittdagen. Da flyttes kurven din opp eller ned (fra 5 min og oppover), men formen på den er den samme. Tomt felt = målt form.`);
     $('#basis').innerHTML=h+(why.length?` <details class="why"><summary>Hvorfor?</summary><p>${why.join(' ')}</p></details>`:'');
     $('#lvlRow').hidden=!lv;$('#ftpRow').hidden=!!L.meas;$('#ftpDayRow').hidden=!L.meas;$('#ftpHelp').hidden=false}
   $('#raceInfo').innerHTML=(badR.length?`<span class="warn">Obs: ${badR.join('; ')}.</span> `:'')+(R.length?`Kurven for lange ritt bygger på ${R.length} ritt. Den gir ca. ${Math.round(h1)} W for 1 time${st.p3600>0?'':' (regnet ut)'}, ${Math.round(pFresh(4*3600,L))} W for 4 t og ${Math.round(pFresh(10*3600,L))} W for 10 t.${st.ftp>pFresh(1200,L)*.95*1.12&&!L.meas?` <span class="warn">FTP-en din (${st.ftp} W) ligger godt over det rittene tilsier for 1 time.</span>`:''}`:'');
