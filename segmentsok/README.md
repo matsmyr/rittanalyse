@@ -8,3 +8,6 @@ Skript som lager en liste over klatringer innen 50 km fra Kongsvinger. Rådata l
 Krever Python 3 med `requests`, `numpy`, `rasterio` og `pyproj`.
 
 Kilder: NVDB, Statens vegvesen (NLOD) · Kartverket DTM (CC BY 4.0) · OpenStreetMap (ODbL).
+
+## Siden
+`index.html` viser klatringene fra `klatringer.json` (laget av `finn_klatringer.py`). Siden gjør ingen nettverkskall utenom å hente sin egen datafil.
