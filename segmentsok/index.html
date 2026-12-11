@@ -46,6 +46,9 @@ ul.notes{margin-top:12px}ul.notes li{color:var(--mute)}
 .leaflet-container button.velg{font:600 15px Barlow,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:2px solid rgba(0,0,0,.3);background:#fff;color:#15191c;cursor:pointer}
 .leaflet-container.velger button.velg{background:#f2c200}
 .velger{cursor:crosshair}.velger .leaflet-interactive{pointer-events:none!important;cursor:crosshair}
+#rider{display:grid;grid-template-columns:repeat(3,minmax(0,140px)) minmax(0,1fr);align-items:end}
+#rider .inp{width:100%}
+@media(max-width:700px){#rider{grid-template-columns:repeat(3,minmax(0,1fr))}#rNote{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -77,16 +80,23 @@ ul.notes{margin-top:12px}ul.notes li{color:var(--mute)}
 
   <section class="band split">
     <h2 class="sech">Klatringer i nærheten</h2>
+    <div class="filt" id="rider">
+      <label>Din vekt (kg)<input class="inp" type="text" inputmode="decimal" autocomplete="off" id="rKg" placeholder="kg"></label>
+      <label>FTP (W)<input class="inp" type="text" inputmode="decimal" autocomplete="off" id="rFtp" placeholder="W"></label>
+      <label>Sykkel (kg)<input class="inp" type="text" inputmode="decimal" autocomplete="off" id="rBkg" placeholder="8,5"></label>
+      <p class="small" id="rNote" style="margin:0">Valgfritt. Legg inn vekt og FTP, så får hver klatring et anslag på tiden du klarer den på når du gir alt.</p>
+    </div>
     <div class="filt">
       <label>Avstand<select id="fRad"><option value="5">5 km</option><option value="10">10 km</option><option value="25" selected>25 km</option><option value="50">50 km</option></select></label>
       <label>Veitype<select id="fVei"><option value="ERFKSP?">Alle</option><option value="ERFK">Offentlige veier</option><option value="S">Skogsbilveier</option><option value="P">Private veier</option></select></label>
       <label>Underlag<select id="fUnd"><option value="">Alle</option><option value="a">Mest asfalt</option><option value="g">Mest grus</option><option value="u">Ukjent</option></select></label>
       <label>Størrelse<select id="fKat"><option value="4">Kat. 4 og større</option><option value="3">Kat. 3 og større</option><option value="0">Alle, også små</option></select></label>
-      <label>Sorter<select id="fSort"><option value="sc">Hardest først</option><option value="L">Lengst først</option><option value="g">Brattest først</option><option value="dk">Nærmest først</option></select></label>
+      <label>Til test<select id="fTest"><option value="">Alle</option><option value="8">Ca. 8 min</option><option value="20">Ca. 20 min</option></select></label>
+      <label>Sorter<select id="fSort"><option value="sc">Hardest først</option><option value="L">Lengst først</option><option value="g">Brattest først</option><option value="dk">Nærmest først</option><option value="T">Kortest tid først</option></select></label>
     </div>
     <p class="small" id="count"></p>
     <div class="scroll"><table>
-      <thead><tr><th>Vei</th><th>Kat.</th><th class="n">Lengde</th><th class="n">Snitt</th><th class="n">Maks 100 m</th><th class="n">Høyde­meter</th><th>Underlag</th><th class="n">Luftlinje</th></tr></thead>
+      <thead><tr><th>Vei</th><th>Kat.</th><th class="n">Tid all-out</th><th class="n">Lengde</th><th class="n">Snitt</th><th class="n">Maks 100 m</th><th class="n">Høyde­meter</th><th>Underlag</th><th class="n">Luftlinje</th></tr></thead>
       <tbody id="rows"></tbody>
     </table></div>
   </section>
@@ -102,7 +112,9 @@ ul.notes{margin-top:12px}ul.notes li{color:var(--mute)}
       <li><b>Bruer og tunneler</b> <span class="tag">antakelse</span>: der veiens egen høyde i NVDB avviker mer enn 4 m fra terrenget, regnes en rett linje mellom endene.</li>
       <li><b>Underlag:</b> NVDB har dekke for de fleste riks- og fylkesveier, men sjelden for kommunale, private og skogsbilveier. Der står det «ukjent».</li>
       <li><b>Luftlinje:</b> avstanden er målt i rett linje fra punktet du valgte til bunnen av klatringen, ikke langs veien.</li>
-      <li><b>Ikke med ennå:</b> tid fra watt og vekt, avstand på vei, underlag fra OpenStreetMap, om veien er stengt for sykkel (motorvei) eller har bom.</li>
+      <li><b>Tid all-out</b> <span class="tag">forskning</span> + <span class="tag">antakelse</span>: samme modell som Rittplanleggeren. Farten regnes fra watt, systemvekt, stigning, luft- og rullemotstand for hver 50 m av klatringen (<a href="https://doi.org/10.1123/jab.14.3.276">Martin mfl., J Appl Biomech 1998</a>). Watten er det du tåler så lenge klatringen tar, fra kraftkurven: målt kraft fra Rittplanleggeren hvis du har lagt den inn der og FTP-en er den samme, ellers FTP (20 min × 0,95) og hvor lenge trente holder FTP (<a href="https://zaguan.unizar.es/record/118968/files/texto_completo.pdf">Sitko mfl. 2022</a>). Luftmotstand 0,36 m² på hoods, justert for kroppsvekt (<a href="https://doi.org/10.1007/s004210100424">Heil 2001</a>). Rullemotstand 0,005 på asfalt og 0,012 på grus; ukjent underlag regnes som grus på skogsbilveier og asfalt ellers <span class="tag">antakelse</span>. Jevn watt, vindstille og 15 °C. Under 2 min er anslaget usikkert.</li>
+      <li><b>Til test</b>: «Ca. 8 min» viser klatringer på 6,5–10 min, «Ca. 20 min» 17–24 min, sortert etter hvor nær tiden er. 20-minuttersprøven er den vanlige FTP-testen; FTP regnes som 95 % av snittet (<a href="https://pubmed.ncbi.nlm.nih.gov/29809063/">Borszcz mfl. 2018</a> fant at FTP slik målt ligger nær terskelen hos trente). Velg gjerne en klatring med jevn stigning og lite trafikk.</li>
+      <li><b>Ikke med ennå:</b> avstand på vei, underlag fra OpenStreetMap, om veien er stengt for sykkel (motorvei) eller har bom.</li>
       <li><b>Kart:</b> © Kartverket. Kartvisning med <a href="https://leafletjs.com">Leaflet</a> (BSD-lisens).</li>
     </ul>
     </details>
@@ -149,15 +161,66 @@ function load(){if(!IX)return;const rkm=+$('#fRad').value;ring.setLatLng(P).setR
   $('#status').textContent='Laster klatringer …';pending++;
   Promise.all(ks.map(k=>fetch('data/ruter/'+k+'.json').then(r=>r.json()).then(a=>{a.forEach((c,i)=>{c.id=k+':'+i;c.sc=c.h*100});cache[k]=a}))).then(()=>{pending--;apply()}).catch(()=>{pending--;$('#status').textContent='Noe gikk galt under lasting. Prøv igjen.'})}
 
+
+// ---------- tid fra watt og vekt (samme modell som Rittplanleggeren) ----------
+// Profilen fra Rittplanleggeren (localStorage «rittanalyse.v2») leses, men endres aldri herfra.
+// Egne felt her lagres i «segmentsok.v1», bare i denne nettleseren.
+const G=9.81,ETA=.976,CRR_ASF=.005,CRR_GRUS=.012,CDA=.36;
+const cl=(x,a,b)=>Math.min(b,Math.max(a,x));
+const num=v=>{const x=parseFloat(String(v||'').replace(',','.'));return isFinite(x)?x:0};
+const ms=sec=>{const s=Math.round(sec);return s<3600?`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:`${Math.floor(s/3600)}:${String(Math.round(s%3600/60)).padStart(2,'0')}`};
+let PR={},R={kg:0,ftp:0,bkg:0};
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+function lesRytter(){PR=lsGet('rittanalyse.v2')||{};const egen=lsGet('segmentsok.v1');
+  R=egen||{kg:PR.kg||0,ftp:PR.ftp||0,bkg:PR.bkg||0};
+  $('#rKg').value=R.kg?String(R.kg).replace('.',','):'';$('#rFtp').value=R.ftp||'';$('#rBkg').value=R.bkg?String(R.bkg).replace('.',','):'';notat()}
+function lagreRytter(){R={kg:num($('#rKg').value),ftp:num($('#rFtp').value),bkg:num($('#rBkg').value)};try{localStorage.setItem('segmentsok.v1',JSON.stringify(R))}catch(e){}TK='';notat()}
+const rytterKlar=()=>R.kg>30&&R.kg<200&&R.ftp>50&&R.ftp<700;
+// Kraftkurven: målte verdier fra Rittplanleggeren går foran FTP
+const LVL={rec:{t:35},tr:{t:42},wt:{t:47},pro:{t:51}};
+function parseT(s){s=String(s||'').trim();const m=s.match(/^(\d{1,2})[:.,](\d{2})(?:[:.,](\d{2}))?$/)||s.match(/^(\d{1,2})(\d{2})?$/);if(!m)return NaN;return(+m[1])*3600+(+(m[2]||0))*60+(+(m[3]||0))}
+function logfit(p){const X=p.map(q=>Math.log(q[0])),Y=p.map(q=>Math.log(q[1])),mx=X.reduce((a,b)=>a+b)/X.length,my=Y.reduce((a,b)=>a+b)/Y.length;let sxy=0,sxx=0;X.forEach((x,i)=>{sxy+=(x-mx)*(Y[i]-my);sxx+=(x-mx)**2});return{mx,my,k:sxx>0?-sxy/sxx:NaN}}
+const law=(L,t)=>L.a*t**-L.k;
+const malt=()=>[[5,num(PR.p5)],[60,num(PR.p60)],[300,num(PR.p300)],[1200,num(PR.p1200)],[3600,num(PR.p3600)]].filter(x=>x[1]>0);
+const racePts=()=>(Array.isArray(PR.races)?PR.races:[]).map(r=>[parseT(r.t),num(r.w)]).filter(x=>x[0]>=1800&&x[1]>30);
+function fitLong(){const RP=racePts(),p3600=num(PR.p3600),p1200=num(PR.p1200);
+  if(RP.length){const p=RP.slice();if(p3600>0)p.push([3600,p3600]);const ts=p.map(q=>q[0]),f=logfit(p);let k=.12;if(p.length>=2&&Math.max(...ts)/Math.min(...ts)>=1.5&&isFinite(f.k))k=cl(f.k,.04,.2);return{k,a:Math.exp(f.my+k*f.mx),races:true}}
+  const p=malt().filter(x=>x[0]>=300);
+  if(p3600>0&&p.length>=2){const f=logfit(p),k=cl(f.k,.03,.2);return{k,a:Math.exp(f.my+k*f.mx)}}
+  const lv=LVL[PR.lvl]||LVL.tr,an=p1200>0?[1200,p1200]:p3600>0?[3600,p3600]:[1200,R.ftp/.95],k=Math.log(1/.95)/Math.log(lv.t*60/1200);
+  return{k,a:Math.exp(Math.log(an[1])+k*Math.log(an[0]))}}
+function pFresh(t,L){const A=malt().filter(x=>x[0]<3600);A.push([3600,num(PR.p3600)>0?num(PR.p3600):law(L,3600)]);const lg=Math.log,last=A[A.length-1];
+  if(t>=last[0])return law(L,t)*(L.races||!(num(PR.p3600)>0)?1:last[1]/law(L,last[0]));
+  if(t<=A[0][0])return A[0][0]>=300?law(L,t)*A[0][1]/law(L,A[0][0]):A[0][1];
+  for(let i=1;i<A.length;i++){const[a,pa]=A[i-1],[b,pb]=A[i];if(t<=b){const f=(lg(t)-lg(a))/(lg(b)-lg(a));return Math.exp(lg(pa)+(lg(pb)-lg(pa))*f)}}}
+// Malt kraft brukes bare når FTP-en her er den samme som i profilen (ellers gjelder FTP-en du skrev inn)
+const brukMalt=()=>PR.ftp&&Math.round(num(PR.ftp))===Math.round(R.ftp)&&(malt().some(x=>x[0]>=300)||racePts().length>0);
+function kurve(){if(!brukMalt()){const P0=PR;PR={lvl:P0.lvl};const L=fitLong(),f=t=>pFresh(t,L);PR=P0;return f}const L=fitLong();return t=>pFresh(t,L)}
+function notat(){const n=$('#rNote');if(!rytterKlar()){n.textContent='Valgfritt. Legg inn vekt og FTP, så får hver klatring et anslag på tiden du klarer den på når du gir alt.';return}
+  const m=brukMalt()?malt().filter(x=>x[0]>=300).map(x=>({300:'5 min',1200:'20 min',3600:'60 min'})[x[0]]).filter(Boolean):[];
+  n.textContent=`Systemvekt ${nf(R.kg+(R.bkg||8.5),1)} kg. `+(m.length?`Bruker målt kraft fra Rittplanleggeren (${m.join(', ')}).`:racePts().length&&brukMalt()?'Bruker tidligere ritt fra Rittplanleggeren.':'Anslag fra FTP. Har du målt kraft i Rittplanleggeren, brukes den automatisk.')}
+function powerAt(v,g,m,crr,rho,C){const th=Math.atan(g);return(.5*rho*C*v*v*v+crr*m*G*Math.cos(th)*v+m*G*Math.sin(th)*v)/ETA}
+function speedFor(Pw,g,m,crr,rho,C){let lo=.3,hi=18;if(powerAt(hi,g,m,crr,rho,C)<=Pw)return hi;for(let i=0;i<40;i++){const md=(lo+hi)/2;if(powerAt(md,g,m,crr,rho,C)>Pw)hi=md;else lo=md}return lo}
+let TK='',KF=null;
+function tidFor(c){const key=`${R.kg}|${R.ftp}|${R.bkg}`;if(TK!==key){TK=key;KF=kurve();D_ID={}}
+  if(D_ID[c.id]){c.T=D_ID[c.id][0];c.P=D_ID[c.id][1];return}
+  const m=R.kg+(R.bkg||8.5),C=CDA*(R.kg/90)**.32,ug=c.k==='S'?1:0,
+    crr=(c.a*CRR_ASF+c.gr*CRR_GRUS+c.u*(ug?CRR_GRUS:CRR_ASF))/Math.max(1,c.a+c.gr+c.u),p=c.p,st=c.ps;
+  const T=Pw=>{let t=0;for(let i=1;i<p.length;i++){const g=cl((p[i]-p[i-1])/st,-.25,.25),rho=1.225*Math.exp(-(p[i]+p[i-1])/2/8400);t+=st/speedFor(Pw,g,m,crr,rho,C)}return t};
+  let Pw=KF(600),t=T(Pw);for(let i=0;i<12;i++){const Pn=KF(Math.max(60,t));if(Math.abs(Pn-Pw)<.5){Pw=Pn;break}Pw=(Pw+Pn)/2;t=T(Pw)}t=T(Pw);
+  c.T=t;c.P=Pw;D_ID[c.id]=[t,Pw]}
+let D_ID={};
 function apply(){if(!IX)return;const rkm=+$('#fRad').value,v=$('#fVei').value,u=$('#fUnd').value,k=+$('#fKat').value,s=$('#fSort').value;
   const all=keysFor(P,rkm).flatMap(key=>cache[key]||[]);
   all.forEach(c=>c.dk=km(P,c.s));
-  list=all.filter(c=>c.dk<=rkm&&v.includes(c.k)&&(!u||und(c)===u)&&(k===0||(k===4?rank[c.c]>=1:rank[c.c]>=2)));
-  list.sort((a,b)=>s==='dk'?a.dk-b.dk:b[s]-a[s]);
-  $('#status').textContent=all.length||Object.keys(IX.ruter).length?(list.length?`${nf(list.length)} klatringer innen ${rkm} km fra punktet du valgte.`:keysFor(P,rkm).length?'Ingen klatringer passer filtrene her.':'Ingen data her ennå. Foreløpig dekker Segmentsøk Innlandet.'):'';
+  const ok=rytterKlar(),te=+$('#fTest').value,TW={8:[390,600],20:[1020,1440]}[te];
+  all.forEach(c=>{if(ok)tidFor(c);else c.T=c.P=0});
+  list=all.filter(c=>c.dk<=rkm&&v.includes(c.k)&&(!u||und(c)===u)&&(k===0||(k===4?rank[c.c]>=1:rank[c.c]>=2))&&(!TW||(ok&&c.T>=TW[0]&&c.T<=TW[1])));
+  list.sort((a,b)=>s==='dk'?a.dk-b.dk:s==='T'?(a.T||1e9)-(b.T||1e9):TW?Math.abs(a.T-te*60)-Math.abs(b.T-te*60):b[s]-a[s]);
+  $('#status').textContent=all.length||Object.keys(IX.ruter).length?(list.length?`${nf(list.length)} klatringer innen ${rkm} km fra punktet du valgte.`:TW&&!ok?'Legg inn vekt og FTP for å finne klatringer til test.':keysFor(P,rkm).length?'Ingen klatringer passer filtrene her.':'Ingen data her ennå. Foreløpig dekker Segmentsøk Innlandet.'):'';
   const show=list.slice(0,200);
   $('#count').textContent=list.length>200?`Viser de 200 første av ${nf(list.length)}. Alle vises i kartet.`:'';
-  $('#rows').innerHTML=show.map(c=>`<tr data-id="${esc(c.id)}" tabindex="0"${sel===c.id?' class="sel"':''}><td class="w">${nm(c)}${typeTag(c)}</td><td>${katTxt(c.c)}</td><td class="n">${nf(c.L/1000,1)} km</td><td class="n">${nf(c.g,1)} %</td><td class="n">${nf(c.m,1)} %</td><td class="n">${nf(c.h)} m</td><td><span class="dot" style="background:${COL[und(c)]}"></span>${esc(undTxt(c))}</td><td class="n">${nf(c.dk,1)} km</td></tr>`).join('')||'<tr><td colspan="8" class="small">Ingen klatringer å vise.</td></tr>';
+  $('#rows').innerHTML=show.map(c=>`<tr data-id="${esc(c.id)}" tabindex="0"${sel===c.id?' class="sel"':''}><td class="w">${nm(c)}${typeTag(c)}</td><td>${katTxt(c.c)}</td><td class="n">${c.T?`<b>${ms(c.T)}</b><br><span class="small">${Math.round(c.P)} W</span>`:'–'}</td><td class="n">${nf(c.L/1000,1)} km</td><td class="n">${nf(c.g,1)} %</td><td class="n">${nf(c.m,1)} %</td><td class="n">${nf(c.h)} m</td><td><span class="dot" style="background:${COL[und(c)]}"></span>${esc(undTxt(c))}</td><td class="n">${nf(c.dk,1)} km</td></tr>`).join('')||'<tr><td colspan="9" class="small">Ingen klatringer å vise.</td></tr>';
   drawLines();
   if(!list.some(c=>c.id===sel)){sel=null;if(list.length)pick(list[0].id,false);else clearDetail()}else pick(sel,false)}
 
@@ -172,7 +235,7 @@ function clearDetail(){$('#dTitle').textContent='Ingen klatring valgt';$('#dSub'
 function pick(id,fromMap){const c=byId(id);if(!c)return;sel=id;
   $('#dTitle').textContent=nmTxt(c);
   $('#dSub').innerHTML=`${c.k==='S'?'Skogsbilvei · ':c.k==='P'?'Privat vei · ':''}${katTxt(c.c)} · ${esc(undTxt(c))} · bunnen ligger ${nf(c.dk,1)} km i luftlinje fra punktet ditt`;
-  $('#dFacts').innerHTML=[['Lengde',nf(c.L/1000,1)+' km'],['Snitt',nf(c.g,1)+' %'],['Bratteste 100 m',nf(c.m,1)+' %'],['Høydemeter',nf(c.h)+' m'],['Fra–til',`${nf(c.b)}–${nf(c.t)} moh.`]].map(([t,b])=>`<div><b>${b}</b>${t}</div>`).join('');
+  $('#dFacts').innerHTML=(c.T?[['Tid all-out',ms(c.T)],['Watt da',`${Math.round(c.P)} W`]]:[]).concat([['Lengde',nf(c.L/1000,1)+' km'],['Snitt',nf(c.g,1)+' %'],['Bratteste 100 m',nf(c.m,1)+' %'],['Høydemeter',nf(c.h)+' m'],['Fra–til',`${nf(c.b)}–${nf(c.t)} moh.`]]).map(([t,b])=>`<div><b>${b}</b>${t}</div>`).join('');
   document.querySelectorAll('#rows tr').forEach(r=>r.classList.toggle('sel',r.dataset.id===id));
   if(hl)map.removeLayer(hl);
   hl=L.layerGroup([L.polyline(c.l,{color:'#f2c200',weight:9,opacity:.95,interactive:false}),L.polyline(c.l,{color:COL[und(c)],weight:3,interactive:false}),L.circleMarker(c.l[c.l.length-1],{radius:5,color:'#15191c',weight:2,fillColor:'#fff',fillOpacity:1,interactive:false}).bindTooltip('Topp')]).addTo(map);
@@ -193,7 +256,9 @@ function drawProf(){const W=ps.clientWidth,H=ps.clientHeight,c=byId(sel);if(!W||
 const ro=new ResizeObserver(()=>{drawProf();map.invalidateSize()});ro.observe(ps);ro.observe($('#map'));
 
 $('#fRad').addEventListener('change',load);
-['#fVei','#fUnd','#fKat','#fSort'].forEach(s=>$(s).addEventListener('change',apply));
+['#rKg','#rFtp','#rBkg'].forEach(s=>$(s).addEventListener('input',()=>{lagreRytter();apply()}));
+lesRytter();
+['#fVei','#fUnd','#fKat','#fSort','#fTest'].forEach(s=>$(s).addEventListener('change',apply));
 $('#rows').addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(r)pick(r.dataset.id,false,true)});
 $('#rows').addEventListener('keydown',e=>{const r=e.target.closest('tr[data-id]');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(r.dataset.id,false,true)}});
 }
