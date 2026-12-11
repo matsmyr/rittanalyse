@@ -1,0 +1,119 @@
+Mål og avstand (beta) – tatt ut av Rittanalyse 8. desember 2026
+================================================================
+Funksjonen sammenlikner formen nå (20/60 min-test, lengste tur) med det målrittet krever.
+Lagt på is. For å hente den tilbake: lim CSS/HTML-blokken inn etter resultatdelen,
+JavaScript-blokken etter tegnefunksjonene (drawPD), og sett tilbake bitene under «Fjernet fra …».
+Den avhenger av last, st, pFresh, law, hm, fmt, parseT og $ fra hovedfila.
+
+<!-- ===== CSS og HTML (stod rett før neste <style>-blokk etter resultatdelen) ===== -->
+<style>
+.gap{padding-top:0}.gap .card{gap:14px}
+.gapgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:18px}
+@media(max-width:900px){.gapgrid{grid-template-columns:minmax(0,1fr)}}
+.gk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 16px}
+.gk b{display:block;font:700 30px/1 "Barlow Condensed","Roboto Condensed","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}
+.gk span{font-size:13px;color:var(--mute)}
+.find{margin:0;padding-left:20px;display:grid;gap:8px}
+.beta{background:var(--acc);color:var(--accInk)}
+</style>
+<section class="band gap" id="gapSec" hidden aria-labelledby="hg">
+  <div class="card">
+    <h2 id="hg">Mål og avstand <span class="tag beta">beta</span></h2>
+    <p class="small">Sammenlikner formen din nå med det målet krever. Målet er ønsket sluttid. Står den på «Hva klarer jeg?», brukes estimatet fra tidligere ritt som mål, altså formen du hadde i sesongen.</p>
+    <div class="gapgrid">
+      <div style="display:grid;gap:10px;align-content:start">
+        <label class="fld">Dato for målrittet<input class="inp" type="date" id="gDate"></label>
+        <span class="fld">Formen nå <span class="small">siste 4–6 uker</span></span>
+        <div class="g2">
+          <label class="fld">20 min (W)<input class="inp" type="number" id="n1200" min="0" max="700" placeholder="test"></label>
+          <label class="fld">60 min (W)<input class="inp" type="number" id="n3600" min="0" max="600" placeholder="valgfritt"></label>
+          <label class="fld">Lengste tur: tid (t:mm)<input class="inp" type="text" id="nLT" inputmode="numeric" placeholder="f.eks. 2:30"></label>
+          <label class="fld">Snitt (W)<input class="inp" type="number" id="nLW" min="0" max="600" placeholder="W"></label>
+        </div>
+        <p class="small">Lengste tur: tid og snittwatt i bevegelse. Kjørte du den rolig, blir anslaget for lavt. Bruk helst en tur der du kjørte jevnt og godt.</p>
+      </div>
+      <div style="display:grid;gap:14px;align-content:start" aria-live="polite">
+        <div class="gk" id="gapK"></div>
+        <ul class="find" id="gapF"></ul>
+        <p class="small" id="gapN"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ===== JavaScript (stod etter tegnefunksjonene) ===== -->
+// ---------- mål og avstand (beta, skjult) ----------
+const BKEY='rittanalyse.beta';
+let beta=false;try{beta=/[?#&](beta|mal)\b/.test(location.search+location.hash)||localStorage.getItem(BKEY)==='1';if(beta)localStorage.setItem(BKEY,'1')}catch(e){}
+function setBeta(on){beta=on;try{localStorage.setItem(BKEY,on?'1':'0')}catch(e){}$('#gapSec').hidden=!on;if(on)gapRun()}
+// Formen nå: tester (20/60 min) gir timekraften; over 1 t brukes helningen fra tidligere ritt (holdbarhet som i sesongen).
+// En tur er et MINIMUM: den kan bare heve kurven, aldri senke den.
+function nowFit(L){const tests=[[1200,st.n1200],[3600,st.n3600]].filter(x=>x[1]>0),lt=parseT(st.nLT),ride=lt>=1800&&st.nLW>30;
+  if(!tests.length&&!ride)return null;const kRef=L.races?L.k:.12;let kS=.12,p1;
+  if(tests.length===2){const f=logfit(tests);kS=cl(f.k,.04,.2);p1=Math.exp(f.my+kS*f.mx)*3600**-kS}else if(tests.length)p1=tests[0][1]*(3600/tests[0][0])**-kS;
+  let kL=kRef,raised=false,rideOnly=false;
+  if(!tests.length){rideOnly=true;p1=st.nLW*(lt/3600)**kRef}
+  else if(ride){const at=lt<=3600?p1*(lt/3600)**-kS:p1*(lt/3600)**-kL;if(st.nLW>at){raised=true;if(lt>3600)kL=Math.max(.03,Math.log(p1/st.nLW)/Math.log(lt/3600));else p1=st.nLW*(lt/3600)**kS}}
+  const now=t=>(t<=3600?p1*(t/3600)**-kS:p1*(t/3600)**-kL)*ultra(t);
+  return{now,p1,kL,kRef,raised,rideOnly,hasTest:tests.length>0,ride,lt}}
+function gapRun(){if(!beta||!last)return;const{P,r,L,mode}=last,T=r.t,N=nowFit(L);
+  const today=new Date(),gd=st.gDate?new Date(st.gDate+'T12:00:00'):null,weeks=gd?Math.round((gd-today)/864e5/7):null;
+  const goalTxt=mode==='time'?`måltid ${hm(last.T-last.pause)} i bevegelse`:`estimatet ${hm(T)} fra ${L.races?'tidligere ritt':'kraftverdiene'}`;
+  if(!N){$('#gapK').innerHTML='';$('#gapF').innerHTML='<li>Legg inn en fersk 20-min-test og helst den lengste turen din de siste ukene.</li>';$('#gapN').textContent='';return}
+  const kRef=N.kRef,now=N.now;
+  const nowCap=now(T),gap=(P-nowCap)/P,need1=P*(T/3600)**kRef,now1=now(3600);
+  const thrGap=(need1-now1)/need1,durNeed=P/need1,durNow=nowCap/now1,durGap=(durNeed-durNow)/durNeed;
+  const wk=weeks!=null&&weeks>0?weeks:null,rate=wk&&gap>0?((P/nowCap)**(1/wk)-1)*100:null;
+  $('#gapK').innerHTML=[[`${Math.round(P)} W`,`kreves i ${hm(T)} (${goalTxt})`],[`${Math.round(nowCap)} W`,'klarer du nå over like lang tid'],
+    [gap>0?`${Math.round(P-nowCap)} W`:'Ingen',gap>0?`avstand (${fmt(gap*100,0)} %)`:`du ligger ${Math.round(nowCap-P)} W over kravet`],
+    ...(wk?[[`${wk} uker`,'til målrittet']]:[]),...(rate!=null?[[`${fmt(rate,1)} %`,'fremgang som trengs per uke']]:[])].map(([b,t])=>`<div><b>${b}</b><span>${t}</span></div>`).join('');
+  const F=[];
+  if(gap<=0)F.push(`Formen nå holder allerede til målet. Det viktigste er å holde den ved like og øve på rittet, for eksempel å kjøre i gruppe.`);
+  else{const main=durGap>thrGap?'dur':'thr';
+    const mis=v=>v>0?`mangler ca. ${fmt(v*100,0)} %`:'er god nok';F.push(`Timekraften nå er ca. ${Math.round(now1)} W mot ${Math.round(need1)} W som trengs, og ${mis(thrGap)}. Utholdenheten over ${hm(T)} ${mis(durGap)}.`);
+    F.push(!N.raised&&main==='dur'&&!N.rideOnly?`Utholdenheten er antatt, ikke målt (se merknaden under). Det som er målt, er timekraften, og den ${mis(thrGap)}.`:main==='dur'?`Det er utholdenheten over mange timer som mangler mest. Prioriter mengde og lange turer, som bygges gradvis mot rittets lengde.`
+      :`Det er timekraften som mangler mest. Prioriter 1–2 harde økter i uka rundt terskel (for eksempel 4 × 10 min eller 40/20), og behold de lange turene.`);
+    if(rate!=null)F.push(rate<=.3?`Med ${wk} uker igjen er det god margin.`:rate<=.7?`Med ${wk} uker igjen er det realistisk med jevn trening.`:rate<=1.2?`Med ${wk} uker igjen er det krevende. Det forutsetter at treningen øker tydelig fra i dag.`:`Med ${wk} uker igjen er det svært krevende. Vurder et mer realistisk mål, eller å kjøre mer i le.`);
+    else if(!gd)F.push('Legg inn dato for målrittet for å se hvor mye fremgang som trengs per uke.');}
+  const t20=Math.round(need1/.93),t3=Math.round(P*(T/10800)**kRef);
+  F.push(`Neste test: 20 min på minst ${t20} W, og en 3-timers tur med jevn innsats på minst ${t3} W i snitt. Når du klarer begge, er formen omtrent på målet.`);
+  $('#gapF').innerHTML=F.map(x=>`<li>${x}</li>`).join('');
+  const notes=[];
+  if(N.rideOnly)notes.push('Uten en 20- eller 60-min-test regnes timekraften ut fra turen, som er et minimum. Tallet er trolig for lavt.');
+  if(!N.raised)notes.push(L.races?'Utholdenheten over mer enn 1 time kan ikke måles med formen nå. Den er antatt å være som i sesongen, ut fra de tidligere rittene. Har du syklet lite i det siste, er den trolig dårligere. En tur på 2–3 t med jevn, god innsats gir et sikrere tall.':'Utholdenheten over mer enn 1 time er antatt (ca. 8 % lavere kraft per dobling av tiden). En tur på 2–3 t med jevn, god innsats gir et sikrere tall.');
+  else notes.push('Den lange turen din viser bedre utholdenhet enn antatt, og den er brukt.');
+  notes.push('Fremgang per uke er et grovt anslag: hvor raskt en rytter forbedrer seg, varierer mye. Kravet regnes fra innstillingene over (løype, sykkel, gruppe, vind).');
+  $('#gapN').textContent=notes.join(' ')}
+
+
+<!-- ===== Fjernet fra DEF (lagrede verdier) ===== -->
+pace:'var',gDate:'',n1200:0,n3600:0,nLT:'',nLW:0,
+<!-- erstattet med -->
+pace:'var',
+
+<!-- ===== Fjernet fra run() ===== -->
+drawPD();gapRun()}
+<!-- erstattet med -->
+drawPD()}
+
+<!-- ===== Fjernet fra NUM-lista ===== -->
+const NUM=['ftpDay','n1200','n3600','nLW',
+<!-- erstattet med -->
+const NUM=['ftpDay',
+
+<!-- ===== Fjernet fra sync() ===== -->
+for(const k of['n1200','n3600','nLW'])$('#'+k).value=st[k]||'';$('#nLT').value=st.nLT||'';$('#gDate').value=st.gDate||'';
+<!-- erstattet med -->
+
+
+<!-- ===== Fjernet fra hendelser ===== -->
+$('#nLT').addEventListener('input',e=>{st.nLT=e.target.value;recalc()});$('#gDate').addEventListener('input',e=>{st.gDate=e.target.value;recalc()});
+<!-- erstattet med -->
+
+
+<!-- ===== Fjernet fra oppstart ===== -->
+// «Mål og avstand» (beta) er lagt på is: kan ikke slås på, og et tidligere påslag ryddes bort
+beta=false;try{localStorage.removeItem(BKEY)}catch(e){}$('#gapSec').hidden=true;
+<!-- erstattet med -->
+try{localStorage.removeItem('rittanalyse.beta')}catch(e){}   // rydder bort gammelt påslag av «Mål og avstand»
