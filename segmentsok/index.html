@@ -56,7 +56,7 @@ ul.notes{margin-top:12px}ul.notes li{color:var(--mute)}
 <header class="band top">
   <p class="kick"><i aria-hidden="true"></i><a href="../">Utholden</a><span class="sl" aria-hidden="true">/</span>Segmentsøk <span class="tag">test</span></p>
   <h1>Klatringer på <em>kart</em></h1>
-  <p>Trykk «Velg startpunkt» og så i kartet der du vil starte, eller dra den gule nålen. Velg så hvor langt unna klatringene kan ligge. Klatringene er funnet automatisk fra Vegvesenets veidata og Kartverkets terrenghøyde. Foreløpig dekker Segmentsøk Innlandet.</p>
+  <p>Trykk «Velg startpunkt» og så i kartet der du vil starte, eller dra den gule nålen. Velg så hvor langt unna klatringene kan ligge. Klatringene er funnet automatisk fra Vegvesenets veidata og Kartverkets terrenghøyde. Foreløpig dekker Segmentsøk Innlandet, Oslo og Akershus.</p>
   <p class="small"><b>Personvern:</b> stedet du trykker på, lagres ikke, og ingenting du gjør sendes noe sted. Bare kartbildene hentes fra Kartverket.</p>
 </header>
 <main>
@@ -205,7 +205,7 @@ function apply(){if(!IX)return;const rkm=+$('#fRad').value,v=$('#fVei').value,u=
   all.forEach(c=>{if(ok)tidFor(c);else c.T=c.P=0});
   list=all.filter(c=>c.dk<=rkm&&v.includes(c.k)&&(!u||und(c)===u)&&(k===0||(k===4?rank[c.c]>=1:rank[c.c]>=2)));
   list.sort((a,b)=>s==='dk'?a.dk-b.dk:s==='T'?(a.T||1e9)-(b.T||1e9):b[s]-a[s]);
-  $('#status').textContent=all.length||Object.keys(IX.ruter).length?(list.length?`${nf(list.length)} klatringer innen ${rkm} km fra punktet du valgte.`:keysFor(P,rkm).length?'Ingen klatringer passer filtrene her.':'Ingen data her ennå. Foreløpig dekker Segmentsøk Innlandet.'):'';
+  $('#status').textContent=all.length||Object.keys(IX.ruter).length?(list.length?`${nf(list.length)} klatringer innen ${rkm} km fra punktet du valgte.`:keysFor(P,rkm).length?'Ingen klatringer passer filtrene her.':'Ingen data her ennå. Foreløpig dekker Segmentsøk Innlandet, Oslo og Akershus.'):'';
   const show=list.slice(0,200);
   $('#count').textContent=list.length>200?`Viser de 200 første av ${nf(list.length)}. Alle vises i kartet.`:'';
   $('#rows').innerHTML=show.map(c=>`<tr data-id="${esc(c.id)}" tabindex="0"${sel===c.id?' class="sel"':''}><td class="w">${nm(c)}${typeTag(c)}</td><td>${katTxt(c.c)}</td><td class="n">${c.T?`<b>${ms(c.T)}</b><br><span class="small">${Math.round(c.P)} W</span>`:'–'}</td><td class="n">${nf(c.L/1000,1)} km</td><td class="n">${nf(c.g,1)} %</td><td class="n">${nf(c.m,1)} %</td><td class="n">${nf(c.h)} m</td><td><span class="dot" style="background:${COL[und(c)]}"></span>${esc(undTxt(c))}</td><td class="n">${nf(c.dk,1)} km</td></tr>`).join('')||'<tr><td colspan="9" class="small">Ingen klatringer å vise.</td></tr>';

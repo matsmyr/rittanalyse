@@ -1,10 +1,10 @@
 # Segmentsøk (arbeidsnavn)
 
-Finner klatringer i veinettet og viser dem på kart. Dekker foreløpig Innlandet. Rådata lagres utenfor repoet.
+Finner klatringer i veinettet og viser dem på kart. Dekker foreløpig Innlandet, Oslo og Akershus. Rådata lagres utenfor repoet.
 
-1. `python3 pipeline/hent_data.py --fylke 34` – henter veinett og vegdekke (NVDB), terrenghøyde (Kartverket, 10 m) og veier fra OpenStreetMap.
-2. `python3 pipeline/finn_klatringer.py --data ~/segdata/fylke34` – setter sammen veiene, legger på høyde og finner klatringene.
-3. `python3 pipeline/lag_ruter.py ~/segdata/fylke34/klatringer.json data` – deler klatringene i kartruter som siden laster etter behov.
+1. `python3 pipeline/hent_data.py --fylke 34` og `--fylke 3,32` (Oslo og Akershus sammen, så veier over grensen henger sammen) – henter veinett og vegdekke (NVDB), terrenghøyde (Kartverket, 10 m) og veier fra OpenStreetMap.
+2. `python3 pipeline/finn_klatringer.py --data ~/segdata/fylke34` (og `~/segdata/fylke3_32`) – setter sammen veiene, legger på høyde og finner klatringene.
+3. `python3 pipeline/lag_ruter.py ~/segdata/fylke34/klatringer.json ~/segdata/fylke3_32/klatringer.json data` – deler klatringene i kartruter som siden laster etter behov.
 
 Uten `--fylke` hentes 50 km rundt Kongsvinger (piloten). Nedlastingen kan avbrytes og startes igjen.
 
