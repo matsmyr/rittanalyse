@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Middagsplanlegger – Utholden</title>
+<link rel="stylesheet" href="../felles/utholden.css">
+<style>
+/* Middagsplanlegger (prøveversjon, ikke lenket fra forsiden).
+   Felles stil ligger i ../felles/utholden.css.
+   Alt regnes ut i nettleseren. Lagres bare i localStorage under «middag.v1». */
+label{font-size:13px;color:var(--mute);display:grid;gap:4px;font-weight:600}
+select{font:16px Barlow,system-ui,sans-serif;min-height:42px;padding:0 8px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.people{display:grid;gap:10px}
+.person{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(5,minmax(0,1fr)) auto;gap:8px;align-items:end;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px}
+.person .rm{min-height:42px}
+@media(max-width:820px){.person{grid-template-columns:repeat(3,minmax(0,1fr))}.person .rm{grid-column:3}}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.week{display:grid;gap:8px}
+.day{display:grid;grid-template-columns:70px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px}
+.day.off>*:not(.dn){opacity:.35}
+.dn{font-weight:700;display:grid;gap:4px;align-self:center}
+.dn label{display:flex;gap:6px;align-items:center;font-weight:400;color:var(--ink);font-size:14px}
+.dn input{width:20px;height:20px}
+@media(max-width:820px){.day{grid-template-columns:repeat(2,minmax(0,1fr))}.dn{grid-column:1/-1;display:flex;gap:14px}}
+.days{display:flex;flex-wrap:wrap;gap:0}.days button{flex:1 0 auto;padding:0 8px}
+.board table{color:#f4f4f0}.board th{color:#c9cfd2}.board td,.board th{border-color:#4a5258}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big{font:700 clamp(24px,2.6vw,32px)/1 "Barlow Condensed","Roboto Condensed","Arial Narrow",sans-serif;color:var(--acc)}
+.note{margin:0;font-size:14px;color:#dfe3e5}
+.warn{border-left:4px solid var(--mid);padding:8px 12px;background:var(--card);border-radius:8px;margin:0}
+.list{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.list li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:6px 0;max-width:420px}
+.list li b{font-variant-numeric:tabular-nums}
+.src summary{display:flex;align-items:baseline;gap:8px;list-style:none}
+.src summary::-webkit-details-marker{display:none}
+.src summary::before{content:"▸";font-size:18px}.src details[open]>summary::before{content:"▾"}
+.src h3{font-size:20px;margin:14px 0 6px}
+.src table{max-width:760px;font-size:14px}
+@media print{.noprint,header,#husstand,#uka,#middag,.src{display:none!important}#handel{display:block!important}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <p class="kick"><i aria-hidden="true"></i><a href="../">Utholden</a><span class="sl" aria-hidden="true">/</span>Middagsplanlegger <span class="tag">prøveversjon</span></p>
+  <h1>Middag for hele <em>husstanden</em></h1>
+  <p>Velg én karbokilde og én proteinkilde for hver middag. Planleggeren regner ut mengden per person og lager handlelista. Grønnsaker og tilbehør legges til etter smak.</p>
+  <p class="small">Alt regnes ut på denne enheten. Ingenting sendes noe sted.</p>
+</header>
+<main>
+  <section class="band" id="husstand">
+    <h2 class="sech">1. Husstanden</h2>
+    <div class="card">
+      <p class="small" style="margin:0">Én person kan være utøver. Voksne uten mål får en vanlig porsjon. Barn trenger bare alder.</p>
+      <div class="people" id="people"></div>
+      <div class="row noprint">
+        <button class="btn" type="button" id="addAdult">Legg til voksen</button>
+        <button class="btn" type="button" id="addChild">Legg til barn</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="uka" style="padding-top:0">
+    <h2 class="sech">2. Uka</h2>
+    <div class="card">
+      <p class="small" style="margin:0" id="ukeHjelp">Utøveren velger mål og trening for hver dag. Middag før eller etter økta styrer hvor mye karbo middagen får.</p>
+      <div class="week" id="week"></div>
+      <p class="warn" id="warn" hidden></p>
+    </div>
+  </section>
+
+  <section class="band split" id="middag">
+    <h2 class="sech">3. Dagens middag</h2>
+    <div class="days seg" id="dayTabs" role="group" aria-label="Velg dag"></div>
+    <div class="board" style="margin-top:12px" id="board" aria-live="polite"></div>
+  </section>
+
+  <section class="band" id="handel" style="padding-top:0">
+    <h2 class="sech">4. Handleliste for uka</h2>
+    <div class="card">
+      <ul class="list" id="shop"></ul>
+      <p class="small" style="margin:0" id="shopNote"></p>
+      <div class="row noprint">
+        <button class="btn pri" type="button" id="copy">Kopier handlelista</button>
+        <button class="btn" type="button" onclick="window.print()">Skriv ut</button>
+        <span class="small" id="copied" aria-live="polite"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="band src">
+    <details>
+      <summary><h2>Slik regnes det ut, og kilder</h2></summary>
+      <h3>Energi per person</h3>
+      <p>Voksne: hvilestoffskifte fra Mifflin-St Jeor-formelen ganget med aktivitetsnivå 1,6, som er nivået de nordiske næringsanbefalingene bruker for voksne [5]. Barn: gjennomsnittlig energibehov for alder og kjønn fra tabell 7 i de nordiske anbefalingene [4]. Er kjønn ikke oppgitt, brukes snittet av gutter og jenter.</p>
+      <h3>Voksne uten mål og barn</h3>
+      <p>Middagen regnes som 30 % av dagens energi (antakelse). Av middagens energi kommer 50 % fra karbohydrat og 18 % fra protein. Det ligger innenfor de nordiske anbefalingene (45–60 % og 10–20 %) [4].</p>
+      <h3>Utøveren</h3>
+      <p>Karbohydrat per dag i g per kg kroppsvekt etter mål og trening. Tallene ligger innenfor rammene i den felles posisjonen fra ACSM, Academy of Nutrition and Dietetics og Dietitians of Canada: lett 3–5, moderat (rundt 1 time) 5–7, høy (1–3 timer) 6–10 g/kg [1]. Hvor i rammen tallet ligger, er en antakelse.</p>
+      <div class="scroll"><table id="carbTable"></table></div>
+      <p>Protein per dag: prestasjon 1,6, restitusjon 1,8 og underskudd 2,0 g per kg. ISSN anbefaler 1,4–2,0 g/kg for folk som trener [2]. Den øvre delen brukes ved underskudd for å ta vare på muskelmassen (antakelse innenfor rammen).</p>
+      <p>Middagens andel av dagen: 30 % av karbo og protein, eller 40 % av karboen når middagen spises etter økta, fordi det er da påfyllet trengs [1]. Andelene er antakelser.</p>
+      <h3>Fra mål til gram</h3>
+      <p>Karbokilden og proteinkilden antas å gi 80 % av middagens karbo og protein. Resten kommer fra grønnsaker, saus og tilbehør (antakelse). Proteinkilden dekker proteinmålet alene. Protein i pasta, ris og brød regnes som en del av tilbehøret. Karbo i bønner og linser trekkes fra karbokilden. Næringsinnholdet er fra Matvaretabellen [6]. Mengdene er rå eller tørr vekt, rundet til nærmeste 5 g (poteter 10 g).</p>
+      <h3>Handlelista</h3>
+      <p>Summen for alle middager i uka, rundet opp til nærmeste 50 g. Med barn i huset legges det på 10 %, fordi behovet varierer fra dag til dag (antakelse). Pakningsstørrelser er ikke med ennå.</p>
+      <h3>Grenser</h3>
+      <p>Underskudd over tid gir risiko for for lite energi i forhold til treningen (REDs) [3]. Garthe og medarbeidere fant at toppidrettsutøvere som gikk ned rundt 0,7 % av kroppsvekten per uke, beholdt mer muskelmasse og prestasjon enn de som gikk ned 1,4 % [7]. Planleggeren varsler derfor ved mange underskuddsdager, og ved underskudd på harde eller lange dager. Barn og voksne uten mål får aldri underskudd. Planleggeren er ikke medisinsk råd.</p>
+      <h3>Næringsinnhold som brukes (per 100 g, Matvaretabellen)</h3>
+      <div class="scroll"><table id="foodTable"></table></div>
+      <h3>Kilder</h3>
+      <ol>
+        <li>Thomas DT, Erdman KA, Burke LM. Nutrition and athletic performance. Felles posisjon fra Academy of Nutrition and Dietetics, Dietitians of Canada og American College of Sports Medicine. Med Sci Sports Exerc 2016;48:543–568. <a href="https://pubmed.ncbi.nlm.nih.gov/26891166/">PubMed</a></li>
+        <li>Jäger R mfl. International Society of Sports Nutrition position stand: protein and exercise. J Int Soc Sports Nutr 2017;14:20. <a href="https://link.springer.com/10.1186/s12970-017-0189-4">Artikkel</a></li>
+        <li>Mountjoy M mfl. 2023 International Olympic Committee's (IOC) consensus statement on Relative Energy Deficiency in Sport (REDs). Br J Sports Med 2023. <a href="https://pubmed.ncbi.nlm.nih.gov/37752011/">PubMed</a></li>
+        <li>Blomhoff R mfl. Nordic Nutrition Recommendations 2023. Nordisk ministerråd. <a href="https://pub.norden.org/nord2023-003/nord2023-003.pdf">PDF</a>. Energibehov for barn: Energy – a scoping review for NNR 2023, tabell 7. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10710868/">Artikkel</a></li>
+        <li>Mifflin MD mfl. A new predictive equation for resting energy expenditure in healthy individuals. Am J Clin Nutr 1990;51:241–247.</li>
+        <li>Matvaretabellen, Mattilsynet. <a href="https://www.matvaretabellen.no/">matvaretabellen.no</a> (verdier hentet 12.12.2026).</li>
+        <li>Garthe I mfl. Effect of two different weight-loss rates on body composition and strength and power-related performance in elite athletes. Int J Sport Nutr Exerc Metab 2011;21:97–104.</li>
+      </ol>
+    </details>
+  </section>
+</main>
+
+<script>
+"use strict";
+// ---- Næringsinnhold per 100 g fra Matvaretabellen (hentet 12.12.2026): [navn i appen, navn i Matvaretabellen, karbo g, protein g]
+const FOOD = {
+  pasta:   ["Pasta (tørr)", "Pasta, naturell, tørr", 69.8, 11.9],
+  pastaf:  ["Fullkornspasta (tørr)", "Pasta, fullkorn, tørr", 68.3, 12.6],
+  ris:     ["Ris (tørr)", "Ris, polert, langkornet, tørr", 75.9, 7.8],
+  risn:    ["Naturris (tørr)", "Ris, upolert, naturris, langkornet, tørr", 72.8, 9.4],
+  potet:   ["Poteter (rå)", "Potet, lagringspotet, rå", 17.1, 1.9],
+  sotpot:  ["Søtpotet (rå)", "Søtpotet, rå", 16.8, 1.6],
+  cous:    ["Couscous (tørr)", "Couscous, tørr", 79.2, 12],
+  bulgur:  ["Bulgur (tørr)", "Bulgurgryn, tørr", 51, 11.9],
+  nudler:  ["Nudler (tørre)", "Nudler, hvete, uten egg, tørr", 66.4, 11.2],
+  quinoa:  ["Quinoa (tørr)", "Quinoa, tørr", 52.2, 13.9],
+  brod:    ["Grovbrød", "Brød, grovt (50-75 %), kjøpt", 40.6, 9.4],
+  tortilla:["Tortillalefser", "Tortilla, wraps/burrito, hvetemel", 44.8, 8.5],
+  kylling: ["Kyllingfilet (rå)", "Kylling, filet, uten skinn, rå", 0, 23],
+  kalkun:  ["Kalkunfilet (rå)", "Kalkun, bryst, filet, uten skinn, rå", 0, 25.3],
+  laks:    ["Laks (rå)", "Laks, oppdrett, rå", 0, 19.9],
+  torsk:   ["Torsk (rå)", "Torsk, uspesifisert, rå", 0, 17.7],
+  sei:     ["Sei (rå)", "Sei, rå", 0, 18.3],
+  deig:    ["Kjøttdeig av storfe (rå)", "Kjøttdeig, storfe, 13 % fett, uten salt og vann, rå", 0, 19.4],
+  svin:    ["Svinefilet (rå)", "Svin, ytrefilet, rå", 0, 23.4],
+  egg:     ["Egg", "Egg, rå", 0.3, 13],
+  reker:   ["Reker (kokte)", "Reker, kokt", 0, 16.6],
+  tofu:    ["Tofu", "Tofu", 0.6, 13.4],
+  linser:  ["Røde linser (tørre)", "Linser, røde, tørre", 31.9, 22.5],
+  kidney:  ["Kidneybønner (hermetiske)", "Kidneybønner, røde, hermetisk", 6.7, 6.1],
+  kikert:  ["Kikerter (hermetiske)", "Kikerter, hermetisk", 8.2, 6.2],
+};
+const CARBS = ["pasta","pastaf","ris","risn","potet","sotpot","cous","bulgur","nudler","quinoa","brod","tortilla"];
+const PROTS = ["kylling","kalkun","laks","torsk","sei","deig","svin","egg","reker","tofu","linser","kidney","kikert"];
+
+// ---- Energibehov for barn, MJ/dag, gjennomsnittlig aktivitet (NNR 2023 energi-gjennomgang, tabell 7). Alder 2–17.
+const CHILD_MJ = { // alder: [gutt, jente]
+  2:[4.43,4.08],3:[4.88,4.55],4:[5.98,5.48],5:[6.22,5.80],6:[6.64,6.19],7:[7.04,6.52],8:[7.42,6.88],9:[7.82,7.28],
+  10:[9.08,8.54],11:[9.16,8.57],12:[9.78,9.03],13:[10.54,9.48],14:[11.37,9.83],15:[12.18,10.07],16:[12.79,10.25],17:[13.24,10.35]};
+
+// ---- Utøveren: karbo g/kg per dag [hvile, rolig, hard, lang] for hvert mål (innenfor ACSM 2016-rammene)
+const TRAIN = ["hvile","rolig","hard","lang"];
+const TRAIN_TXT = {hvile:"Hvile", rolig:"Rolig økt", hard:"Hard økt", lang:"Lang økt"};
+const GOAL_TXT = {prestasjon:"Prestasjon", restitusjon:"Restitusjon", underskudd:"Underskudd"};
+const CARB_GKG = {prestasjon:[4,6,7,9], restitusjon:[5,7,8,10], underskudd:[3,4,5,6]};
+const PROT_GKG = {prestasjon:1.6, restitusjon:1.8, underskudd:2.0};
+const PAL = 1.6, DINNER_E = 0.30, E_CARB = 0.50, E_PROT = 0.18, COVER = 0.80;
+const SHARE_BASE = 0.30, SHARE_AFTER = 0.40, KIDS_MARGIN = 1.10;
+const DAYS = ["Mandag","Tirsdag","Onsdag","Torsdag","Fredag","Lørdag","Søndag"];
+const KEY = "middag.v1";
+
+// ---- Tilstand
+function defaults(){
+  const pick = [["pasta","kylling"],["potet","laks"],["ris","deig"],["pasta","torsk"],["tortilla","kylling"],["potet","svin"],["ris","egg"]];
+  const tr = [["hvile","prestasjon",""],["hard","prestasjon","etter"],["rolig","underskudd","etter"],["hard","prestasjon","etter"],["hvile","underskudd",""],["lang","prestasjon","etter"],["rolig","restitusjon","etter"]];
+  return {
+    people:[
+      {role:"utover", name:"Utøver", sex:"m", age:45, h:180, w:75},
+      {role:"voksen", name:"Voksen", sex:"k", age:43, h:168, w:65},
+    ],
+    days: DAYS.map((d,i)=>({on:true, carb:pick[i][0], prot:pick[i][1], train:tr[i][0], goal:tr[i][1], when:tr[i][2]||"etter"})),
+    view:0,
+  };
+}
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)) || defaults(); } catch(e){ S = defaults(); }
+if(!S.people || !S.days || S.days.length!==7) S = defaults();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} };
+
+// ---- Hjelpere
+const $ = id => document.getElementById(id);
+const nf = (x,d=0) => x.toLocaleString("nb-NO",{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const kg = g => g>=1000 ? nf(g/1000, g%1000===0?0:(g%100===0?1:2))+" kg" : nf(g)+" g";
+const opts = (keys, sel) => keys.map(k=>`<option value="${k}"${k===sel?" selected":""}>${esc(FOOD[k][0])}</option>`).join("");
+const athlete = () => S.people.find(p=>p.role==="utover");
+
+// ---- Utregning
+function energyKcal(p){
+  if(p.role==="barn"){
+    const a = Math.min(17, Math.max(2, Math.round(+p.age||2)));
+    const r = CHILD_MJ[a], mj = p.sex==="m" ? r[0] : p.sex==="k" ? r[1] : (r[0]+r[1])/2;
+    return mj*239.006;
+  }
+  const bmr = 10*(+p.w) + 6.25*(+p.h) - 5*(+p.age) + (p.sex==="m" ? 5 : -161);
+  return bmr*PAL;
+}
+// Middagens mål i g karbo og g protein for én person én dag
+function dinnerTarget(p, d){
+  if(p.role==="utover"){
+    const t = TRAIN.indexOf(d.train);
+    const dayC = CARB_GKG[d.goal][t] * (+p.w), dayP = PROT_GKG[d.goal] * (+p.w);
+    const share = (d.train!=="hvile" && d.when==="etter") ? SHARE_AFTER : SHARE_BASE;
+    return {C: dayC*share, P: dayP*SHARE_BASE, dayC, dayP, share};
+  }
+  const e = energyKcal(p)*DINNER_E;
+  return {C: e*E_CARB/4, P: e*E_PROT/4};
+}
+// Gram av karbokilde (x) og proteinkilde (y). Proteinkilden dekker proteinmålet alene.
+// Karbokilden dekker karbomålet, fratrukket karbo i proteinkilden (bønner, linser).
+function grams(t, carbKey, protKey){
+  const c1=FOOD[carbKey][2]/100, c2=FOOD[protKey][2]/100, p2=FOOD[protKey][3]/100;
+  const y = t.P*COVER/p2;
+  const x = Math.max(0, (t.C*COVER - c2*y)/c1);
+  return {x, y};
+}
+const roundTo = (g, key) => { const s = (key==="potet"||key==="sotpot") ? 10 : 5; return Math.round(g/s)*s; };
+
+// ---- Husstanden
+function personRow(p, i){
+  const isKid = p.role==="barn";
+  const roleSel = isKid ? `<label>Rolle<select data-i="${i}" data-k="role" disabled><option>Barn</option></select></label>`
+    : `<label>Rolle<select data-i="${i}" data-k="role">
+        <option value="utover"${p.role==="utover"?" selected":""}>Utøver</option>
+        <option value="voksen"${p.role==="voksen"?" selected":""}>Voksen uten mål</option></select></label>`;
+  const sex = `<label>Kjønn<select data-i="${i}" data-k="sex">
+      ${isKid?`<option value=""${!p.sex?" selected":""}>Ikke oppgitt</option>`:""}
+      <option value="m"${p.sex==="m"?" selected":""}>Mann${isKid?"/gutt":""}</option>
+      <option value="k"${p.sex==="k"?" selected":""}>Kvinne${isKid?"/jente":""}</option></select></label>`;
+  const num = (k, lab, min, max) => `<label>${lab}<input class="inp" type="number" inputmode="numeric" min="${min}" max="${max}" data-i="${i}" data-k="${k}" value="${esc(p[k]??"")}"></label>`;
+  return `<div class="person">
+    <label>Navn (valgfritt)<input class="inp" type="text" maxlength="20" data-i="${i}" data-k="name" value="${esc(p.name||"")}"></label>
+    ${roleSel}${sex}
+    ${isKid ? num("age","Alder (år)",2,17)+"<span></span><span></span>" : num("age","Alder (år)",18,99)+num("h","Høyde (cm)",120,230)+num("w","Vekt (kg)",35,200)}
+    <button class="btn rm noprint" type="button" data-rm="${i}" ${S.people.length<2?"disabled":""} aria-label="Fjern ${esc(p.name||"person")}">Fjern</button>
+  </div>`;
+}
+function renderPeople(){
+  $("people").innerHTML = S.people.map(personRow).join("");
+}
+$("people").addEventListener("change", e=>{
+  const el=e.target, i=+el.dataset.i, k=el.dataset.k; if(k===undefined) return;
+  let v = el.type==="number" ? +el.value : el.value;
+  const p = S.people[i];
+  if(el.type==="number"){
+    const min=+el.min, max=+el.max;
+    if(!isFinite(v) || el.value==="") v = p[k]; v = Math.min(max, Math.max(min, v)); el.value = v;
+  }
+  if(k==="role" && v==="utover") S.people.forEach(q=>{ if(q.role==="utover") q.role="voksen"; });
+  p[k]=v; save(); renderPeople(); renderAll();
+});
+$("people").addEventListener("click", e=>{
+  const b=e.target.closest("[data-rm]"); if(!b) return;
+  S.people.splice(+b.dataset.rm,1); save(); renderPeople(); renderAll();
+});
+$("addAdult").onclick = ()=>{ S.people.push({role:"voksen", name:"", sex:"k", age:40, h:170, w:70}); save(); renderPeople(); renderAll(); };
+$("addChild").onclick = ()=>{ S.people.push({role:"barn", name:"", sex:"", age:8}); save(); renderPeople(); renderAll(); };
+
+// ---- Uka
+function renderWeek(){
+  const a = athlete();
+  $("ukeHjelp").textContent = a ? "Utøveren velger mål og trening for hver dag. Middag før eller etter økta styrer hvor mye karbo middagen får."
+    : "Ingen utøver er valgt. Alle får en vanlig porsjon.";
+  $("week").innerHTML = S.days.map((d,i)=>`<div class="day${d.on?"":" off"}">
+    <div class="dn">${DAYS[i]}<label><input type="checkbox" data-d="${i}" data-k="on" ${d.on?"checked":""}> Middag</label></div>
+    <label>Karbokilde<select data-d="${i}" data-k="carb">${opts(CARBS,d.carb)}</select></label>
+    <label>Proteinkilde<select data-d="${i}" data-k="prot">${opts(PROTS,d.prot)}</select></label>
+    ${a ? `<label>Utøverens mål<select data-d="${i}" data-k="goal">${Object.keys(GOAL_TXT).map(g=>`<option value="${g}"${g===d.goal?" selected":""}>${GOAL_TXT[g]}</option>`).join("")}</select></label>
+    <label>Trening<select data-d="${i}" data-k="train">${TRAIN.map(t=>`<option value="${t}"${t===d.train?" selected":""}>${TRAIN_TXT[t]}</option>`).join("")}</select></label>
+    <label>Middagen<select data-d="${i}" data-k="when" ${d.train==="hvile"?"disabled":""}><option value="for"${d.when==="for"?" selected":""}>Før økta</option><option value="etter"${d.when==="etter"?" selected":""}>Etter økta</option></select></label>` : ""}
+  </div>`).join("");
+  // Varsler om underskudd
+  const w = [];
+  if(a){
+    const def = S.days.filter(d=>d.on && d.goal==="underskudd");
+    if(def.length>=5) w.push(`Underskudd på ${def.length} av 7 dager. Over tid øker det risikoen for for lite energi i forhold til treningen (REDs). Vektnedgang bør ligge rundt 0,5–1 % av kroppsvekten per uke.`);
+    const hard = S.days.map((d,i)=>d.on && d.goal==="underskudd" && (d.train==="hard"||d.train==="lang") ? DAYS[i].toLowerCase() : null).filter(Boolean);
+    if(hard.length) w.push(`Underskudd på dager med hard eller lang økt (${hard.join(", ")}) gir mindre påfyll etter økta. Vurder restitusjon eller prestasjon de dagene.`);
+  }
+  $("warn").hidden = !w.length; $("warn").innerHTML = w.map(esc).join("<br>");
+}
+$("week").addEventListener("change", e=>{
+  const el=e.target, i=+el.dataset.d, k=el.dataset.k; if(k===undefined) return;
+  S.days[i][k] = el.type==="checkbox" ? el.checked : el.value; save(); renderWeek(); renderBoard(); renderShop();
+});
+
+// ---- Dagens middag
+function dayPortions(d){
+  return S.people.map(p=>{
+    const t = dinnerTarget(p,d), g = grams(t,d.carb,d.prot);
+    return {p, t, x:roundTo(g.x,d.carb), y:roundTo(g.y,d.prot)};
+  });
+}
+function renderBoard(){
+  $("dayTabs").innerHTML = DAYS.map((n,i)=>`<button type="button" data-v="${i}" aria-pressed="${i===S.view}">${n.slice(0,3)}</button>`).join("");
+  const d = S.days[S.view];
+  if(!d.on){ $("board").innerHTML = `<p class="verdict">${DAYS[S.view]}: ingen middag planlagt.</p>`; return; }
+  const rows = dayPortions(d);
+  const sx = rows.reduce((s,r)=>s+r.x,0), sy = rows.reduce((s,r)=>s+r.y,0);
+  const nm = (r,i) => esc(r.p.name || (r.p.role==="barn" ? `Barn ${r.p.age} år` : r.p.role==="utover" ? "Utøver" : `Voksen ${i+1}`));
+  const a = rows.find(r=>r.p.role==="utover");
+  let aNote = "";
+  if(a){
+    aNote = `<p class="note">Utøveren: ${GOAL_TXT[d.goal].toLowerCase()}, ${TRAIN_TXT[d.train].toLowerCase()}${d.train!=="hvile"?`, middag ${d.when==="etter"?"etter":"før"} økta`:""}. Dagens mål er ${nf(a.t.dayC)} g karbo og ${nf(a.t.dayP)} g protein. Middagen skal dekke ${nf(a.t.share*100)} % av karboen og 30 % av proteinet, omtrent ${nf(a.t.C)} g karbo og ${nf(a.t.P)} g protein med tilbehør.</p>`;
+  }
+  $("board").innerHTML = `
+    <p class="verdict">${DAYS[S.view]}: <em>${esc(FOOD[d.carb][0].replace(/ \(.*\)/,"").toLowerCase())}</em> og <em>${esc(FOOD[d.prot][0].replace(/ \(.*\)/,"").toLowerCase())}</em></p>
+    <div class="scroll"><table>
+      <thead><tr><th>Person</th><th class="n">${esc(FOOD[d.carb][0])}</th><th class="n">${esc(FOOD[d.prot][0])}</th></tr></thead>
+      <tbody>${rows.map((r,i)=>`<tr><td>${nm(r,i)}</td><td class="n">${nf(r.x)} g</td><td class="n">${nf(r.y)} g</td></tr>`).join("")}</tbody>
+      <tfoot><tr><th>Til sammen</th><th class="n"><span class="big">${kg(sx)}</span></th><th class="n"><span class="big">${kg(sy)}</span></th></tr></tfoot>
+    </table></div>
+    ${aNote}
+    <p class="note">Mengdene er rå eller tørr vekt. Grønnsaker, saus og tilbehør kommer i tillegg, etter smak.</p>`;
+}
+$("dayTabs").addEventListener("click", e=>{ const b=e.target.closest("[data-v]"); if(!b) return; S.view=+b.dataset.v; save(); renderBoard(); });
+
+// ---- Handleliste
+function shopping(){
+  const sum = {};
+  S.days.forEach(d=>{ if(!d.on) return; dayPortions(d).forEach(r=>{ sum[d.carb]=(sum[d.carb]||0)+r.x; sum[d.prot]=(sum[d.prot]||0)+r.y; }); });
+  const kids = S.people.some(p=>p.role==="barn");
+  const items = Object.keys(sum).filter(k=>sum[k]>0).map(k=>({k, g: Math.ceil(sum[k]*(kids?KIDS_MARGIN:1)/50)*50}));
+  const ord = k => (CARBS.includes(k) ? 0 : 100) + [...CARBS,...PROTS].indexOf(k);
+  return {items: items.sort((a,b)=>ord(a.k)-ord(b.k)), kids};
+}
+function renderShop(){
+  const {items, kids} = shopping();
+  $("shop").innerHTML = items.length ? items.map(it=>`<li><span>${esc(FOOD[it.k][0])}</span><b>${kg(it.g)}</b></li>`).join("") : "<li>Ingen middager planlagt.</li>";
+  const n = S.days.filter(d=>d.on).length;
+  $("shopNote").textContent = `Karbo- og proteinkilder til ${n} middag${n===1?"":"er"}, rundet opp til nærmeste 50 g${kids?", med 10 % ekstra fordi det er barn i huset":""}. Grønnsaker og tilbehør kommer i tillegg.`;
+}
+$("copy").onclick = async ()=>{
+  const {items} = shopping();
+  const txt = "Handleliste, middager denne uka\n" + items.map(it=>`- ${FOOD[it.k][0]}: ${kg(it.g)}`).join("\n") + "\n+ grønnsaker og tilbehør";
+  try { await navigator.clipboard.writeText(txt); $("copied").textContent = "Kopiert."; }
+  catch(e){ $("copied").textContent = "Kunne ikke kopiere. Marker lista og kopier manuelt."; }
+};
+
+// ---- Tabeller i kildedelen
+function renderSources(){
+  $("carbTable").innerHTML = `<thead><tr><th>Mål</th>${TRAIN.map(t=>`<th class="n">${TRAIN_TXT[t]}</th>`).join("")}</tr></thead><tbody>` +
+    Object.keys(CARB_GKG).map(g=>`<tr><td>${GOAL_TXT[g]}</td>${CARB_GKG[g].map(v=>`<td class="n">${nf(v)} g/kg</td>`).join("")}</tr>`).join("") + "</tbody>";
+  $("foodTable").innerHTML = `<thead><tr><th>I appen</th><th>I Matvaretabellen</th><th class="n">Karbo</th><th class="n">Protein</th></tr></thead><tbody>` +
+    [...CARBS,...PROTS].map(k=>`<tr><td>${esc(FOOD[k][0])}</td><td>${esc(FOOD[k][1])}</td><td class="n">${nf(FOOD[k][2],1)} g</td><td class="n">${nf(FOOD[k][3],1)} g</td></tr>`).join("") + "</tbody>";
+}
+
+function renderAll(){ renderWeek(); renderBoard(); renderShop(); }
+renderPeople(); renderAll(); renderSources();
+</script>
+</body>
+</html>
