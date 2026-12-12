@@ -90,9 +90,9 @@ def flis_fra_veier(fil):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ut", default=None)
-    ap.add_argument("--fylke", type=int, default=None, help="fylkesnummer, f.eks. 34 for Innlandet")
+    ap.add_argument("--fylke", default=None, help="fylkesnummer, f.eks. 34 for Innlandet, eller flere med komma: 3,32")
     a = ap.parse_args()
-    ut = Path(a.ut or os.path.expanduser("~/segdata/" + (f"fylke{a.fylke}" if a.fylke else "kongsvinger")))
+    ut = Path(a.ut or os.path.expanduser("~/segdata/" + ("fylke" + a.fylke.replace(",", "_") if a.fylke else "kongsvinger")))
     ut.mkdir(parents=True, exist_ok=True)
 
     if a.fylke:
