@@ -18,11 +18,10 @@ select{font:16px Barlow,system-ui,sans-serif;min-height:42px;padding:0 8px;borde
 @media(max-width:820px){.person{grid-template-columns:repeat(3,minmax(0,1fr))}.person .rm{grid-column:3}}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .week{display:grid;gap:8px}
-.day{display:grid;grid-template-columns:70px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px}
+.day{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px}
 .day.off>*:not(.dn){opacity:.35}
 .dn{font-weight:700;display:grid;gap:4px;align-self:center}
-.dn label{display:flex;gap:6px;align-items:center;font-weight:400;color:var(--ink);font-size:14px}
-.dn input{width:20px;height:20px}
+.dn select{font-weight:400;font-size:14px;min-height:38px}
 @media(max-width:820px){.day{grid-template-columns:repeat(2,minmax(0,1fr))}.dn{grid-column:1/-1;display:flex;gap:14px}}
 .days{display:flex;flex-wrap:wrap;gap:0}.days button{flex:1 0 auto;padding:0 8px}
 .board table{color:#f4f4f0}.board th{color:#c9cfd2}.board td,.board th{border-color:#4a5258}
@@ -97,12 +96,13 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
       <h3>Voksne uten mål og barn</h3>
       <p>Middagen regnes som 30 % av dagens energi (antakelse). Av middagens energi kommer 50 % fra karbohydrat og 18 % fra protein. Det ligger innenfor de nordiske anbefalingene (45–60 % og 10–20 %) [4].</p>
       <h3>Utøveren</h3>
-      <p>Karbohydrat per dag i g per kg kroppsvekt etter mål og trening. Tallene ligger innenfor rammene i den felles posisjonen fra ACSM, Academy of Nutrition and Dietetics og Dietitians of Canada: lett 3–5, moderat (rundt 1 time) 5–7, høy (1–3 timer) 6–10 g/kg [1]. Hvor i rammen tallet ligger, er en antakelse.</p>
+      <p>Dagens mål for karbohydrat i g per kg kroppsvekt etter mål og trening ligger innenfor rammene i den felles posisjonen fra ACSM, Academy of Nutrition and Dietetics og Dietitians of Canada: lett 3–5, moderat (rundt 1 time) 5–7, høy (1–3 timer) 6–10 g/kg [1]. Hvor i rammen tallet ligger, er en antakelse. Protein per dag: prestasjon 1,6, restitusjon 1,8 og underskudd 2,0 g per kg, innenfor ISSN sine 1,4–2,0 g/kg [2].</p>
       <div class="scroll"><table id="carbTable"></table></div>
-      <p>Protein per dag: prestasjon 1,6, restitusjon 1,8 og underskudd 2,0 g per kg. ISSN anbefaler 1,4–2,0 g/kg for folk som trener [2]. Den øvre delen brukes ved underskudd for å ta vare på muskelmassen (antakelse innenfor rammen).</p>
-      <p>Middagens andel av dagen: 30 % av karbo og protein, eller 40 % av karboen når middagen spises etter økta, fordi det er da påfyllet trengs [1]. Andelene er antakelser.</p>
+      <p>Middagen er ett måltid og skal ikke dekke en fast andel av en stor dag. Den regnes derfor i g per kg for selve måltidet (tabellen under). Når middagen spises etter økta, legges det til 0,2 g/kg. Tallene er antakelser. På dager med hard eller lang økt ligger de rundt og litt over rådet om 1,0–1,2 g/kg karbo i timene etter trening [1]. På hviledager gir de omtrent samme porsjon som en vanlig voksen middag. Resten av dagens behov må dekkes av frokost, lunsj, mellommåltider og mat under trening, og det vises i resultatet.</p>
+      <div class="scroll"><table id="mealTable"></table></div>
+      <p>Protein til middag: 0,4 g per kg, eller 0,5 g per kg på underskuddsdager. ISSN anbefaler 0,25–0,40 g/kg per måltid [2]. Litt mer ved underskudd skal ta vare på muskelmassen (antakelse).</p>
       <h3>Fra mål til gram</h3>
-      <p>Karbokilden og proteinkilden antas å gi 80 % av middagens karbo og protein. Resten kommer fra grønnsaker, saus og tilbehør (antakelse). Proteinkilden dekker proteinmålet alene. Protein i pasta, ris og brød regnes som en del av tilbehøret. Karbo i bønner og linser trekkes fra karbokilden. Næringsinnholdet er fra Matvaretabellen [6]. Mengdene er rå eller tørr vekt, rundet til nærmeste 5 g (poteter 10 g).</p>
+      <p>Karbokilden antas å gi 80 % av middagens karbo, og for voksne uten mål og barn gir proteinkilden 80 % av proteinet. For utøveren gir proteinkilden hele middagens protein. Resten kommer fra grønnsaker, saus og tilbehør (antakelse). Proteinkilden dekker proteinmålet alene. Protein i pasta, ris og brød regnes som en del av tilbehøret. Karbo i bønner og linser trekkes fra karbokilden. Næringsinnholdet er fra Matvaretabellen [6]. Mengdene er rå eller tørr vekt, rundet til nærmeste 5 g (poteter 10 g).</p>
       <h3>Handlelista</h3>
       <p>Summen for alle middager i uka, rundet opp til nærmeste 50 g. Med barn i huset legges det på 10 %, fordi behovet varierer fra dag til dag (antakelse). Pakningsstørrelser er ikke med ennå.</p>
       <h3>Grenser</h3>
@@ -139,6 +139,7 @@ const FOOD = {
   quinoa:  ["Quinoa (tørr)", "Quinoa, tørr", 52.2, 13.9],
   brod:    ["Grovbrød", "Brød, grovt (50-75 %), kjøpt", 40.6, 9.4],
   tortilla:["Tortillalefser", "Tortilla, wraps/burrito, hvetemel", 44.8, 8.5],
+  pizza:   ["Pizzabunn", "Pizzabunn, uten fyll", 45.1, 8.4],
   kylling: ["Kyllingfilet (rå)", "Kylling, filet, uten skinn, rå", 0, 23],
   kalkun:  ["Kalkunfilet (rå)", "Kalkun, bryst, filet, uten skinn, rå", 0, 25.3],
   laks:    ["Laks (rå)", "Laks, oppdrett, rå", 0, 19.9],
@@ -150,11 +151,13 @@ const FOOD = {
   reker:   ["Reker (kokte)", "Reker, kokt", 0, 16.6],
   tofu:    ["Tofu", "Tofu", 0.6, 13.4],
   linser:  ["Røde linser (tørre)", "Linser, røde, tørre", 31.9, 22.5],
-  kidney:  ["Kidneybønner (hermetiske)", "Kidneybønner, røde, hermetisk", 6.7, 6.1],
+  bhvit:   ["Bønner, hvite (hermetiske)", "Hvite bønner, store, hermetisk", 12.5, 6.9],
+  bsvart:  ["Bønner, svarte (hermetiske)", "Svarte bønner, hermetisk", 4.3, 6.6],
+  kidney:  ["Bønner, kidney (hermetiske)", "Kidneybønner, røde, hermetisk", 6.7, 6.1],
   kikert:  ["Kikerter (hermetiske)", "Kikerter, hermetisk", 8.2, 6.2],
 };
-const CARBS = ["pasta","pastaf","ris","risn","potet","sotpot","cous","bulgur","nudler","quinoa","brod","tortilla"];
-const PROTS = ["kylling","kalkun","laks","torsk","sei","deig","svin","egg","reker","tofu","linser","kidney","kikert"];
+const CARBS = ["pasta","pastaf","ris","risn","potet","sotpot","cous","bulgur","nudler","quinoa","brod","tortilla","pizza"];
+const PROTS = ["kylling","kalkun","laks","torsk","sei","deig","svin","egg","reker","tofu","linser","bhvit","bsvart","kidney","kikert"];
 
 // ---- Energibehov for barn, MJ/dag, gjennomsnittlig aktivitet (NNR 2023 energi-gjennomgang, tabell 7). Alder 2–17.
 const CHILD_MJ = { // alder: [gutt, jente]
@@ -165,10 +168,13 @@ const CHILD_MJ = { // alder: [gutt, jente]
 const TRAIN = ["hvile","rolig","hard","lang"];
 const TRAIN_TXT = {hvile:"Hvile", rolig:"Rolig økt", hard:"Hard økt", lang:"Lang økt"};
 const GOAL_TXT = {prestasjon:"Prestasjon", restitusjon:"Restitusjon", underskudd:"Underskudd"};
-const CARB_GKG = {prestasjon:[4,6,7,9], restitusjon:[5,7,8,10], underskudd:[3,4,5,6]};
-const PROT_GKG = {prestasjon:1.6, restitusjon:1.8, underskudd:2.0};
+const CARB_GKG = {prestasjon:[4,6,7,9], restitusjon:[5,7,8,10], underskudd:[3,4,5,6]};   // hele dagen
+const PROT_GKG = {prestasjon:1.6, restitusjon:1.8, underskudd:2.0};                       // hele dagen
+const MEAL_C = {prestasjon:[1.0,1.2,1.3,1.5], restitusjon:[1.2,1.4,1.5,1.7], underskudd:[0.7,0.9,1.0,1.2]}; // middagen, g/kg
+const MEAL_C_AFTER = 0.2;                                     // tillegg når middagen spises etter økta, g/kg
+const MEAL_P = {prestasjon:0.4, restitusjon:0.4, underskudd:0.5}; // middagen, g/kg
 const PAL = 1.6, DINNER_E = 0.30, E_CARB = 0.50, E_PROT = 0.18, COVER = 0.80;
-const SHARE_BASE = 0.30, SHARE_AFTER = 0.40, KIDS_MARGIN = 1.10;
+const KIDS_MARGIN = 1.10;
 const DAYS = ["Mandag","Tirsdag","Onsdag","Torsdag","Fredag","Lørdag","Søndag"];
 const KEY = "middag.v1";
 
@@ -211,10 +217,11 @@ function energyKcal(p){
 // Middagens mål i g karbo og g protein for én person én dag
 function dinnerTarget(p, d){
   if(p.role==="utover"){
-    const t = TRAIN.indexOf(d.train);
-    const dayC = CARB_GKG[d.goal][t] * (+p.w), dayP = PROT_GKG[d.goal] * (+p.w);
-    const share = (d.train!=="hvile" && d.when==="etter") ? SHARE_AFTER : SHARE_BASE;
-    return {C: dayC*share, P: dayP*SHARE_BASE, dayC, dayP, share};
+    const t = TRAIN.indexOf(d.train), w = +p.w;
+    const after = d.train!=="hvile" && d.when==="etter";
+    const C = (MEAL_C[d.goal][t] + (after ? MEAL_C_AFTER : 0)) * w;
+    // Proteinkilden skal gi hele middagens protein for utøveren, derfor deles det på COVER her
+    return {C, P: MEAL_P[d.goal]*w/COVER, Pshow: MEAL_P[d.goal]*w, dayC: CARB_GKG[d.goal][t]*w, dayP: PROT_GKG[d.goal]*w};
   }
   const e = energyKcal(p)*DINNER_E;
   return {C: e*E_CARB/4, P: e*E_PROT/4};
@@ -275,7 +282,7 @@ function renderWeek(){
   $("ukeHjelp").textContent = a ? "Utøveren velger mål og trening for hver dag. Middag før eller etter økta styrer hvor mye karbo middagen får."
     : "Ingen utøver er valgt. Alle får en vanlig porsjon.";
   $("week").innerHTML = S.days.map((d,i)=>`<div class="day${d.on?"":" off"}">
-    <div class="dn">${DAYS[i]}<label><input type="checkbox" data-d="${i}" data-k="on" ${d.on?"checked":""}> Middag</label></div>
+    <div class="dn">${DAYS[i]}<label class="sr" for="on${i}">Middag ${DAYS[i]}</label><select id="on${i}" data-d="${i}" data-k="on"><option value="1"${d.on?" selected":""}>Middag hjemme</option><option value="0"${d.on?"":" selected"}>Ute eller take away</option></select></div>
     <label>Karbokilde<select data-d="${i}" data-k="carb">${opts(CARBS,d.carb)}</select></label>
     <label>Proteinkilde<select data-d="${i}" data-k="prot">${opts(PROTS,d.prot)}</select></label>
     ${a ? `<label>Utøverens mål<select data-d="${i}" data-k="goal">${Object.keys(GOAL_TXT).map(g=>`<option value="${g}"${g===d.goal?" selected":""}>${GOAL_TXT[g]}</option>`).join("")}</select></label>
@@ -294,7 +301,7 @@ function renderWeek(){
 }
 $("week").addEventListener("change", e=>{
   const el=e.target, i=+el.dataset.d, k=el.dataset.k; if(k===undefined) return;
-  S.days[i][k] = el.type==="checkbox" ? el.checked : el.value; save(); renderWeek(); renderBoard(); renderShop();
+  S.days[i][k] = k==="on" ? el.value==="1" : el.value; save(); renderWeek(); renderBoard(); renderShop();
 });
 
 // ---- Dagens middag
@@ -307,14 +314,14 @@ function dayPortions(d){
 function renderBoard(){
   $("dayTabs").innerHTML = DAYS.map((n,i)=>`<button type="button" data-v="${i}" aria-pressed="${i===S.view}">${n.slice(0,3)}</button>`).join("");
   const d = S.days[S.view];
-  if(!d.on){ $("board").innerHTML = `<p class="verdict">${DAYS[S.view]}: ingen middag planlagt.</p>`; return; }
+  if(!d.on){ $("board").innerHTML = `<p class="verdict">${DAYS[S.view]}: ute eller take away. Ingenting å kjøpe inn.</p>`; return; }
   const rows = dayPortions(d);
   const sx = rows.reduce((s,r)=>s+r.x,0), sy = rows.reduce((s,r)=>s+r.y,0);
   const nm = (r,i) => esc(r.p.name || (r.p.role==="barn" ? `Barn ${r.p.age} år` : r.p.role==="utover" ? "Utøver" : `Voksen ${i+1}`));
   const a = rows.find(r=>r.p.role==="utover");
   let aNote = "";
   if(a){
-    aNote = `<p class="note">Utøveren: ${GOAL_TXT[d.goal].toLowerCase()}, ${TRAIN_TXT[d.train].toLowerCase()}${d.train!=="hvile"?`, middag ${d.when==="etter"?"etter":"før"} økta`:""}. Dagens mål er ${nf(a.t.dayC)} g karbo og ${nf(a.t.dayP)} g protein. Middagen skal dekke ${nf(a.t.share*100)} % av karboen og 30 % av proteinet, omtrent ${nf(a.t.C)} g karbo og ${nf(a.t.P)} g protein med tilbehør.</p>`;
+    aNote = `<p class="note">Utøveren: ${GOAL_TXT[d.goal].toLowerCase()}, ${TRAIN_TXT[d.train].toLowerCase()}${d.train!=="hvile"?`, middag ${d.when==="etter"?"etter":"før"} økta`:""}. Dagens mål er ${nf(a.t.dayC)} g karbo og ${nf(a.t.dayP)} g protein. Middagen gir omtrent ${nf(a.t.C)} g karbo og ${nf(a.t.Pshow)} g protein med tilbehør. Resten av dagen (frokost, lunsj, mellommåltider og mat under trening) må dekke omtrent ${nf(Math.max(0,a.t.dayC-a.t.C))} g karbo og ${nf(Math.max(0,a.t.dayP-a.t.Pshow))} g protein.</p>`;
   }
   $("board").innerHTML = `
     <p class="verdict">${DAYS[S.view]}: <em>${esc(FOOD[d.carb][0].replace(/ \(.*\)/,"").toLowerCase())}</em> og <em>${esc(FOOD[d.prot][0].replace(/ \(.*\)/,"").toLowerCase())}</em></p>
@@ -354,6 +361,9 @@ $("copy").onclick = async ()=>{
 function renderSources(){
   $("carbTable").innerHTML = `<thead><tr><th>Mål</th>${TRAIN.map(t=>`<th class="n">${TRAIN_TXT[t]}</th>`).join("")}</tr></thead><tbody>` +
     Object.keys(CARB_GKG).map(g=>`<tr><td>${GOAL_TXT[g]}</td>${CARB_GKG[g].map(v=>`<td class="n">${nf(v)} g/kg</td>`).join("")}</tr>`).join("") + "</tbody>";
+  $("carbTable").insertAdjacentHTML("afterbegin","<caption class='small' style='text-align:left'>Karbo for hele dagen</caption>");
+  $("mealTable").innerHTML = `<caption class='small' style='text-align:left'>Karbo til middag, før tillegg etter økt</caption><thead><tr><th>Mål</th>${TRAIN.map(t=>`<th class="n">${TRAIN_TXT[t]}</th>`).join("")}</tr></thead><tbody>` +
+    Object.keys(MEAL_C).map(g=>`<tr><td>${GOAL_TXT[g]}</td>${MEAL_C[g].map(v=>`<td class="n">${nf(v,1)} g/kg</td>`).join("")}</tr>`).join("") + "</tbody>";
   $("foodTable").innerHTML = `<thead><tr><th>I appen</th><th>I Matvaretabellen</th><th class="n">Karbo</th><th class="n">Protein</th></tr></thead><tbody>` +
     [...CARBS,...PROTS].map(k=>`<tr><td>${esc(FOOD[k][0])}</td><td>${esc(FOOD[k][1])}</td><td class="n">${nf(FOOD[k][2],1)} g</td><td class="n">${nf(FOOD[k][3],1)} g</td></tr>`).join("") + "</tbody>";
 }
