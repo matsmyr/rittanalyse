@@ -56,7 +56,7 @@ ul.notes{margin-top:12px}ul.notes li{color:var(--mute)}
 <header class="band top">
   <p class="kick"><i aria-hidden="true"></i><a href="../">Utholden</a><span class="sl" aria-hidden="true">/</span>Segmentsøk <span class="tag">test</span></p>
   <h1>Klatringer på <em>kart</em></h1>
-  <p>Trykk «Velg startpunkt» og så i kartet der du vil starte, eller dra den gule nålen. Velg så hvor langt unna klatringene kan ligge. Klatringene er funnet automatisk fra Vegvesenets veidata og Kartverkets terrenghøyde. Foreløpig dekker Segmentsøk Innlandet, Oslo og Akershus.</p>
+  <p>Trykk i kartet der du vil starte. Senere flytter du punktet med «Velg startpunkt» eller ved å dra den gule nålen. Velg så hvor langt unna klatringene kan ligge. Klatringene er funnet automatisk fra Vegvesenets veidata og Kartverkets terrenghøyde. Foreløpig dekker Segmentsøk Innlandet, Oslo og Akershus.</p>
   <p class="small"><b>Personvern:</b> stedet du trykker på, lagres ikke, og ingenting du gjør sendes noe sted. Bare kartbildene hentes fra Kartverket.</p>
 </header>
 <main>
@@ -136,12 +136,12 @@ const nm=c=>c.w&&c.w.length>1?c.w.map(esc).join(' → '):`<b>${esc(c.v)}</b> ${e
 const typeTag=c=>c.k==='S'?' <span class="tag">skogsbilvei</span>':c.k==='P'?' <span class="tag">privat vei</span>':'';
 const km=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 
-let IX=null,cache={},P=[60.1909,11.9985],list=[],sel=null,pending=0;
-const map=L.map('map',{zoomControl:true}).setView(P,10);
+let IX=null,cache={},P=null,list=[],sel=null,pending=0;
+const map=L.map('map',{zoomControl:true}).setView([60.6,11.2],7);
 L.tileLayer('https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png',{maxZoom:18,attribution:'© <a href="https://www.kartverket.no/">Kartverket</a>'}).addTo(map);
 const lines=L.layerGroup().addTo(map);
-const ring=L.circle(P,{radius:25000,color:'#f2c200',weight:2,fill:false,interactive:false}).addTo(map);
-const pin=L.marker(P,{draggable:true,keyboard:false,title:'Startpunkt. Dra for å flytte.',zIndexOffset:1000,icon:L.divIcon({className:'pin',html:'<i></i>',iconSize:[44,44],iconAnchor:[22,22]})}).addTo(map);
+const ring=L.circle([0,0],{radius:25000,color:'#f2c200',weight:2,fill:false,interactive:false});
+const pin=L.marker(P,{draggable:true,keyboard:false,title:'Startpunkt. Dra for å flytte.',zIndexOffset:1000,icon:L.divIcon({className:'pin',html:'<i></i>',iconSize:[44,44],iconAnchor:[22,22]})});
 pin.on('dragend',()=>{const ll=pin.getLatLng();P=[ll.lat,ll.lng];sel=null;load()});
 // Egen modus for å velge startpunkt, så man ikke treffer en klatring ved et uhell
 let velger=false;
@@ -150,13 +150,18 @@ const velgBtn=new Velg().addTo(map).getContainer();
 function settVelger(on){velger=on;map.getContainer().classList.toggle('velger',on);velgBtn.textContent=on?'Trykk i kartet … (avbryt)':'Velg startpunkt';velgBtn.setAttribute('aria-pressed',on)}
 let hl=null;
 
-fetch('data/indeks.json').then(r=>r.json()).then(d=>{IX=d;load()}).catch(()=>{$('#status').textContent='Kunne ikke laste oversikten over data.'});
-map.on('click',e=>{if(!velger)return;P=[e.latlng.lat,e.latlng.lng];sel=null;settVelger(false);load()});
+// Ingen startpunkt før brukeren velger ett: kartet viser hele området som har data.
+const dekning=L.layerGroup().addTo(map);
+fetch('data/indeks.json').then(r=>r.json()).then(d=>{IX=d;const ks=Object.keys(d.ruter).map(k=>k.split('_').map(Number));
+  ks.forEach(([a,b])=>L.rectangle([[a*d.dlat,b*d.dlon],[(a+1)*d.dlat,(b+1)*d.dlon]],{stroke:false,fillColor:'#f2c200',fillOpacity:.18,interactive:false}).addTo(dekning));
+  map.fitBounds([[Math.min(...ks.map(k=>k[0]))*d.dlat,Math.min(...ks.map(k=>k[1]))*d.dlon],[(Math.max(...ks.map(k=>k[0]))+1)*d.dlat,(Math.max(...ks.map(k=>k[1]))+1)*d.dlon]]);load()}).catch(()=>{$('#status').textContent='Kunne ikke laste oversikten over data.'});
+map.on('click',e=>{if(!velger&&P)return;const forste=!P;P=[e.latlng.lat,e.latlng.lng];sel=null;settVelger(false);load();if(forste)map.fitBounds(ring.getBounds())});
 
 function keysFor(p,rkm){const dl=rkm/111,dg=rkm/(111*Math.cos(p[0]*Math.PI/180)),out=[];
   for(let a=Math.floor((p[0]-dl)/IX.dlat);a<=Math.floor((p[0]+dl)/IX.dlat);a++)for(let b=Math.floor((p[1]-dg)/IX.dlon);b<=Math.floor((p[1]+dg)/IX.dlon);b++){const k=a+'_'+b;if(IX.ruter[k])out.push(k)}return out}
 
-function load(){if(!IX)return;const rkm=+$('#fRad').value;ring.setLatLng(P).setRadius(rkm*1000);pin.setLatLng(P);
+function load(){if(!IX)return;if(!P){$('#status').textContent='Trykk i kartet der du vil starte.';$('#dTitle').textContent='Velg et startpunkt';$('#dSub').textContent='Trykk i kartet der du vil starte, så vises klatringene rundt. Det gule feltet viser hvor det finnes data.';return}
+  dekning.clearLayers();const rkm=+$('#fRad').value;ring.setLatLng(P).setRadius(rkm*1000).addTo(map);pin.setLatLng(P).addTo(map);
   const ks=keysFor(P,rkm).filter(k=>!cache[k]);if(!ks.length){apply();return}
   $('#status').textContent='Laster klatringer …';pending++;
   Promise.all(ks.map(k=>fetch('data/ruter/'+k+'.json').then(r=>r.json()).then(a=>{a.forEach((c,i)=>{c.id=k+':'+i;c.sc=c.h*100});cache[k]=a}))).then(()=>{pending--;apply()}).catch(()=>{pending--;$('#status').textContent='Noe gikk galt under lasting. Prøv igjen.'})}
@@ -198,7 +203,7 @@ function tidFor(c){const key=`${R.kg}|${R.ftp}|${R.bkg}|${R.bike}`;if(TK!==key){
   let Pw=KF(600),t=T(Pw);for(let i=0;i<12;i++){const Pn=KF(Math.max(60,t));if(Math.abs(Pn-Pw)<.5){Pw=Pn;break}Pw=(Pw+Pn)/2;t=T(Pw)}t=T(Pw);
   c.T=t;c.P=Pw;D_ID[c.id]=[t,Pw]}
 let D_ID={};
-function apply(){if(!IX)return;const rkm=+$('#fRad').value,v=$('#fVei').value,u=$('#fUnd').value,k=+$('#fKat').value,s=$('#fSort').value;
+function apply(){if(!IX||!P)return;const rkm=+$('#fRad').value,v=$('#fVei').value,u=$('#fUnd').value,k=+$('#fKat').value,s=$('#fSort').value;
   const all=keysFor(P,rkm).flatMap(key=>cache[key]||[]);
   all.forEach(c=>c.dk=km(P,c.s));
   const ok=rytterKlar();
