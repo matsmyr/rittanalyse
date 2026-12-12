@@ -50,26 +50,43 @@ ul.notes{margin-top:12px}ul.notes li{color:var(--mute)}
 #rider select{width:100%}
 #rider .inp{width:100%}
 @media(max-width:700px){#rider{grid-template-columns:repeat(2,minmax(0,1fr))}#rNote{grid-column:1/-1}}
+details.fold{background:var(--card);border-radius:14px;margin:0 0 12px}
+details.fold>summary{cursor:pointer;list-style:none;padding:12px 14px;font-weight:600;min-height:44px;box-sizing:border-box;display:flex;gap:8px;align-items:center}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::before{content:"▸";transition:transform .15s}details.fold[open]>summary::before{transform:rotate(90deg)}
+details.fold>summary .small{font-weight:400}
+details.fold>.filt{margin:0;padding-top:0}
+#status{margin:8px 0 0}
+.lukk{display:none}
+/* Mobil: klatringskortet vises som et ark nederst først når man trykker på en klatring */
+@media(max-width:900px){
+  #detail{display:none;position:fixed;left:0;right:0;bottom:0;z-index:1000;max-height:62vh;overflow:auto;border-radius:16px 16px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.35)}
+  #detail.open{display:grid}
+  #detail h2{padding-right:84px}
+  .facts{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px}.facts b{font-size:26px}.facts div:last-child b{font-size:20px}
+  .lukk{display:block;position:absolute;top:12px;right:12px;font:600 15px Barlow,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:0;background:#f4f4f0;color:#15191c;cursor:pointer}
+  .fig{min-height:170px}
+}
 </style>
 </head>
 <body>
 <header class="band top">
   <p class="kick"><i aria-hidden="true"></i><a href="../">Utholden</a><span class="sl" aria-hidden="true">/</span>Segmentsøk <span class="tag">test</span></p>
   <h1>Klatringer på <em>kart</em></h1>
-  <p>Trykk «Velg startpunkt» og så i kartet der du vil starte, eller dra den gule nålen. Velg så hvor langt unna klatringene kan ligge. Klatringene er funnet automatisk fra Vegvesenets veidata og Kartverkets terrenghøyde. Foreløpig dekker Segmentsøk Innlandet, Oslo og Akershus.</p>
-  <p class="small"><b>Personvern:</b> stedet du trykker på, lagres ikke, og ingenting du gjør sendes noe sted. Bare kartbildene hentes fra Kartverket.</p>
+  <p>Trykk i kartet der du vil starte. Foreløpig dekker Segmentsøk Innlandet, Oslo og Akershus.</p>
 </header>
 <main>
   <section class="band" style="padding-top:0">
   <div class="grid">
     <div>
       <div id="map" role="application" aria-label="Kart med klatringer. Bruk knappen Velg startpunkt for å flytte startpunktet."></div>
+      <p class="small" id="status">Laster …</p>
       <div class="mapbar">
         <span class="leg"><i style="background:var(--asf)"></i>Asfalt</span><span class="leg"><i style="background:var(--gru)"></i>Grus</span><span class="leg"><i style="background:var(--ukj)"></i>Ukjent underlag</span><span>Tykkere linje = høyere kategori</span>
       </div>
     </div>
     <div class="board" id="detail" aria-live="polite">
-      <p class="small" id="status">Laster …</p>
+      <button type="button" class="lukk" id="lukk">Lukk</button>
       <h2 id="dTitle">Velg en klatring</h2>
       <p class="small" id="dSub">Trykk på en linje i kartet eller en rad i listen.</p>
       <div class="facts" id="dFacts"></div>
@@ -81,6 +98,17 @@ ul.notes{margin-top:12px}ul.notes li{color:var(--mute)}
 
   <section class="band split">
     <h2 class="sech">Klatringer i nærheten</h2>
+    <div class="filt">
+      <label>Avstand<select id="fRad"><option value="5">5 km</option><option value="10">10 km</option><option value="25" selected>25 km</option><option value="50">50 km</option></select></label>
+      <label>Sorter<select id="fSort"><option value="sc">Hardest først</option><option value="L">Lengst først</option><option value="g">Brattest først</option><option value="dk">Nærmest først</option><option value="T">Kortest tid først</option></select></label>
+    </div>
+    <details class="fold"><summary>Flere filtre <span class="small">veitype, underlag, kategori</span></summary>
+    <div class="filt">
+      <label>Veitype<select id="fVei"><option value="ERFKSP?">Alle</option><option value="ERFK">Offentlige veier</option><option value="S">Skogsbilveier</option><option value="P">Private veier</option></select></label>
+      <label>Underlag<select id="fUnd"><option value="">Alle</option><option value="a">Mest asfalt</option><option value="g">Mest grus</option><option value="u">Ukjent</option></select></label>
+      <label>Kategori<select id="fKat"><option value="4">Kat. 4 og større</option><option value="3">Kat. 3 og større</option><option value="0">Alle, også små</option></select></label>
+    </div></details>
+    <details class="fold" id="rFold"><summary>Tid all-out <span class="small" id="rSum">valgfritt: vekt og FTP</span></summary>
     <div class="filt" id="rider">
       <label>Din vekt (kg)<input class="inp" type="text" inputmode="decimal" autocomplete="off" id="rKg" placeholder="kg"></label>
       <label>FTP (W)<input class="inp" type="text" inputmode="decimal" autocomplete="off" id="rFtp" placeholder="W"></label>
@@ -88,13 +116,7 @@ ul.notes{margin-top:12px}ul.notes li{color:var(--mute)}
       <label>Sykkel + utstyr (kg)<input class="inp" type="text" inputmode="decimal" autocomplete="off" id="rBkg" placeholder="11" title="Sykkel med klær, sko og flasker"></label>
       <p class="small" id="rNote" style="margin:0">Valgfritt. Legg inn vekt og FTP, så får hver klatring et anslag på tiden du klarer den på når du gir alt.</p>
     </div>
-    <div class="filt">
-      <label>Avstand<select id="fRad"><option value="5">5 km</option><option value="10">10 km</option><option value="25" selected>25 km</option><option value="50">50 km</option></select></label>
-      <label>Veitype<select id="fVei"><option value="ERFKSP?">Alle</option><option value="ERFK">Offentlige veier</option><option value="S">Skogsbilveier</option><option value="P">Private veier</option></select></label>
-      <label>Underlag<select id="fUnd"><option value="">Alle</option><option value="a">Mest asfalt</option><option value="g">Mest grus</option><option value="u">Ukjent</option></select></label>
-      <label>Kategori<select id="fKat"><option value="4">Kat. 4 og større</option><option value="3">Kat. 3 og større</option><option value="0">Alle, også små</option></select></label>
-      <label>Sorter<select id="fSort"><option value="sc">Hardest først</option><option value="L">Lengst først</option><option value="g">Brattest først</option><option value="dk">Nærmest først</option><option value="T">Kortest tid først</option></select></label>
-    </div>
+    </details>
     <p class="small" id="count"></p>
     <div class="scroll"><table>
       <thead><tr><th>Vei</th><th>Kat.</th><th class="n">Tid all-out</th><th class="n">Lengde</th><th class="n">Snitt</th><th class="n">Maks 100 m</th><th class="n">Høyde­meter</th><th>Underlag</th><th class="n">Luftlinje</th></tr></thead>
@@ -136,12 +158,12 @@ const nm=c=>c.w&&c.w.length>1?c.w.map(esc).join(' → '):`<b>${esc(c.v)}</b> ${e
 const typeTag=c=>c.k==='S'?' <span class="tag">skogsbilvei</span>':c.k==='P'?' <span class="tag">privat vei</span>':'';
 const km=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 
-let IX=null,cache={},P=[60.1909,11.9985],list=[],sel=null,pending=0;
-const map=L.map('map',{zoomControl:true}).setView(P,10);
+let IX=null,cache={},P=null,list=[],sel=null,pending=0;
+const map=L.map('map',{zoomControl:true}).setView([60.6,11.2],7);
 L.tileLayer('https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png',{maxZoom:18,attribution:'© <a href="https://www.kartverket.no/">Kartverket</a>'}).addTo(map);
 const lines=L.layerGroup().addTo(map);
-const ring=L.circle(P,{radius:25000,color:'#f2c200',weight:2,fill:false,interactive:false}).addTo(map);
-const pin=L.marker(P,{draggable:true,keyboard:false,title:'Startpunkt. Dra for å flytte.',zIndexOffset:1000,icon:L.divIcon({className:'pin',html:'<i></i>',iconSize:[44,44],iconAnchor:[22,22]})}).addTo(map);
+const ring=L.circle([0,0],{radius:25000,color:'#f2c200',weight:2,fill:false,interactive:false});
+const pin=L.marker(P,{draggable:true,keyboard:false,title:'Startpunkt. Dra for å flytte.',zIndexOffset:1000,icon:L.divIcon({className:'pin',html:'<i></i>',iconSize:[44,44],iconAnchor:[22,22]})});
 pin.on('dragend',()=>{const ll=pin.getLatLng();P=[ll.lat,ll.lng];sel=null;load()});
 // Egen modus for å velge startpunkt, så man ikke treffer en klatring ved et uhell
 let velger=false;
@@ -150,13 +172,18 @@ const velgBtn=new Velg().addTo(map).getContainer();
 function settVelger(on){velger=on;map.getContainer().classList.toggle('velger',on);velgBtn.textContent=on?'Trykk i kartet … (avbryt)':'Velg startpunkt';velgBtn.setAttribute('aria-pressed',on)}
 let hl=null;
 
-fetch('data/indeks.json').then(r=>r.json()).then(d=>{IX=d;load()}).catch(()=>{$('#status').textContent='Kunne ikke laste oversikten over data.'});
-map.on('click',e=>{if(!velger)return;P=[e.latlng.lat,e.latlng.lng];sel=null;settVelger(false);load()});
+// Ingen startpunkt før brukeren velger ett: kartet viser hele området som har data.
+const dekning=L.layerGroup().addTo(map);
+fetch('data/indeks.json').then(r=>r.json()).then(d=>{IX=d;const ks=Object.keys(d.ruter).map(k=>k.split('_').map(Number));
+  ks.forEach(([a,b])=>L.rectangle([[a*d.dlat,b*d.dlon],[(a+1)*d.dlat,(b+1)*d.dlon]],{stroke:false,fillColor:'#f2c200',fillOpacity:.18,interactive:false}).addTo(dekning));
+  map.fitBounds([[Math.min(...ks.map(k=>k[0]))*d.dlat,Math.min(...ks.map(k=>k[1]))*d.dlon],[(Math.max(...ks.map(k=>k[0]))+1)*d.dlat,(Math.max(...ks.map(k=>k[1]))+1)*d.dlon]]);load()}).catch(()=>{$('#status').textContent='Kunne ikke laste oversikten over data.'});
+map.on('click',e=>{if(!velger&&P)return;const forste=!P;P=[e.latlng.lat,e.latlng.lng];sel=null;settVelger(false);load();if(forste)map.fitBounds(ring.getBounds())});
 
 function keysFor(p,rkm){const dl=rkm/111,dg=rkm/(111*Math.cos(p[0]*Math.PI/180)),out=[];
   for(let a=Math.floor((p[0]-dl)/IX.dlat);a<=Math.floor((p[0]+dl)/IX.dlat);a++)for(let b=Math.floor((p[1]-dg)/IX.dlon);b<=Math.floor((p[1]+dg)/IX.dlon);b++){const k=a+'_'+b;if(IX.ruter[k])out.push(k)}return out}
 
-function load(){if(!IX)return;const rkm=+$('#fRad').value;ring.setLatLng(P).setRadius(rkm*1000);pin.setLatLng(P);
+function load(){if(!IX)return;if(!P){$('#status').textContent='Trykk i kartet der du vil starte.';$('#dTitle').textContent='Velg et startpunkt';$('#dSub').textContent='Trykk i kartet der du vil starte, så vises klatringene rundt. Det gule feltet viser hvor det finnes data.';return}
+  dekning.clearLayers();const rkm=+$('#fRad').value;ring.setLatLng(P).setRadius(rkm*1000).addTo(map);pin.setLatLng(P).addTo(map);
   const ks=keysFor(P,rkm).filter(k=>!cache[k]);if(!ks.length){apply();return}
   $('#status').textContent='Laster klatringer …';pending++;
   Promise.all(ks.map(k=>fetch('data/ruter/'+k+'.json').then(r=>r.json()).then(a=>{a.forEach((c,i)=>{c.id=k+':'+i;c.sc=c.h*100});cache[k]=a}))).then(()=>{pending--;apply()}).catch(()=>{pending--;$('#status').textContent='Noe gikk galt under lasting. Prøv igjen.'})}
@@ -185,7 +212,8 @@ const rytterKlar=()=>R.kg>30&&R.kg<200&&R.ftp>50&&R.ftp<700;
 // P(t) = FTP/0,95 × (1200/t)^k, der k gir FTP i ca. 42 min, som for trente (Sitko mfl. 2022).
 const K_FTP=Math.log(1/.95)/Math.log(42*60/1200);
 function kurve(){const p20=R.ftp/.95;return t=>p20*(1200/t)**K_FTP}
-function notat(){const n=$('#rNote');if(!rytterKlar()){n.textContent='Valgfritt. Legg inn vekt og FTP, så får hver klatring et anslag på tiden du klarer den på når du gir alt.';return}
+const SYK={road:'landevei',gravel:'gravel',mtb:'MTB'};
+function notat(){const n=$('#rNote');$('#rSum').textContent=rytterKlar()?`${nf(R.kg,R.kg%1?1:0)} kg, ${nf(R.ftp)} W, ${SYK[sykkel()]}`:'valgfritt: vekt og FTP';if(!rytterKlar()){n.textContent='Valgfritt. Legg inn vekt og FTP, så får hver klatring et anslag på tiden du klarer den på når du gir alt.';return}
   n.textContent=`Systemvekt ${nf(R.kg+(R.bkg||BKG[sykkel()]),1)} kg. `+'Anslag fra FTP for en uthvilt rytter som gir alt i akkurat denne klatringen.'}
 function powerAt(v,g,m,crr,rho,C){const th=Math.atan(g);return(.5*rho*C*v*v*v+crr*m*G*Math.cos(th)*v+m*G*Math.sin(th)*v)/ETA}
 function speedFor(Pw,g,m,crr,rho,C){let lo=.3,hi=18;if(powerAt(hi,g,m,crr,rho,C)<=Pw)return hi;for(let i=0;i<40;i++){const md=(lo+hi)/2;if(powerAt(md,g,m,crr,rho,C)>Pw)hi=md;else lo=md}return lo}
@@ -198,7 +226,7 @@ function tidFor(c){const key=`${R.kg}|${R.ftp}|${R.bkg}|${R.bike}`;if(TK!==key){
   let Pw=KF(600),t=T(Pw);for(let i=0;i<12;i++){const Pn=KF(Math.max(60,t));if(Math.abs(Pn-Pw)<.5){Pw=Pn;break}Pw=(Pw+Pn)/2;t=T(Pw)}t=T(Pw);
   c.T=t;c.P=Pw;D_ID[c.id]=[t,Pw]}
 let D_ID={};
-function apply(){if(!IX)return;const rkm=+$('#fRad').value,v=$('#fVei').value,u=$('#fUnd').value,k=+$('#fKat').value,s=$('#fSort').value;
+function apply(){if(!IX||!P)return;const rkm=+$('#fRad').value,v=$('#fVei').value,u=$('#fUnd').value,k=+$('#fKat').value,s=$('#fSort').value;
   const all=keysFor(P,rkm).flatMap(key=>cache[key]||[]);
   all.forEach(c=>c.dk=km(P,c.s));
   const ok=rytterKlar();
@@ -217,10 +245,11 @@ function drawLines(){lines.clearLayers();[...list].sort((a,b)=>rank[a.c]-rank[b.
   const pl=L.polyline(c.l,{color:COL[und(c)],weight:2.5+rank[c.c]*1.3,opacity:.9}).addTo(lines);
   pl.bindTooltip(`${esc(nmTxt(c))}: ${nf(c.L/1000,1)} km, ${nf(c.g,1)} %`,{sticky:true});
   pl.on('click',e=>{if(velger)return;L.DomEvent.stopPropagation(e);pick(c.id,true)})})}
+$('#lukk').addEventListener('click',()=>$('#detail').classList.remove('open'));
 
 function clearDetail(){$('#dTitle').textContent='Ingen klatring valgt';$('#dSub').textContent='Velg et annet startpunkt, eller endre filtrene.';$('#dFacts').innerHTML='';$('#profSvg').innerHTML='';if(hl){map.removeLayer(hl);hl=null}}
 
-function pick(id,fromMap){const c=byId(id);if(!c)return;sel=id;
+function pick(id,fromMap,bruker){const c=byId(id);if(!c)return;sel=id;if(fromMap||bruker)$('#detail').classList.add('open');
   $('#dTitle').textContent=nmTxt(c);
   $('#dSub').innerHTML=`${c.k==='S'?'Skogsbilvei · ':c.k==='P'?'Privat vei · ':''}${katTxt(c.c)} · ${esc(undTxt(c))} · bunnen ligger ${nf(c.dk,1)} km i luftlinje fra punktet ditt`;
   $('#dFacts').innerHTML=(c.T?[['Tid all-out',ms(c.T)],['Watt da',`${Math.round(c.P)} W`]]:[]).concat([['Lengde',nf(c.L/1000,1)+' km'],['Snitt',nf(c.g,1)+' %'],['Bratteste 100 m',nf(c.m,1)+' %'],['Høydemeter',nf(c.h)+' m'],['Fra–til',`${nf(c.b)}–${nf(c.t)} moh.`]]).map(([t,b])=>`<div><b>${b}</b>${t}</div>`).join('');
