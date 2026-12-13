@@ -180,7 +180,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
             <h3>Påfyll rundt øktene</h3>
       <p>Under økta foreslås karbo etter varighet, slik de felles anbefalingene fra ACSM, Academy of Nutrition and Dietetics og Dietitians of Canada beskriver [1]: under 45 minutter trengs ingenting, 45–75 minutter bare små mengder (her bare ved harde økter), 1–2,5 timer 30–60 g per time, og over 2,5 timer opptil 90 g per time. Hvor i spennet en økt havner etter intensitet, er en antakelse. Drikke: 0,4–0,8 liter per time er et vanlig utgangspunkt, men behovet varierer mye med svette og varme [1]. Før økter over 90 minutter: 1–4 g karbo per kg 1–4 timer før, omtrent 1 g/kg per time før økta. Før kortere harde økter holder et mellommåltid med rundt 1 g/kg 1–2 timer før hvis det er lenge siden forrige måltid, og forslaget legger inn et slikt mellommåltid på dager med hard økt før middag. Etter harde eller lange økter: rundt 1 g karbo per kg og 0,3 g protein per kg, som ofte dekkes av neste måltid [1, 2]. Karbo under øktene regnes med i dagens mat og energi. Vi oppgir bare gram og liter, ikke bestemte produkter.</p>
       <h3>Karbo på harde dager og planlagte utskeielser</h3>
-      <p>Underskuddet legges på hviledager og rolige dager. Harde dager får lite underskudd, og lange dager ingen, slik at karboen kan dekke økta («fuel for the work required») [1, 10]. Mangler forslaget karbo på en hard eller lang dag, blir mellommåltidet før økta større, og det legges til banan eller rosiner. Havregryn legges bare til hvis frokosten ikke allerede har havregryn. Proteinet holdes høyt hver dag. En dag kan merkes som planlagt utskeielse. Med «fordel litt» tas overskuddet igjen på hviledager og rolige dager samme uke, høyst 300 kcal ekstra per dag (antakelse), men ikke på restitusjonsdager, og resten aksepteres. Med «aksepter» planlegges resten av uka som vanlig. Alkohol etter trening svekker muskelproteinsyntesen [11]. Vektmålet settes i kg per uke og gjøres om til et snittunderskudd per dag (7 700 kcal per kg, antakelse). Dagen før en lang økt og selve den lange dagen har ikke underskudd, slik at glykogenet er fylt opp før økta [1, 10], og restitusjonsdager får mindre. Underskuddet hentes derfor fra de andre dagene. Med måltidstider og starttid for økta regner planleggeren ut hvor lenge det er siden siste måltid, og foreslår et mellommåltid 1–2 timer før harde økter når det har gått mer enn 3 timer. Kveldsmat kan settes til «bare når det trengs», og da tas den bare med når resten av dagen ikke rekker kalorimålet.</p>
+      <p>Underskuddet legges på hviledager og rolige dager. Harde dager får lite underskudd, og lange dager ingen, slik at karboen kan dekke økta («fuel for the work required») [1, 10]. Mangler forslaget karbo på en hard eller lang dag, blir mellommåltidet før økta større, og det legges til banan eller rosiner. Havregryn legges bare til hvis frokosten ikke allerede har havregryn. Proteinet holdes høyt hver dag. En dag kan merkes som planlagt utskeielse. Med «fordel litt» tas overskuddet igjen på hviledager og rolige dager samme uke, høyst 300 kcal ekstra per dag (antakelse), men ikke på restitusjonsdager, og resten aksepteres. Med «aksepter» planlegges resten av uka som vanlig. Alkohol etter trening svekker muskelproteinsyntesen [11]. Vektmålet settes i kg per uke og gjøres om til et snittunderskudd per dag (7 700 kcal per kg, antakelse). Ingen dag får mer enn 25 % av behovet sitt i underskudd, og høyst 30 % med utjevning etter en utskeielse (antakelse). Dagen før en lang økt og selve den lange dagen har ikke underskudd, slik at glykogenet er fylt opp før økta [1, 10], og restitusjonsdager får mindre. Underskuddet hentes derfor fra de andre dagene. Med måltidstider og starttid for økta regner planleggeren ut hvor lenge det er siden siste måltid, og foreslår et mellommåltid 1–2 timer før harde økter når det har gått mer enn 3 timer. Kveldsmat kan settes til «bare når det trengs», og da tas den bare med når resten av dagen ikke rekker kalorimålet.</p>
 <h3>Næringsinnhold som brukes (per 100 g, Matvaretabellen)</h3>
       <div class="scroll"><table id="foodTable"></table></div>
       <h3>Kilder</h3>
@@ -772,8 +772,21 @@ const DEF_W = {hvile:1.25, rolig:1.1, hard:0.3, lang:0};   // antakelse: lite un
 function defDay(i){
   if(!M.def) return 0;
   // Restitusjonsdager (dagen etter en lang økt) får mindre underskudd (antakelse: vekt 0,6)
-  const w=DAYS.map((_,j)=>beforeLong(j) ? 0 : (dayGoal(j)==="restitusjon" ? Math.min(0.6, DEF_W[dayLoad(j).k]) : DEF_W[dayLoad(j).k])), mean=Math.max(0.01, w.reduce((a,b)=>a+b,0)/7);
-  return M.def*w[i]/mean;
+  return defSplit()[i];
+}
+// Ingen dag får mer enn DEF_CAP av behovet sitt i underskudd (antakelse). Det som ikke får plass, flyttes til de andre dagene
+// etter vektene. Får det ikke plass noe sted, blir uka litt mindre underskudd enn valgt (vises som varsel).
+const DEF_CAP = 0.25, DAY_CAP = 0.30;   // 0,30 = tak for underskudd + utjevning etter utskeielse
+function defSplit(){
+  const p=who(); const w=DAYS.map((_,j)=>beforeLong(j) ? 0 : (dayGoal(j)==="restitusjon" ? Math.min(0.6, DEF_W[dayLoad(j).k]) : DEF_W[dayLoad(j).k]));
+  const cap=DAYS.map((_,j)=>p ? DEF_CAP*need(j,p).total : Infinity), out=DAYS.map(()=>0);
+  let rem=M.def*7, act=DAYS.map((_,j)=>j).filter(j=>w[j]>0);
+  for(let k=0;k<8 && rem>1 && act.length;k++){
+    const sw=act.reduce((a,j)=>a+w[j],0), full=act.filter(j=>out[j]+rem*w[j]/sw>=cap[j]);
+    if(!full.length){ act.forEach(j=>out[j]+=rem*w[j]/sw); rem=0; break; }
+    full.forEach(j=>{ rem-=cap[j]-out[j]; out[j]=cap[j]; }); act=act.filter(j=>!full.includes(j));
+  }
+  out.rest=Math.max(0,rem); return out;
 }
 const carbGoal = (i,p) => p.role!=="utover" ? null : CARB_GKG[dayGoal(i)][TRAIN.indexOf(dayLoad(i).k)] * (+p.w);
 // ---------- Påfyll rundt øktene ----------
@@ -958,7 +971,7 @@ function kompDays(){ return M.days.map((d,j)=>!d.fest && ["hvile","rolig"].inclu
 function extraDef(i,p){
   if(M.komp!=="fordel" || M.days[i].fest) return 0;
   const ds=kompDays(); if(!ds.includes(i)) return 0;
-  return Math.min(KOMP_MAX, festOver(p)/ds.length);
+  return Math.max(0, Math.min(KOMP_MAX, festOver(p)/ds.length, DAY_CAP*need(i,p).total - defDay(i)));
 }
 const goalKcal = (i,p) => M.days[i].fest ? baseGoal(i,p) : baseGoal(i,p) - extraDef(i,p);
 
@@ -1135,14 +1148,18 @@ function renderDay(){
 }
 function renderWeek(){
   const p=who(); if(!p||!DB){ $("meWeek").innerHTML=""; return; }
-  let sN=0,sG=0,sP=0, planned=0;
+  let sN=0,sG=0,sP=0, planned=0, fG=0, fP=0;
   const T=zero(), r10=x=>nf(Math.round(x/10)*10), gP=M.prot*protWM(+p.w);
-  const rows = DAYS.map((n,i)=>{ const nd=need(i,p).total, g=goalKcal(i,p), t=dayTot(i,p); sN+=nd; sG+=g; sP+=t.kcal; ["prot","karbo","fett"].forEach(k=>T[k]+=t[k]);
+  const rows = DAYS.map((n,i)=>{ const nd=need(i,p).total, g=goalKcal(i,p), t=dayTot(i,p); sN+=nd; sG+=g; sP+=t.kcal; if(!M.days[i].fest){ fG+=g; fP+=t.kcal; } ["prot","karbo","fett"].forEach(k=>T[k]+=t[k]);
     const cg=carbGoal(i,p);
     return `<tr data-goday2="${i}" style="cursor:pointer"><td>${n}${M.days[i].fest?" (utskeielse)":""}</td><td class="n">${r10(g)}</td><td class="n">${r10(t.kcal)}</td><td class="n">${nf(Math.round(t.prot))} <span class="small">/ ${nf(Math.round(gP))}</span></td><td class="n">${nf(Math.round(t.karbo))}${cg===null?"":` <span class="small">/ ${nf(Math.round(cg))}</span>`}</td><td class="n">${nf(Math.round(t.fett))}</td><td class="n">${r10(nd)}</td><td class="n">${r10(t.kcal-nd)}</td></tr>`; }).join("");
   const bal=sP-sN, kgc=bal/KCAL_PER_KG;
   $("meWeek").innerHTML = `
     <p class="verdict">Over uka er planen <em>${nf(Math.abs(Math.round(bal/10)*10))} kcal ${bal<0?"under":"over"}</em> behovet, omtrent ${nf(Math.abs(kgc),1)} kg ${bal<0?"ned":"opp"}.</p>
+    ${(()=>{ const gap=fP-fG, gk=(fG+(sP-fP)-sN)/KCAL_PER_KG, rest=M.def?defSplit().rest:0; const out=[];
+      if(Math.abs(gap)>=300) out.push(`${sP>fP?"Utenom utskeielsen er den planlagte maten":"Den planlagte maten er"} ${nf(Math.abs(Math.round(gap/10)*10))} kcal ${gap<0?"under":"over"} målene for dagene. Følger du målene${sP>fP?" og utskeielsen blir som planlagt":""}, blir det omtrent ${nf(Math.abs(gk),1)} kg ${gk<0?"ned":"opp"}. ${gap<0?"Sjekk dager der mat mangler, eller la forslaget fylle dem.":""}`);
+      if(rest>50) out.push(`Uka har ikke plass til hele vektmålet uten å gå over ${nf(DEF_CAP*100)} % underskudd på en dag. Omtrent ${nf(Math.round(rest/10)*10)} kcal er tatt bort.`);
+      return out.map(t=>`<p class="note">${t}</p>`).join(""); })()}
     <div class="scroll"><table><thead><tr><th>Dag</th><th class="n">Mål kcal</th><th class="n">Planlagt kcal</th><th class="n">Protein g</th><th class="n">Karbo g</th><th class="n">Fett g</th><th class="n">Behov kcal</th><th class="n">Mot behov</th></tr></thead>
     <tbody>${rows}</tbody><tfoot><tr><th>Uka</th><th class="n">${r10(sG)}</th><th class="n">${r10(sP)}</th><th class="n">${nf(Math.round(T.prot))}</th><th class="n">${nf(Math.round(T.karbo))}</th><th class="n">${nf(Math.round(T.fett))}</th><th class="n">${r10(sN)}</th><th class="n">${r10(bal)}</th></tr></tfoot></table></div>
     <p class="note">Planlagt mat per dag. Etter skråstreken står dagens mål for protein og karbo. «Behov» er det du bruker uten underskudd, og «Mot behov» er differansen. Trykk på en dag for å se den. Et lite underskudd på hverdager kan spises opp av en helgekveld, og tabellen viser hvordan det slår ut. Dager der ikke alt er lagt inn, ser ut som store underskudd.</p>
