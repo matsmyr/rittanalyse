@@ -63,7 +63,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   <section class="band" id="husstand">
     <h2 class="sech">1. Husstanden</h2>
     <div class="card">
-      <p class="small" style="margin:0">Én person kan være utøver. Voksne uten mål får en vanlig porsjon. Barn trenger bare alder. Voksne får hele stykker (minst én filet, lefse eller ett egg), og en hel pakke kjøttdeig spises opp. Proteinkilden deles etter proteinbehovet: utøveren etter sine g/kg, andre voksne etter 1,0 g/kg (eller det som er valgt i deres ukeplan). «Foretrekker» flytter litt av proteinkilden til den som heller vil ha mer protein. Den andre får mer karbo i stedet, med omtrent samme energi.</p>
+      <p class="small" style="margin:0">Én person kan være utøver. Voksne uten mål får en vanlig porsjon. Barn trenger bare alder. Voksne får hele lefser, laksefileter og egg, mens kyllingfileter skjæres i biter og deles etter behovet, og en hel pakke kjøttdeig spises opp. Proteinkilden deles etter proteinbehovet: utøveren etter sine g/kg, andre voksne etter 1,0 g/kg (eller det som er valgt i deres ukeplan). «Foretrekker» flytter litt av proteinkilden til den som heller vil ha mer protein. Den andre får mer karbo i stedet, med omtrent samme energi.</p>
       <div class="people" id="people"></div>
       <div class="row noprint">
         <button class="btn" type="button" id="addAdult">Legg til voksen</button>
@@ -152,7 +152,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
       <div class="scroll"><table id="carbTable"></table></div>
       <p>Middagen er ett måltid og skal ikke dekke en fast andel av en stor dag. Den regnes derfor i g per kg for selve måltidet (tabellen under). Når middagen spises etter økta, legges det til 0,2 g/kg. Tallene er antakelser. På dager med hard eller lang økt ligger de rundt og litt over rådet om 1,0–1,2 g/kg karbo i timene etter trening [1]. På hviledager gir de omtrent samme porsjon som en vanlig voksen middag. Resten av dagens behov må dekkes av frokost, lunsj, mellommåltider og mat under trening, og det vises i resultatet.</p>
       <div class="scroll"><table id="mealTable"></table></div>
-      <p>Protein til middag: 0,4 g per kg, eller 0,5 g per kg på underskuddsdager. ISSN anbefaler 0,25–0,40 g/kg per måltid [2]. Litt mer ved underskudd skal ta vare på muskelmassen (antakelse).</p>
+      <p>Protein til middag: 30 % av proteinet for dagen, likt hver dag. Utøveren bruker g/kg fra «Min ukeplan» (1,8 g/kg hvis ingenting er valgt), regnet fra målvekta når den er lavere enn vekta nå. Andre voksne bruker 1,0 g/kg. ISSN anbefaler 1,4–2,0 g/kg per dag for trenende og 0,25–0,40 g/kg per måltid [2]. Andelen til middag er en antakelse. Karboen er det som varierer med treningen.</p>
       <h3>Fra mål til gram</h3>
       <p>Karbokilden antas å gi 80 % av middagens karbo, og for voksne uten mål og barn gir proteinkilden 80 % av proteinet. For utøveren gir proteinkilden hele middagens protein. Resten kommer fra grønnsaker, saus og tilbehør (antakelse). Proteinkilden dekker proteinmålet alene. Protein i pasta, ris og brød regnes som en del av tilbehøret. Karbo i bønner og linser trekkes fra karbokilden. Næringsinnholdet er fra Matvaretabellen [6]. Mengdene er rå eller tørr vekt, rundet til nærmeste 5 g (poteter 10 g).</p>
       <h3>Restelunsj</h3>
@@ -245,18 +245,17 @@ const TRAIN = ["hvile","rolig","hard","lang"];
 const TRAIN_TXT = {hvile:"Hvile", rolig:"Rolig økt", hard:"Hard økt", lang:"Lang økt"};
 const GOAL_TXT = {prestasjon:"Prestasjon", restitusjon:"Restitusjon", underskudd:"Underskudd"};
 const CARB_GKG = {prestasjon:[4,6,7,9], restitusjon:[5,7,8,10], underskudd:[3,4,5,6]};   // hele dagen
-const PROT_GKG = {prestasjon:1.6, restitusjon:1.8, underskudd:2.0};                       // hele dagen
 const MEAL_C = {prestasjon:[1.0,1.2,1.3,1.5], restitusjon:[1.2,1.4,1.5,1.7], underskudd:[0.7,0.9,1.0,1.2]}; // middagen, g/kg
 const MEAL_C_AFTER = 0.2;                                     // tillegg når middagen spises etter økta, g/kg
-const MEAL_P = {prestasjon:0.4, restitusjon:0.4, underskudd:0.5}; // middagen, g/kg
+const PROT_DEF = 1.8;   // g/kg per dag for utøveren når ukeplanen ikke har eget valg
 const PAL = 1.6, DINNER_E = 0.30, E_CARB = 0.50, COVER = 0.80;
 const ADULT_PROT = 1.0, DINNER_P = 0.30;   // voksne uten mål: 1,0 g protein per kg per dag (NNR2023 anbefaler minst 0,83), middagen gir 30 %
 const KIDS_MARGIN = 1.10;
 // Pakker. sizes = vanlige pakkestørrelser i gram (sjekket i norske nettbutikker desember 2026, kan endres av brukeren).
-// unit = vekt per stk (filet, egg, lefse) når hele stykker brukes. whole = hele pakker brukes til hver middag.
+// unit = vekt per stk (filet, egg, lefse) når hele stykker brukes. split = stykkene deles i biter (kyllingfilet), så porsjonen følger behovet. whole = hele pakker brukes til hver middag.
 // keeps = tørrvare som holder seg, så rester gir ikke svinn.
 const PACK_DEF = {
-  kylling:{sizes:[425,650,1000,1400], unit:170, uname:["filet","fileter"]},
+  kylling:{sizes:[425,650,1000,1400], unit:170, split:true, uname:["filet","fileter"]},
   kalkun:{sizes:[400,750]},
   laks:{sizes:[250,500], unit:125, uname:["filet","fileter"]},
   torsk:{sizes:[400]}, sei:{sizes:[400]},
@@ -331,7 +330,9 @@ function dinnerTarget(p, d){
     const C = (MEAL_C[d.goal][t] + (after ? MEAL_C_AFTER : 0)) * w;
     // Proteinkilden skal gi hele middagens protein for utøveren, derfor deles det på COVER her
     const pw = protW(w);
-    return {C, P: MEAL_P[d.goal]*pw/COVER, Pshow: MEAL_P[d.goal]*pw, dayC: CARB_GKG[d.goal][t]*w, dayP: (S.me && S.me.prot ? S.me.prot : PROT_GKG[d.goal])*pw};   // proteinmålet fra «Min ukeplan» når det er satt
+    // Protein er likt hver dag (Mats 13.12): dagens g/kg fra «Min ukeplan», og middagen gir 30 % av det. Bare karbo varierer med dagen.
+    const gkg = S.me && +S.me.prot>0 ? +S.me.prot : PROT_DEF, mp = DINNER_P*gkg*pw;
+    return {C, P: mp/COVER, Pshow: mp, dayC: CARB_GKG[d.goal][t]*w, dayP: gkg*pw};
   }
   const e = energyKcal(p)*DINNER_E;
   // Som for utøveren dekker proteinkilden hele middagens protein (deles på COVER), så deles gryta etter proteinbehovet
@@ -520,7 +521,7 @@ function dayPortions(d){
   const adults = all.filter(r=>r.p.role!=="barn");
   // Proteinkilden
   const P = pk(d.prot); let pp;
-  if(P.unit) pp = unitShare(all, d.prot, "ry", 1);
+  if(P.unit && !P.split) pp = unitShare(all, d.prot, "ry", 1);
   else {
     const sumA = adults.reduce((a,r)=>a+r.ry,0), mean = adults.length ? sumA/adults.length : 0;
     adults.forEach(r=>{ r.ryw = r.ry * (DEL_W[r.p.del]||1); });
@@ -538,7 +539,7 @@ function dayPortions(d){
   const C = pk(d.carb); let pc;
   if(C.unit){ all.forEach(r=>r.rxu=r.rxa); pc = unitShare(all, d.carb, "rxu", -1); all.forEach(r=>{ r.sx=r.rxus; r.x=r.rxus; }); }
   else { pc = potRound(d.carb, all.reduce((a,r)=>a+r.rxa,0)); all.forEach(r=>{ r.sx=r.rxa*pc.scale; r.x=roundTo(r.sx,d.carb); }); }
-  all.forEach(r=>{ r.sy=r.rys; r.y = P.unit ? r.rys : roundTo(r.rys,d.prot); r.ny = P.unit ? r.ryn : null; r.nx = C.unit ? r.rxun : null; });
+  all.forEach(r=>{ r.sy=r.rys; r.y = (P.unit && !P.split) ? r.rys : roundTo(r.rys,d.prot); r.ny = P.unit ? (P.split ? Math.round(r.rys/P.unit*10)/10 : r.ryn) : null; r.nx = C.unit ? r.rxun : null; });
   all.pot = {carb:pc, prot:pp};
   return all;
 }
