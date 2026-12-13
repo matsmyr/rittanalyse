@@ -32,7 +32,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .list{display:grid;gap:4px;margin:0;padding:0;list-style:none}
 .list li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);padding:6px 0;max-width:520px}
 .list.wide li{max-width:none}
-.sess{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 90px 110px 110px minmax(0,1fr) auto;gap:8px;align-items:end}
+.sess{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 90px 110px 110px 110px minmax(0,1fr) auto;gap:8px;align-items:end}
 @media(max-width:820px){.sess{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pref{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center}
 .pref .seg button{min-height:36px;padding:0 10px;font-size:14px}
@@ -178,7 +178,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
             <h3>Påfyll rundt øktene</h3>
       <p>Under økta foreslås karbo etter varighet, slik de felles anbefalingene fra ACSM, Academy of Nutrition and Dietetics og Dietitians of Canada beskriver [1]: under 45 minutter trengs ingenting, 45–75 minutter bare små mengder (her bare ved harde økter), 1–2,5 timer 30–60 g per time, og over 2,5 timer opptil 90 g per time. Hvor i spennet en økt havner etter intensitet, er en antakelse. Drikke: 0,4–0,8 liter per time er et vanlig utgangspunkt, men behovet varierer mye med svette og varme [1]. Før økter over 90 minutter: 1–4 g karbo per kg 1–4 timer før, omtrent 1 g/kg per time før økta. Før kortere harde økter holder et mellommåltid med rundt 1 g/kg 1–2 timer før hvis det er lenge siden forrige måltid, og forslaget legger inn et slikt mellommåltid på dager med hard økt før middag. Etter harde eller lange økter: rundt 1 g karbo per kg og 0,3 g protein per kg, som ofte dekkes av neste måltid [1, 2]. Karbo under øktene regnes med i dagens mat og energi. Vi oppgir bare gram og liter, ikke bestemte produkter.</p>
       <h3>Karbo på harde dager og planlagte utskeielser</h3>
-      <p>Underskuddet legges på hviledager og rolige dager. Harde dager får lite underskudd, og lange dager ingen, slik at karboen kan dekke økta («fuel for the work required») [1, 10]. Mangler forslaget karbo på en hard eller lang dag, legges havregryn til frokosten. Proteinet holdes høyt hver dag. En dag kan merkes som planlagt utskeielse. Med «fordel litt» tas overskuddet igjen på hviledager og rolige dager samme uke, høyst 300 kcal ekstra per dag (antakelse), men ikke på restitusjonsdager, og resten aksepteres. Med «aksepter» planlegges resten av uka som vanlig. Alkohol etter trening svekker muskelproteinsyntesen [11].</p>
+      <p>Underskuddet legges på hviledager og rolige dager. Harde dager får lite underskudd, og lange dager ingen, slik at karboen kan dekke økta («fuel for the work required») [1, 10]. Mangler forslaget karbo på en hard eller lang dag, legges havregryn til frokosten. Proteinet holdes høyt hver dag. En dag kan merkes som planlagt utskeielse. Med «fordel litt» tas overskuddet igjen på hviledager og rolige dager samme uke, høyst 300 kcal ekstra per dag (antakelse), men ikke på restitusjonsdager, og resten aksepteres. Med «aksepter» planlegges resten av uka som vanlig. Alkohol etter trening svekker muskelproteinsyntesen [11]. Vektmålet settes i kg per uke og gjøres om til et snittunderskudd per dag (7 700 kcal per kg, antakelse). Dagen før en lang økt og selve den lange dagen har ikke underskudd, slik at glykogenet er fylt opp før økta [1, 10], og restitusjonsdager får mindre. Underskuddet hentes derfor fra de andre dagene. Med måltidstider og starttid for økta regner planleggeren ut hvor lenge det er siden siste måltid, og foreslår et mellommåltid 1–2 timer før harde økter når det har gått mer enn 3 timer. Kveldsmat kan settes til «bare når det trengs», og da tas den bare med når resten av dagen ikke rekker kalorimålet.</p>
 <h3>Næringsinnhold som brukes (per 100 g, Matvaretabellen)</h3>
       <div class="scroll"><table id="foodTable"></table></div>
       <h3>Kilder</h3>
@@ -589,7 +589,7 @@ renderPeople(); renderAll(); renderSources();
 {
 // ================= MIN UKEPLAN =================
 // Bruker samme husstand og middager som fanen «Familiens middager», og Matvaretabellen for alt annet.
-const SLOTS = [["frokost","Frokost"],["lunsj","Lunsj"],["middag","Middag"],["kveld","Kveldsmat"],["snacks","Mellommåltider, snacks og drikke"]];
+const SLOTS = [["frokost","Frokost"],["lunsj","Lunsj"],["okt","Før og under økta"],["middag","Middag"],["kveld","Kveldsmat"],["snacks","Andre mellommåltider, snacks og drikke"]];
 const KCAL_PER_KG = 7700;   // antakelse: omtrent 7 700 kcal per kg endring i kroppsvekt
 const PALS = [[1.4,"Mest sittende (1,4)"],[1.6,"Middels aktiv hverdag (1,6)"],[1.8,"Mye i bevegelse (1,8)"]];
 const C = {id:0,navn:1,gruppe:2,kcal:3,prot:4,karbo:5,fett:6,fiber:7,mettet:8,sukker:9,salt:10,alko:11,por:12};
@@ -611,6 +611,18 @@ function defaultMe(){
 if(!S.me || !Array.isArray(S.me.days) || S.me.days.length!==7) S.me = defaultMe();
 const M = S.me;
 if(M.prot===undefined) M.prot = 1.6;
+M.days.forEach(d=>{ if(!d.slots.okt) d.slots.okt=[]; });
+// Måltidstider og kveldsmat. Brukes til råd om når du bør spise rundt øktene.
+if(!M.times) M.times = {frokost:"07:00", lunsj:"11:30", middag:"18:00", kveld:"21:00"};
+if(!M.kveld) M.kveld = "alltid";
+const hm = t => { if(!t) return null; const [h,m]=String(t).split(":").map(Number); return isNaN(h)?null:h+(m||0)/60; };
+const klTxt = x => { x=((x%24)+24)%24; const h=Math.floor(x), m=Math.round((x-h)*60/15)*15; return `${h+(m===60?1:0)}:${pad2(m===60?0:m)}`.replace(/^(\d):/,"0$1:"); };
+const MEALN = {frokost:"frokost", lunsj:"lunsj", middag:"middag", kveld:"kveldsmat"};
+// Siste faste måltid før et klokkeslett samme dag
+function mealBefore(t){
+  let best=null; Object.keys(MEALN).forEach(k=>{ if(k==="kveld" && M.kveld==="aldri") return; const v=hm(M.times[k]); if(v!==null && v<=t && (!best || v>best.t)) best={k, t:v}; });
+  return best;
+}
 
 // ---------- Treningsuka og mål for perioden ----------
 // Treningsuka lagres for seg, slik at en treningsplanlegger senere kan skrive den samme uka:
@@ -672,8 +684,11 @@ function dayLoad(i){
   return {k:"rolig", txt: L.every(x=>x.type==="styrke") ? "styrketrening" : "rolig økt", when:main.when};
 }
 // Ernæringsmål per dag: harde og lange dager får full karbo («fuel for the work»), lette dager bærer underskuddet
+// Dagen før en lang økt: full karbo og ikke underskudd (glykogenet fylles opp kvelden før) [1, 10]
+const beforeLong = i => i<6 && dayLoad(i+1).k==="lang";
 function dayGoal(i){
   const k=dayLoad(i).k, prev=dayLoad(i-1).k, big=x=>x==="hard"||x==="lang";
+  if(beforeLong(i) && !big(k)) return "prestasjon";
   if(M.period==="vedl") return "prestasjon";
   if(M.period==="sesong") return big(k) ? "prestasjon" : big(prev) ? "restitusjon" : "prestasjon";
   if(big(k)) return "prestasjon";
@@ -683,7 +698,8 @@ function dayGoal(i){
 const DEF_W = {hvile:1.25, rolig:1.1, hard:0.3, lang:0};   // antakelse: lite underskudd på harde dager og ingen på lange [10]
 function defDay(i){
   if(!M.def) return 0;
-  const w=DAYS.map((_,j)=>DEF_W[dayLoad(j).k]), mean=w.reduce((a,b)=>a+b,0)/7;
+  // Restitusjonsdager (dagen etter en lang økt) får mindre underskudd (antakelse: vekt 0,6)
+  const w=DAYS.map((_,j)=>beforeLong(j) ? 0 : (dayGoal(j)==="restitusjon" ? Math.min(0.6, DEF_W[dayLoad(j).k]) : DEF_W[dayLoad(j).k])), mean=Math.max(0.01, w.reduce((a,b)=>a+b,0)/7);
   return M.def*w[i]/mean;
 }
 const carbGoal = (i,p) => CARB_GKG[dayGoal(i)][TRAIN.indexOf(dayLoad(i).k)] * (+p.w);
@@ -704,6 +720,20 @@ function dayTot(i,p){
   const t=sumOf(dayItems(i,p)), g=dayFuelG(i), extra=+M.days[i].fuel||0;
   t.kcal += g*4 + extra; t.karbo += g + extra/4; t.under = g*4 + extra; return t;
 }
+// Trenger økta et mellommåltid før? Harde eller lange økter, når det er mer enn 3 timer siden forrige måltid
+// (eller økta er før middag og klokkeslett mangler).
+function needPre(x){
+  if(x.type==="styrke" || !(x.int>=2 || (+x.min)>=90)) return false;
+  const kl=hm(x.kl); if(kl===null) return x.when==="for";
+  const mb=mealBefore(kl); return !mb || kl-mb.t>3;
+}
+// Velg mellommåltid før økta: nærmest 1 g karbo per kg, og det du liker best
+function preTpl(p){
+  const target=+p.w, c=TPL.filter(t=>t[2]==="okt" && pref(t[0])>0);
+  if(!c.length) return null;
+  const carbs=t=>sumOf(t[3].map(([f,g])=>({f,g}))).karbo;
+  return c.sort((a,b)=>Math.abs(carbs(a)-target)/wP(a[0]) - Math.abs(carbs(b)-target)/wP(b[0]))[0][0];
+}
 // Råd før og etter en økt [1, 2]
 function sessAdvice(x, i, p){
   const big = x.int>=2 || (+x.min)>=120, w=+p.w, out=[];
@@ -712,12 +742,20 @@ function sessAdvice(x, i, p){
     return out;
   }
   // Før: 1–4 g/kg 1–4 timer før gjelder økter over 60–90 min, og mengden følger tiden før økta (omtrent 1 g/kg per time) [1].
-  const long=(+x.min)>=90, pre=Math.round(1*w/5)*5;
-  if(long) out.push(`Før: et karborikt måltid 2–4 timer før, omtrent 1 g karbo per kg for hver time før økta (2 timer før: ${nf(Math.round(2*w/10)*10)} g, 3 timer før: ${nf(Math.round(3*w/10)*10)} g), med lite fett og fiber.`);
-  else if(big) out.push(`Før: er det mer enn 3–4 timer siden siste måltid, ta et mellommåltid 1–2 timer før økta med omtrent ${nf(pre)} g karbo (1 g/kg), for eksempel brødskiver med syltetøy og en banan.`);
+  const long=(+x.min)>=90, pre=Math.round(1*w/5)*5, kl=hm(x.kl), mb=kl!==null?mealBefore(kl):null, ex="for eksempel havregryn og rosiner, eller en banan";
+  if(kl!==null && !mb){
+    out.push(big ? `Før: økta er før første måltid. Spis litt karbo 30–60 minutter før, ${ex}. Middagen kvelden før bør være karborik.` : `Før: rolige økter går fint før frokost.`);
+  } else if(kl!==null){
+    const gap=kl-mb.t, mn=MEALN[mb.k];
+    if(long && gap<=4) out.push(`Før: ${mn} kl. ${M.times[mb.k]} er måltidet før økta. Gjør det karborikt, inntil ${nf(Math.round(Math.max(1,gap)*w/10)*10)} g karbo (opptil 1 g/kg per time før økta), med lite fett og fiber.`);
+    else if(big && gap>3) out.push(`Før: ${mn} kl. ${M.times[mb.k]} er ${nf(gap,1).replace(",0","")} timer før økta. Spis et mellommåltid rundt kl. ${klTxt(kl-1.5)} med omtrent ${nf(pre)} g karbo, ${ex}.`);
+    else out.push(big ? `Før: ${mn} kl. ${M.times[mb.k]} er nær nok økta. Gjør det gjerne litt karborikt.` : `Før: vanlige måltider er nok.`);
+  } else if(long) out.push(`Før: et karborikt måltid 2–4 timer før, omtrent 1 g karbo per kg for hver time før økta (2 timer før: ${nf(Math.round(2*w/10)*10)} g, 3 timer før: ${nf(Math.round(3*w/10)*10)} g), med lite fett og fiber. Skriv inn når økta starter, så blir rådet mer presist.`);
+  else if(big) out.push(`Før: er det mer enn 3 timer siden siste måltid, ta et mellommåltid 1–2 timer før økta med omtrent ${nf(pre)} g karbo, ${ex}. Skriv inn når økta starter, så regner planleggeren ut tidspunktet.`);
   else out.push(`Før: vanlige måltider er nok.`);
+  if(long) out.push(`Dagen før: lange økter har med seg karboen fra dagen før. Planen har derfor ikke underskudd dagen før, og middagen kvelden før får full karbo.`);
   const g=fuelG(x), r=(+x.min>0) ? Math.round(g/((+x.min)/60)/5)*5 : 0;
-  out.push(g>0 ? `Under: ${nf(g)} g karbo (${nf(r)} g per time)${x.cho!==undefined&&x.cho!==""&&x.cho!==null?", ditt eget tall":""}, og 0,4–0,8 liter drikke per time, mer i varme. Vanlig mat går fint, for eksempel banan, rosiner eller brødskive med syltetøy.`
+  out.push(g>0 ? `Under: ${nf(g)} g karbo (${nf(r)} g per time)${x.cho!==undefined&&x.cho!==""&&x.cho!==null?", ditt eget tall":""}, og 0,4–0,8 liter drikke per time, mer i varme. Vanlig mat går fint, for eksempel banan eller rosiner.`
     : `Under: ingen karbo nødvendig${(+x.min)>=60?", drikk 0,4–0,8 liter per time":", drikk etter tørst"}.`);
   if(big) out.push(x.when==="for"
     ? `Etter: middagen dekker restitusjonen når den kommer innen 1–2 timer. Går det lenger tid, ta et mellommåltid med omtrent ${nf(Math.round(1*w/5)*5)} g karbo og ${nf(Math.round(0.3*w/5)*5)} g protein.`
@@ -738,6 +776,7 @@ function sessEditor(i){
     <label>Aktivitet<select data-sess="${i}:${j}" data-f="type">${Object.keys(TTYPE).map(k=>`<option value="${k}"${k===x.type?" selected":""}>${TTYPE[k][0]}</option>`).join("")}</select></label>
     <label>Intensitet<select data-sess="${i}:${j}" data-f="int">${INTS.map((t,n)=>`<option value="${n}"${n===x.int?" selected":""}>${t}</option>`).join("")}</select></label>
     <label>Minutter<input class="inp" type="number" inputmode="numeric" min="5" max="600" step="5" data-sess="${i}:${j}" data-f="min" value="${x.min}"></label>
+    <label>Starter kl.<input class="inp" type="time" step="900" data-sess="${i}:${j}" data-f="kl" value="${x.kl||""}"></label>
     <label>Målt kcal<input class="inp" type="number" inputmode="numeric" min="0" max="8000" step="10" data-sess="${i}:${j}" data-f="kcal" value="${+x.kcal||""}" placeholder="valgfritt"></label>
     <label>Karbo under (g)<input class="inp" type="number" inputmode="numeric" min="0" max="1000" step="5" data-sess="${i}:${j}" data-f="cho" value="${x.cho!==undefined&&x.cho!==null&&x.cho!==""?x.cho:""}" placeholder="${fuelAuto(x)}"></label>
     <label>Når<select data-sess="${i}:${j}" data-f="when"><option value="for"${x.when==="for"?" selected":""}>Før middag</option><option value="etter"${x.when!=="for"?" selected":""}>Etter middag</option></select></label>
@@ -778,6 +817,7 @@ document.getElementById("meTrain").addEventListener("click", e=>{
 function sessChange(el){
   const [i,j]=el.dataset.sess.split(":").map(Number), x=TW.days[i][j], f=el.dataset.f;
   if(f==="type"||f==="when") x[f]=el.value; else if(f==="int") x.int=+el.value;
+  else if(f==="kl"){ if(el.value){ x.kl=el.value; const md=hm(M.times.middag); if(md!==null) x.when = hm(x.kl)<md ? "for" : "etter"; } else delete x.kl; }
   else if(f==="min") x.min=Math.max(5,Math.min(600,Math.round(+el.value||0)));
   else if(f==="kcal") x.kcal=Math.max(0,Math.min(8000,Math.round(+el.value||0)));
   else if(f==="cho"){ if(el.value==="") delete x.cho; else x.cho=Math.max(0,Math.min(1000,Math.round(+el.value||0))); }
@@ -876,13 +916,16 @@ if(window.STARTFAST && M.startfast!==window.STARTFAST.id){
 
 // ---------- Visning ----------
 const $ = id => document.getElementById(id);
+let timesOpen=false;
 function renderNeed(){
   const p=who(), el=$("meNeed");
   if(!p){ el.innerHTML=`<p>Legg inn en voksen under «Familiens middager» først.</p>`; return; }
   const n=need(M.view,p), w=+p.w, kgW=M.def*7/KCAL_PER_KG, pct=kgW/w*100;
   const warn=[];
   if(pct>1) warn.push(`Underskuddet gir mer enn 1 % av kroppsvekten per uke. Garthe og medarbeidere fant at toppidrettsutøvere som gikk ned rundt 0,7 % per uke, beholdt mer muskelmasse og prestasjon enn de som gikk ned 1,4 %.`);
-  if(n.base - M.def < bmr(p)) warn.push(`Målet er lavere enn hvilestoffskiftet ditt (omtrent ${nf(bmr(p))} kcal). Over tid øker det risikoen for for lite energi (REDs).`);
+  if(n.base - M.def*1.3 < bmr(p)) warn.push(`Målet er lavere enn hvilestoffskiftet ditt (omtrent ${nf(bmr(p))} kcal). Over tid øker det risikoen for for lite energi (REDs).`);
+  const maxDef=Math.max(...DAYS.map((_,j)=>defDay(j)));
+  if(maxDef>1000) warn.push(`Med denne treningsuka blir underskuddet opptil ${nf(Math.round(maxDef/10)*10)} kcal på enkelte dager, fordi lange dager og dagen før dem ikke har underskudd. Vurder et lavere vektmål denne uka.`);
   if(M.prot>2.0) warn.push(`Over 2,0 g/kg er mer enn ISSN anbefaler for de fleste som trener. Høyere inntak er brukt i studier av underskudd, men gir lite ekstra ellers.`);
   if(M.prot<0.83) warn.push(`Under 0,83 g/kg er lavere enn de nordiske anbefalingene for voksne.`);
   el.innerHTML = `
@@ -891,9 +934,16 @@ function renderNeed(){
       <label>Hverdagen utenom trening<select id="mePal">${PALS.map(([v,t])=>`<option value="${v}"${v===M.pal?" selected":""}>${t}</option>`).join("")}</select></label>
     </div>
     <p style="margin:0">Behov uten trening: <b>${nf(Math.round(n.base/10)*10)} kcal per dag</b> (hvilestoffskifte ${nf(Math.round(bmr(p)/10)*10)} kcal × ${nf(M.pal,1)}). Høyde, vekt og alder hentes fra husstanden.</p>
-    <label>Underskudd per dag: <b id="meDefV">${nf(M.def)} kcal</b>
-      <input type="range" id="meDef" min="0" max="1000" step="50" value="${M.def}" style="width:100%;accent-color:var(--acc)"></label>
-    <p class="small" style="margin:0">Gir omtrent ${nf(kgW,2)} kg per uke, eller ${nf(pct,1)} % av kroppsvekten (antakelse: ${nf(KCAL_PER_KG)} kcal per kg).</p>
+    <label>Ønsket endring i kroppsvekt: <b id="meDefV">${kgW>0.001?`ned ${nf(kgW,2)} kg per uke`:"hold vekta"}</b>
+      <input type="range" id="meDef" min="0" max="1" step="0.05" value="${Math.round(kgW*20)/20}" style="width:100%;accent-color:var(--acc)"></label>
+    <p class="small" style="margin:0" id="meDefT">Det er ${nf(pct,1)} % av kroppsvekten per uke og gir et underskudd på omtrent ${nf(Math.round(M.def/10)*10)} kcal per dag i snitt (antakelse: ${nf(KCAL_PER_KG)} kcal per kg). Underskuddet legges på hviledager og rolige dager, ikke på lange dager eller dagen før dem.</p>
+    <details id="meTimesD" ${timesOpen?"open":""}><summary style="cursor:pointer;font-weight:600">Måltidene dine: tider og kveldsmat</summary>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:8px">
+        ${Object.keys(MEALN).map(k=>`<label>${MEALN[k][0].toUpperCase()+MEALN[k].slice(1)} kl.<input class="inp" type="time" step="900" data-time="${k}" value="${M.times[k]||""}"></label>`).join("")}
+        <label>Kveldsmat i forslaget<select id="meKveld"><option value="alltid"${M.kveld==="alltid"?" selected":""}>Alltid</option><option value="behov"${M.kveld==="behov"?" selected":""}>Bare når det trengs</option><option value="aldri"${M.kveld==="aldri"?" selected":""}>Aldri</option></select></label>
+      </div>
+      <p class="small" style="margin:0">Tidene brukes til råd om når du bør spise før øktene. Skriv også inn når økta starter, under treningen for dagen.</p>
+    </details>
     <label>Protein per dag: <b id="meProtV">${nf(M.prot,1)} g per kg</b> (${nf(Math.round(M.prot*w))} g)
       <input type="range" id="meProt" min="0.8" max="2.4" step="0.1" value="${M.prot}" style="width:100%;accent-color:var(--acc)"></label>
     <p class="small" style="margin:0">De nordiske anbefalingene sier minst 0,83 g/kg for voksne. ISSN anbefaler 1,4–2,0 g/kg for folk som trener, og noen studier bruker opptil 2,4 g/kg ved underskudd.</p>
@@ -944,11 +994,13 @@ function renderDay(){
   const E=Math.max(1,t.kcal), pE=x=>nf(x/E*100);
   const slotHtml = SLOTS.map(([k,lab])=>{
     const a=autoItems(i,k,p), list=d.slots[k];
+    if(k==="okt" && !TW.days[i].length && !list.length) return "";
     const st=sumOf((a?a.items:[]).concat(expand(list)));
     return `<div class="card">
       <div class="row" style="justify-content:space-between"><h3 style="font-size:20px">${lab}</h3><span class="small">${nf(Math.round(st.kcal))} kcal · ${nf(Math.round(st.prot))} g protein</span></div>
       ${(()=>{ const fx=fixedFor(i,k); return fx && !(k==="lunsj"&&a) ? `<p class="small" style="margin:0">Fast måltid ${daysTxt(fx.days)}: ${esc(mealById(fx.m).name)}.</p>` : ""; })()}
       ${a?`<p class="small" style="margin:0"><b>${esc(a.title)}.</b> ${a.items.map(it=>`${esc(foodName(it.f).replace(/,.*$/,"").toLowerCase())} ${nf(it.g)} g`).join(", ")}. Endres under «Familiens middager».</p>`:""}
+      ${k==="okt"&&dayFuelG(i)>0?`<p class="small" style="margin:0">Under øktene: ${nf(dayFuelG(i))} g karbo, som telles med i dagen. Se «Rundt øktene» over.</p>`:""}
       ${k==="middag"&&!a&&!S.days[i].on?`<p class="small" style="margin:0">Ute eller take away denne dagen. Legg inn det du spiser.</p>`:""}
       ${list.length?`<ul class="list wide">${list.map((e,j)=>entryRow(e,i,k,j)).join("")}</ul>`:""}
       <div class="row noprint">
@@ -1065,7 +1117,10 @@ const TPL = [
   ["s9","Et glass melk (3 dl)","snacks",[["01.291",300]],"prot"],
   ["s10","Grønnsaksstaver: gulrot, paprika og agurk","snacks",[["06.036",70],["06.048",70],["06.010",60]],"gronn"],
   ["s11","Pære","snacks",[["06.760",150]]],
-  ["s12","Før økta: to brødskiver med syltetøy og en banan","snacks",[["05.342",80],["06.797",20],["06.525",120]],"pre"],
+  ["o1","Havregryn og rosiner","okt",[["05.003",50],["06.549",30]]],
+  ["o2","Havregryn, rosiner og en banan","okt",[["05.003",50],["06.549",30],["06.525",120]]],
+  ["o3","En banan","okt",[["06.525",120]]],
+  ["o4","To bananer","okt",[["06.525",240]]],
 ];
 const FISH = ["laks","torsk","sei","reker"], VEG = ["linser","bhvit","bsvart","kidney","kikert","tofu","egg"], RED = ["deig","svin"], WHITE = ["kylling","kalkun"];
 const CARB_FOR = {tortilla:["deig","kylling","kalkun","bsvart","kidney"], pizza:["deig","kylling","kalkun","reker"]};
@@ -1110,10 +1165,11 @@ function propose(){
     ["frokost","lunsj","kveld"].forEach(m=>{
       if(m==="lunsj" && left){ o[m]=[]; o.rest=true; return; }          // restelunsj: ikke noe annet til lunsj
       if(fixedFor(i,m)){ o[m]=[]; o["fast_"+m]=true; return; }
+      if(m==="kveld" && M.kveld==="aldri"){ o[m]=[]; return; }
       const t=pickW(byMeal(m).filter(okT), wT, r, [last[m]]); last[m]=t; o[m]=t?[t[0]]:[]; });
-    o.snacks=[]; for(let n=0;n<Q.snacks;n++){ const t=pickW(byMeal("snacks").filter(t=>okT(t) && t[4]!=="pre"),wT,r,o.snacks.map(k=>TPL.find(x=>x[0]===k))); if(t) o.snacks.push(t[0]); }
-    // Harde eller lange økter før middag: et karborikt mellommåltid 1–2 timer før økta [1]
-    if(pref("s12")>0 && TW.days[i].some(x=>x.type!=="styrke" && x.when==="for" && (x.int>=2 || (+x.min)>=90))) o.snacks.unshift("s12");
+    o.snacks=[]; for(let n=0;n<Q.snacks;n++){ const t=pickW(byMeal("snacks").filter(okT),wT,r,o.snacks.map(k=>TPL.find(x=>x[0]===k))); if(t) o.snacks.push(t[0]); }
+    // Harde eller lange økter med lang tid siden forrige måltid: et karborikt mellommåltid 1–2 timer før økta [1]
+    o.okt=[]; const ps=TW.days[i].find(x=>needPre(x)); if(ps){ const t=preTpl(p); if(t) o.okt=[t]; }
     return o;
   });
   return {dinners, days};
@@ -1133,7 +1189,7 @@ function applyProposal(){
     const pr=proposal.days[i];
     const lunchAuto = autoItems(i,"lunsj",p);
     SLOTS.forEach(([k])=>{ if(k!=="middag") md.slots[k]=[]; });
-    ["frokost","lunsj","kveld","snacks"].forEach(k=>{ if(k==="lunsj" && lunchAuto) return; pr[k].forEach(key=>md.slots[k].push({m:tplMeal(key).id, x:1})); });
+    ["frokost","lunsj","kveld","snacks","okt"].forEach(k=>{ if(k==="lunsj" && lunchAuto) return; (pr[k]||[]).forEach(key=>md.slots[k].push({m:tplMeal(key).id, x:1})); });
     // Frukt og grønt: legg til mellommåltider med frukt eller grønnsaker til dagen har minst 500 g [8]
     const fv = TPL.filter(t=>t[2]==="snacks" && t[3].every(([f])=>{ const r=food(f); const top=r && String(r[C.gruppe]).split(".")[0]; return top==="6"||top==="13"; }) && pref(t[0])>0)
       .sort((a,b)=>wP(b[0])-wP(a[0]));
@@ -1147,7 +1203,14 @@ function applyProposal(){
     const freeK=["frokost","lunsj","kveld"].filter(k=>!fixedK.includes(k));
     const goal=goalKcal(i,p);
     const dinner=sumOf([...(autoItems(i,"middag",p)||{items:[]}).items, ...(lunchAuto?lunchAuto.items:[])]);
-    const snack=sumOf(expand([...md.slots.snacks, ...fixedK.flatMap(k=>md.slots[k])]));   // faste måltider skaleres ikke
+    // Kveldsmat bare ved behov: dropp den hvis resten av dagen kan dekke målet uten å skaleres mer enn 1,5 ganger
+    if(M.kveld==="behov" && !fixedK.includes("kveld") && md.slots.kveld.length){
+      const rest=["frokost","lunsj"].filter(k=>!fixedK.includes(k)), m2=sumOf(expand(rest.flatMap(k=>md.slots[k])));
+      const fx=sumOf(expand([...md.slots.snacks, ...md.slots.okt, ...fixedK.flatMap(k=>md.slots[k])]));
+      const d2=sumOf([...(autoItems(i,"middag",p)||{items:[]}).items, ...(lunchAuto?lunchAuto.items:[])]);
+      if(m2.kcal>0 && (goal-d2.kcal-fx.kcal-(dayFuelG(i)*4+(+md.fuel||0)))/m2.kcal <= 1.5){ md.slots.kveld=[]; freeK.splice(freeK.indexOf("kveld"),1); }
+    }
+    const snack=sumOf(expand([...md.slots.snacks, ...md.slots.okt, ...fixedK.flatMap(k=>md.slots[k])]));   // faste måltider skaleres ikke
     const main=sumOf(expand(freeK.flatMap(k=>md.slots[k])));
     const under = dayFuelG(i)*4 + (+md.fuel||0);
     let f = main.kcal>0 ? (goal-dinner.kcal-snack.kcal-under)/main.kcal : 1;
@@ -1155,12 +1218,12 @@ function applyProposal(){
     freeK.forEach(k=>md.slots[k].forEach(e=>e.x=f));
     // Harde og lange dager: karbo prioriteres [1, 10]. Mangler det karbo, legges havregryn til frokosten, og resten skaleres ned igjen.
     const lk=dayLoad(i).k;
-    if((lk==="hard"||lk==="lang"||dayGoal(i)==="restitusjon") && pref("b1")>0){
+    if((lk==="hard"||lk==="lang"||dayGoal(i)==="restitusjon"||beforeLong(i)) && pref("b1")>0){
       const gap=carbGoal(i,p)-dayTot(i,p).karbo;
       if(gap>20){
         const g=Math.min(120, Math.round(gap/0.57/10)*10);
         md.slots.frokost.push({f:"05.003", g, extra:"karbo"});
-        const fixed2=sumOf(expand([...md.slots.snacks, ...fixedK.flatMap(k=>md.slots[k]), {f:"05.003",g}]));
+        const fixed2=sumOf(expand([...md.slots.snacks, ...md.slots.okt, ...fixedK.flatMap(k=>md.slots[k]), {f:"05.003",g}]));
         let f2 = main.kcal>0 ? (goal-dinner.kcal-fixed2.kcal-under)/main.kcal : 1;
         f2 = Math.max(0.5, Math.min(2, Math.round(f2*4)/4));
         freeK.forEach(k=>md.slots[k].forEach(e=>{ if(e.m) e.x=f2; }));
@@ -1189,8 +1252,8 @@ function renderQuiz(){
     prev = `<div class="board"><p class="verdict">Forslag til <em>middager</em></p>
       <div class="scroll"><table><tbody>${proposal.dinners.map(d=>`<tr><td>${DAYS[d.i]}</td><td>${esc(name(d.carb))} og ${esc(name(d.prot).toLowerCase())}</td><td class="small">${esc(tilbFor(d)[0])}</td></tr>`).join("")}</tbody></table></div>
       <p class="verdict" style="font-size:18px">Resten av dagen</p>
-      <div class="scroll"><table><thead><tr><th>Dag</th><th>Frokost</th><th>Lunsj</th><th>Kveldsmat</th><th>Mellommåltider</th></tr></thead><tbody>
-      ${proposal.days.map((d,i)=>`<tr><td>${DAYS[i].slice(0,3)}</td>${["frokost","lunsj","kveld","snacks"].map(k=>`<td style="white-space:normal">${k==="lunsj"&&d.rest?"<i>Rester fra middagen i går</i>":d["fast_"+k]?`<i>Fast: ${esc(mealById(fixedFor(i,k).m).name)}</i>`:(d[k].map(x=>esc(TPL.find(t=>t[0]===x)[1])).join(", ")||"–")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+      <div class="scroll"><table><thead><tr><th>Dag</th><th>Frokost</th><th>Lunsj</th><th>Før økta</th><th>Kveldsmat</th><th>Mellommåltider</th></tr></thead><tbody>
+      ${proposal.days.map((d,i)=>`<tr><td>${DAYS[i].slice(0,3)}</td>${["frokost","lunsj","okt","kveld","snacks"].map(k=>`<td style="white-space:normal">${k==="lunsj"&&d.rest?"<i>Rester fra middagen i går</i>":d["fast_"+k]?`<i>Fast: ${esc(mealById(fixedFor(i,k).m).name)}</i>`:((d[k]||[]).map(x=>esc(TPL.find(t=>t[0]===x)[1])).join(", ")||(k==="kveld"&&M.kveld==="behov"?"ved behov":"–"))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
       <p class="note">Når du bruker forslaget, byttes middagene i familieplanen og måltidene i ukeplanen ut. Mengdene justeres slik at hver dag treffer kalorimålet, og et proteinrikt mellommåltid legges inn hvis proteinet ikke rekker. Faste måltider og restelunsj fra middagen beholdes, og dager med restelunsj får ikke noe annet til lunsj.</p>
       <div class="row"><button class="btn pri" type="button" id="qApply">Bruk forslaget</button><button class="btn" type="button" id="qNew">Nytt forslag</button><button class="btn" type="button" id="qCancel">Avbryt</button></div></div>`;
   }
@@ -1202,6 +1265,7 @@ function renderQuiz(){
         ${grp("Frokost", TPL.filter(t=>t[2]==="frokost").map(t=>prefRow(t[0],t[1])))}
         ${grp("Lunsj", TPL.filter(t=>t[2]==="lunsj").map(t=>prefRow(t[0],t[1])))}
         ${grp("Kveldsmat", TPL.filter(t=>t[2]==="kveld").map(t=>prefRow(t[0],t[1])))}
+        ${grp("Før harde økter", TPL.filter(t=>t[2]==="okt").map(t=>prefRow(t[0],t[1])))}
         ${grp("Mellommåltider", TPL.filter(t=>t[2]==="snacks").map(t=>prefRow(t[0],t[1])))}
       </div>
       <div class="row" style="margin-top:12px;align-items:end">
@@ -1236,7 +1300,7 @@ function weekShop(){
   // Tilbehør til familiens middager (hele gryta)
   S.days.forEach(d=>{ if(!d.on) return; const rows=dayPortions(d), t=tilbFor(d), fx=rows.reduce((a,r)=>a+tilbFactor(r,d),0); t[1].forEach(([id,g])=>add(id,g*fx)); });
   // Dine egne måltider utenom middag (restelunsj er allerede med i middagen)
-  if(p) M.days.forEach(md=>["frokost","lunsj","kveld","snacks"].forEach(k=>expand(md.slots[k]).forEach(it=>add(it.f,it.g))));
+  if(p) M.days.forEach(md=>["frokost","lunsj","okt","kveld","snacks"].forEach(k=>expand(md.slots[k]).forEach(it=>add(it.f,it.g))));
   const rows = Object.keys(sum).filter(id=>sum[id]>=1).map(id=>{ const r=food(id); const g=sum[id]; const step=g<100?10:50;
     return {id, name:foodName(id), grp: r ? (DB.groups[String(r[C.gruppe]).split(".")[0]]||"Annet") : "Annet", g:Math.ceil(g/step)*step}; });
   const groups={}; rows.forEach(r=>(groups[r.grp]=groups[r.grp]||[]).push(r));
@@ -1274,13 +1338,17 @@ function showTab(){
   document.querySelectorAll("#mainTabs [data-tab]").forEach(b=>b.setAttribute("aria-selected", String(b.dataset.tab===(me?"me":"fam"))));
   $("tabFam").hidden=me; $("tabMe").hidden=!me; if(me) renderMe();
 }
+$("meNeed").addEventListener("toggle", e=>{ if(e.target.id==="meTimesD") timesOpen=e.target.open; }, true);
 $("meNeed").addEventListener("input", e=>{
-  if(e.target.id==="meDef"){ M.def=+e.target.value; $("meDefV").textContent=nf(M.def)+" kcal"; }
+  if(e.target.id==="meDef"){ const kg=+e.target.value; M.def=Math.round(kg*KCAL_PER_KG/7); $("meDefV").textContent = kg>0 ? `ned ${nf(kg,2)} kg per uke` : "hold vekta"; }
   if(e.target.id==="meProt"){ M.prot=Math.round(+e.target.value*10)/10; $("meProtV").textContent=nf(M.prot,1)+" g per kg"; }
 });
 $("meNeed").addEventListener("change", e=>{
   if(e.target.id==="meWho") M.who=+e.target.value;
   if(e.target.id==="mePal") M.pal=+e.target.value;
+  if(e.target.dataset.time) M.times[e.target.dataset.time]=e.target.value;
+  if(e.target.id==="meKveld") M.kveld=e.target.value;
+  const td=$("meTimesD"); if(td) timesOpen=td.open;
   save(); renderMe();
 });
 $("meTabs").addEventListener("click", e=>{ const b=e.target.closest("[data-v]"); if(!b) return; M.view=+b.dataset.v; addOpen=null; saveOpen=null; fixOpen=null; save(); renderMe(); });
