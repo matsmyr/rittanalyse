@@ -177,6 +177,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
       <p>Treningsuka lagres for seg i nettleseren, slik at en treningsplanlegger senere kan fylle den inn. Når planen gjelder utøveren, får familiens middager dagtype, mål og om middagen er før eller etter økta fra treningsuka.</p>
             <h3>Påfyll rundt øktene</h3>
       <p>Under økta foreslås karbo etter varighet, slik de felles anbefalingene fra ACSM, Academy of Nutrition and Dietetics og Dietitians of Canada beskriver [1]: under 45 minutter trengs ingenting, 45–75 minutter bare små mengder (her bare ved harde økter), 1–2,5 timer 30–60 g per time, og over 2,5 timer opptil 90 g per time. Hvor i spennet en økt havner etter intensitet, er en antakelse. Drikke: 0,4–0,8 liter per time er et vanlig utgangspunkt, men behovet varierer mye med svette og varme [1]. Før harde eller lange økter: 1–4 g karbo per kg 1–4 timer før. Etter harde eller lange økter: rundt 1 g karbo per kg og 0,3 g protein per kg, som ofte dekkes av neste måltid [1, 2]. Karbo under øktene regnes med i dagens mat og energi. Vi oppgir bare gram og liter, ikke bestemte produkter.</p>
+      <h3>Karbo på harde dager og planlagte utskeielser</h3>
+      <p>Underskuddet legges på hviledager og rolige dager. Harde dager får lite underskudd, og lange dager ingen, slik at karboen kan dekke økta («fuel for the work required») [1, 10]. Mangler forslaget karbo på en hard eller lang dag, legges havregryn til frokosten. Proteinet holdes høyt hver dag. En dag kan merkes som planlagt utskeielse. Med «fordel litt» tas overskuddet igjen på hviledager og rolige dager samme uke, høyst 300 kcal ekstra per dag (antakelse), men ikke på restitusjonsdager, og resten aksepteres. Med «aksepter» planlegges resten av uka som vanlig. Alkohol etter trening svekker muskelproteinsyntesen [11].</p>
 <h3>Næringsinnhold som brukes (per 100 g, Matvaretabellen)</h3>
       <div class="scroll"><table id="foodTable"></table></div>
       <h3>Kilder</h3>
@@ -190,6 +192,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
         <li>Garthe I mfl. Effect of two different weight-loss rates on body composition and strength and power-related performance in elite athletes. Int J Sport Nutr Exerc Metab 2011;21:97–104.</li>
         <li>Helsedirektoratet. Nasjonale kostråd, 2024. <a href="https://www.helsedirektoratet.no/nyheter/dette-bor-du-spise--nye-nasjonale-kostrad-fra-helsedirektoratet">helsedirektoratet.no</a></li>
         <li>Herrmann SD mfl. 2024 Adult Compendium of Physical Activities: a third update of the energy costs of human activities. J Sport Health Sci 2024;13:6–12. <a href="https://pacompendium.com/">pacompendium.com</a></li>
+        <li>Impey SG mfl. Fuel for the work required: a theoretical framework for carbohydrate periodization and the glycogen threshold hypothesis. Sports Med 2018;48:1031–1048.</li>
+        <li>Parr EB mfl. Alcohol ingestion impairs maximal post-exercise rates of myofibrillar protein synthesis following a single bout of concurrent training. PLoS One 2014;9:e88384.</li>
       </ol>
     </details>
   </section>
@@ -676,7 +680,7 @@ function dayGoal(i){
   if(prev==="lang") return "restitusjon";
   return M.def>0 ? "underskudd" : "prestasjon";
 }
-const DEF_W = {hvile:1.25, rolig:1.1, hard:0.5, lang:0.25};   // antakelse: mindre underskudd på harde dager
+const DEF_W = {hvile:1.25, rolig:1.1, hard:0.3, lang:0};   // antakelse: lite underskudd på harde dager og ingen på lange [10]
 function defDay(i){
   if(!M.def) return 0;
   const w=DAYS.map((_,j)=>DEF_W[dayLoad(j).k]), mean=w.reduce((a,b)=>a+b,0)/7;
@@ -817,7 +821,20 @@ function dayItems(i, p){
   const all=[]; SLOTS.forEach(([k])=>{ const a=autoItems(i,k,p); if(a) all.push(...a.items); all.push(...expand(M.days[i].slots[k])); }); return all;
 }
 function need(i, p){ const d=M.days[i]; const base=bmr(p)*M.pal; const tr=trainKcal(i,p); return {base, tren:tr, total: base+tr}; }
-const goalKcal = (i,p) => need(i,p).total - defDay(i);
+const baseGoal = (i,p) => need(i,p).total - defDay(i);
+// ---------- Planlagte utskeielser ----------
+// En dag kan merkes som planlagt utskeielse. Med «fordel litt» tas overskuddet igjen på hviledager og rolige dager
+// samme uke, høyst KOMP_MAX kcal ekstra per dag (antakelse). Aldri på harde eller lange dager. Resten aksepteres.
+const KOMP_MAX = 300;
+if(!M.komp) M.komp = "fordel";
+function festOver(p){ return M.days.reduce((a,d,j)=>a + (d.fest ? Math.max(0, dayTot(j,p).kcal - baseGoal(j,p)) : 0), 0); }
+function kompDays(){ return M.days.map((d,j)=>!d.fest && ["hvile","rolig"].includes(dayLoad(j).k) && dayGoal(j)!=="restitusjon" ? j : -1).filter(j=>j>=0); }
+function extraDef(i,p){
+  if(M.komp!=="fordel" || M.days[i].fest) return 0;
+  const ds=kompDays(); if(!ds.includes(i)) return 0;
+  return Math.min(KOMP_MAX, festOver(p)/ds.length);
+}
+const goalKcal = (i,p) => M.days[i].fest ? baseGoal(i,p) : baseGoal(i,p) - extraDef(i,p);
 
 // ---------- Faste måltider ----------
 // M.fixed = [{id, slot, m (måltid), days:[7 × true/false], only (foreslås ikke andre dager)}]
@@ -948,6 +965,13 @@ function renderDay(){
       ${(()=>{ const ct=carbGoal(i,p); return `<p class="note">Karbo ${nf(Math.round(t.karbo))} g av omtrent ${nf(Math.round(ct))} g (${nf(ct/p.w,1)} g/kg for ${esc(PERIODS[M.period][0].toLowerCase())} og ${esc(dayLoad(i).txt)}).</p>`; })()}
       <p class="note">Protein ${nf(Math.round(t.prot))} g av ${nf(Math.round(M.prot*p.w))} g (${pE(t.prot*4)} % av energien), karbo ${nf(Math.round(t.karbo))} g (${pE(t.karbo*4)} %), fett ${nf(Math.round(t.fett))} g (${pE(t.fett*9)} %)${t.alko>0.5?`, alkohol ${nf(Math.round(t.alko))} g (${pE(t.alko*7)} %)`:""}.</p>
       <p class="note">${t.kcal<goal?`${nf(Math.round((goal-t.kcal)/10)*10)} kcal igjen til målet.`:`${nf(Math.round((t.kcal-goal)/10)*10)} kcal over målet.`}</p>
+      ${(()=>{ const ex=extraDef(i,p); if(d.fest){ const over=Math.max(0,t.kcal-goal), ds=kompDays(), tatt=M.komp==="fordel"?Math.min(over, ds.length*KOMP_MAX):0;
+        return `<p class="note">Planlagt utskeielse. ${over>0?(M.komp==="fordel"?`${nf(Math.round(tatt/10)*10)} kcal tas igjen på ${ds.length} hvile- og rolige dager${over-tatt>10?`, og ${nf(Math.round((over-tatt)/10)*10)} kcal aksepteres`:""}.`:`Overskuddet på ${nf(Math.round(over/10)*10)} kcal aksepteres.`):""}${t.alko>10?" Alkohol svekker restitusjonen etter trening [11]. Legg gjerne en rolig dag eller hviledag dagen etter, og få i deg nok protein.":""}</p>`; }
+        return ex>5 ? `<p class="note">Målet er ${nf(Math.round(ex/10)*10)} kcal lavere i dag for å ta igjen en planlagt utskeielse.</p>` : ""; })()}
+      <div class="row" style="align-items:center">
+        <label style="flex-direction:row;align-items:center;gap:6px;font-weight:400"><input type="checkbox" id="meFest" ${d.fest?"checked":""}> Planlagt utskeielse denne dagen</label>
+        <label style="flex-direction:row;align-items:center;gap:6px;font-weight:400">Overskudd fra utskeielser<select id="meKomp" style="width:auto"><option value="fordel"${M.komp==="fordel"?" selected":""}>Fordel litt på resten av uka</option><option value="aksepter"${M.komp==="aksepter"?" selected":""}>Aksepter, ikke ta igjen</option></select></label>
+      </div>
     </div>
     <details class="card" ${TW.days[i].length?"open":""}><summary style="cursor:pointer;font-weight:600">Trening ${DAYS[i].toLowerCase()}: ${TW.days[i].length?TW.days[i].map(x=>`${TTYPE[x.type][0].toLowerCase()} ${x.min} min`).join(", "):"ingen økter"}</summary>
       ${sessEditor(i)}
@@ -965,7 +989,7 @@ function renderWeek(){
   const T=zero(), r10=x=>nf(Math.round(x/10)*10), gP=M.prot*p.w;
   const rows = DAYS.map((n,i)=>{ const nd=need(i,p).total, g=goalKcal(i,p), t=dayTot(i,p); sN+=nd; sG+=g; sP+=t.kcal; ["prot","karbo","fett"].forEach(k=>T[k]+=t[k]);
     const cg=carbGoal(i,p);
-    return `<tr data-goday2="${i}" style="cursor:pointer"><td>${n}</td><td class="n">${r10(g)}</td><td class="n">${r10(t.kcal)}</td><td class="n">${nf(Math.round(t.prot))} <span class="small">/ ${nf(Math.round(gP))}</span></td><td class="n">${nf(Math.round(t.karbo))} <span class="small">/ ${nf(Math.round(cg))}</span></td><td class="n">${nf(Math.round(t.fett))}</td><td class="n">${r10(nd)}</td><td class="n">${r10(t.kcal-nd)}</td></tr>`; }).join("");
+    return `<tr data-goday2="${i}" style="cursor:pointer"><td>${n}${M.days[i].fest?" (utskeielse)":""}</td><td class="n">${r10(g)}</td><td class="n">${r10(t.kcal)}</td><td class="n">${nf(Math.round(t.prot))} <span class="small">/ ${nf(Math.round(gP))}</span></td><td class="n">${nf(Math.round(t.karbo))} <span class="small">/ ${nf(Math.round(cg))}</span></td><td class="n">${nf(Math.round(t.fett))}</td><td class="n">${r10(nd)}</td><td class="n">${r10(t.kcal-nd)}</td></tr>`; }).join("");
   const bal=sP-sN, kgc=bal/KCAL_PER_KG;
   $("meWeek").innerHTML = `
     <p class="verdict">Over uka er planen <em>${nf(Math.abs(Math.round(bal/10)*10))} kcal ${bal<0?"under":"over"}</em> behovet, omtrent ${nf(Math.abs(kgc),1)} kg ${bal<0?"ned":"opp"}.</p>
@@ -1098,6 +1122,7 @@ function applyProposal(){
   proposal.dinners.forEach(d=>{ S.days[d.i].carb=d.carb; S.days[d.i].prot=d.prot; });
   // Middagen er fast. Resten skaleres slik at dagen treffer kalorimålet, og protein legges til hvis det mangler.
   M.days.forEach((md,i)=>{
+    if(md.fest) return;   // planlagt utskeielse: dagen beholdes slik du har lagt den inn
     const pr=proposal.days[i];
     const lunchAuto = autoItems(i,"lunsj",p);
     SLOTS.forEach(([k])=>{ if(k!=="middag") md.slots[k]=[]; });
@@ -1121,6 +1146,19 @@ function applyProposal(){
     let f = main.kcal>0 ? (goal-dinner.kcal-snack.kcal-under)/main.kcal : 1;
     f = Math.max(0.5, Math.min(2, Math.round(f*4)/4));
     freeK.forEach(k=>md.slots[k].forEach(e=>e.x=f));
+    // Harde og lange dager: karbo prioriteres [1, 10]. Mangler det karbo, legges havregryn til frokosten, og resten skaleres ned igjen.
+    const lk=dayLoad(i).k;
+    if((lk==="hard"||lk==="lang"||dayGoal(i)==="restitusjon") && pref("b1")>0){
+      const gap=carbGoal(i,p)-dayTot(i,p).karbo;
+      if(gap>20){
+        const g=Math.min(120, Math.round(gap/0.57/10)*10);
+        md.slots.frokost.push({f:"05.003", g, extra:"karbo"});
+        const fixed2=sumOf(expand([...md.slots.snacks, ...fixedK.flatMap(k=>md.slots[k]), {f:"05.003",g}]));
+        let f2 = main.kcal>0 ? (goal-dinner.kcal-fixed2.kcal-under)/main.kcal : 1;
+        f2 = Math.max(0.5, Math.min(2, Math.round(f2*4)/4));
+        freeK.forEach(k=>md.slots[k].forEach(e=>{ if(e.m) e.x=f2; }));
+      }
+    }
     const tot=dayTot(i,p), protGoal=M.prot*p.w;
     if(tot.prot < protGoal*0.95){   // for lite protein: bytt et mellommåltid til et proteinrikt
       const ps=TPL.filter(t=>t[4]==="prot" && pref(t[0])>0).sort((a,b)=>wP(b[0])-wP(a[0]))[0];
@@ -1242,6 +1280,8 @@ $("meTabs").addEventListener("click", e=>{ const b=e.target.closest("[data-v]");
 $("meDay").addEventListener("change", e=>{
   if(e.target.dataset.sess){ sessChange(e.target); return; }
   const d=M.days[M.view];
+    if(e.target.id==="meFest"){ d.fest=e.target.checked; save(); renderMe(); return; }
+    if(e.target.id==="meKomp"){ M.komp=e.target.value; save(); renderMe(); return; }
     if(e.target.id==="meFuel"){ d.fuel=Math.max(0,Math.min(5000,+e.target.value||0)); save(); renderMe(); }
 });
 $("meDay").addEventListener("input", e=>{
