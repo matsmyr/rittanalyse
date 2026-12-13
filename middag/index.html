@@ -176,7 +176,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
       <p>Hver dag får en dagtype: hviledag, rolig økt (også styrketrening), hard økt (hard eller intervaller) eller lang økt (minst 2 timer, eller minst 2,5 timer utholdenhet til sammen). Karbomålet for dagen følger dagtypen og hovedmålet [1]. Hovedmålet styrer også underskuddet: i off-season legges det mest på hviledager og rolige dager, og harde og lange dager får lite underskudd, i tråd med rådet om å tilpasse energi og karbo til treningen [1, 3]. Fordelingen mellom dagene (vekt 1,25 hvile, 1,1 rolig, 0,5 hard, 0,25 lang) er en antakelse; snittet over uka blir det underskuddet du har valgt. Proteinmål som foreslås for hovedmålene (2,0 g/kg i off-season, 1,6–1,8 g/kg ellers) ligger innenfor 1,4–2,0 g/kg [2], og høyere protein i underskudd hjelper å holde på muskelmasse [2, 7].</p>
       <p>Treningsuka lagres for seg i nettleseren, slik at en treningsplanlegger senere kan fylle den inn. Når planen gjelder utøveren, får familiens middager dagtype, mål og om middagen er før eller etter økta fra treningsuka.</p>
             <h3>Påfyll rundt øktene</h3>
-      <p>Under økta foreslås karbo etter varighet, slik de felles anbefalingene fra ACSM, Academy of Nutrition and Dietetics og Dietitians of Canada beskriver [1]: under 45 minutter trengs ingenting, 45–75 minutter bare små mengder (her bare ved harde økter), 1–2,5 timer 30–60 g per time, og over 2,5 timer opptil 90 g per time. Hvor i spennet en økt havner etter intensitet, er en antakelse. Drikke: 0,4–0,8 liter per time er et vanlig utgangspunkt, men behovet varierer mye med svette og varme [1]. Før harde eller lange økter: 1–4 g karbo per kg 1–4 timer før. Etter harde eller lange økter: rundt 1 g karbo per kg og 0,3 g protein per kg, som ofte dekkes av neste måltid [1, 2]. Karbo under øktene regnes med i dagens mat og energi. Vi oppgir bare gram og liter, ikke bestemte produkter.</p>
+      <p>Under økta foreslås karbo etter varighet, slik de felles anbefalingene fra ACSM, Academy of Nutrition and Dietetics og Dietitians of Canada beskriver [1]: under 45 minutter trengs ingenting, 45–75 minutter bare små mengder (her bare ved harde økter), 1–2,5 timer 30–60 g per time, og over 2,5 timer opptil 90 g per time. Hvor i spennet en økt havner etter intensitet, er en antakelse. Drikke: 0,4–0,8 liter per time er et vanlig utgangspunkt, men behovet varierer mye med svette og varme [1]. Før økter over 90 minutter: 1–4 g karbo per kg 1–4 timer før, omtrent 1 g/kg per time før økta. Før kortere harde økter holder et mellommåltid med rundt 1 g/kg 1–2 timer før hvis det er lenge siden forrige måltid, og forslaget legger inn et slikt mellommåltid på dager med hard økt før middag. Etter harde eller lange økter: rundt 1 g karbo per kg og 0,3 g protein per kg, som ofte dekkes av neste måltid [1, 2]. Karbo under øktene regnes med i dagens mat og energi. Vi oppgir bare gram og liter, ikke bestemte produkter.</p>
       <h3>Karbo på harde dager og planlagte utskeielser</h3>
       <p>Underskuddet legges på hviledager og rolige dager. Harde dager får lite underskudd, og lange dager ingen, slik at karboen kan dekke økta («fuel for the work required») [1, 10]. Mangler forslaget karbo på en hard eller lang dag, legges havregryn til frokosten. Proteinet holdes høyt hver dag. En dag kan merkes som planlagt utskeielse. Med «fordel litt» tas overskuddet igjen på hviledager og rolige dager samme uke, høyst 300 kcal ekstra per dag (antakelse), men ikke på restitusjonsdager, og resten aksepteres. Med «aksepter» planlegges resten av uka som vanlig. Alkohol etter trening svekker muskelproteinsyntesen [11].</p>
 <h3>Næringsinnhold som brukes (per 100 g, Matvaretabellen)</h3>
@@ -711,12 +711,16 @@ function sessAdvice(x, i, p){
     out.push(`Etter: ${nf(Math.round(0.3*w/5)*5)} g protein innen et par timer [2]${x.when==="for"?", for eksempel i middagen":", for eksempel kveldsmat med melk, yoghurt eller cottage cheese"}.`);
     return out;
   }
-  out.push(big ? `Før: et karborikt måltid 1–4 timer før (1–4 g/kg, ${nf(Math.round(1*w/10)*10)}–${nf(Math.round(4*w/10)*10)} g karbo), med lite fett og fiber.` : `Før: et vanlig måltid noen timer før er nok.`);
+  // Før: 1–4 g/kg 1–4 timer før gjelder økter over 60–90 min, og mengden følger tiden før økta (omtrent 1 g/kg per time) [1].
+  const long=(+x.min)>=90, pre=Math.round(1*w/5)*5;
+  if(long) out.push(`Før: et karborikt måltid 2–4 timer før, omtrent 1 g karbo per kg for hver time før økta (2 timer før: ${nf(Math.round(2*w/10)*10)} g, 3 timer før: ${nf(Math.round(3*w/10)*10)} g), med lite fett og fiber.`);
+  else if(big) out.push(`Før: er det mer enn 3–4 timer siden siste måltid, ta et mellommåltid 1–2 timer før økta med omtrent ${nf(pre)} g karbo (1 g/kg), for eksempel brødskiver med syltetøy og en banan.`);
+  else out.push(`Før: vanlige måltider er nok.`);
   const g=fuelG(x), r=(+x.min>0) ? Math.round(g/((+x.min)/60)/5)*5 : 0;
   out.push(g>0 ? `Under: ${nf(g)} g karbo (${nf(r)} g per time)${x.cho!==undefined&&x.cho!==""&&x.cho!==null?", ditt eget tall":""}, og 0,4–0,8 liter drikke per time, mer i varme. Vanlig mat går fint, for eksempel banan, rosiner eller brødskive med syltetøy.`
     : `Under: ingen karbo nødvendig${(+x.min)>=60?", drikk 0,4–0,8 liter per time":", drikk etter tørst"}.`);
   if(big) out.push(x.when==="for"
-    ? `Etter: middagen dekker restitusjonen hvis den kommer innen 1–2 timer. Ellers et mellommåltid med ${nf(Math.round(1*w/5)*5)} g karbo og ${nf(Math.round(0.3*w/5)*5)} g protein.`
+    ? `Etter: middagen dekker restitusjonen når den kommer innen 1–2 timer. Går det lenger tid, ta et mellommåltid med omtrent ${nf(Math.round(1*w/5)*5)} g karbo og ${nf(Math.round(0.3*w/5)*5)} g protein.`
     : `Etter: kveldsmat med ${nf(Math.round(1*w/5)*5)} g karbo og ${nf(Math.round(0.3*w/5)*5)} g protein, for eksempel grøt med melk eller brødskiver med pålegg og et glass melk.`);
   else out.push(`Etter: vanlige måltider er nok.`);
   return out;
@@ -1061,6 +1065,7 @@ const TPL = [
   ["s9","Et glass melk (3 dl)","snacks",[["01.291",300]],"prot"],
   ["s10","Grønnsaksstaver: gulrot, paprika og agurk","snacks",[["06.036",70],["06.048",70],["06.010",60]],"gronn"],
   ["s11","Pære","snacks",[["06.760",150]]],
+  ["s12","Før økta: to brødskiver med syltetøy og en banan","snacks",[["05.342",80],["06.797",20],["06.525",120]],"pre"],
 ];
 const FISH = ["laks","torsk","sei","reker"], VEG = ["linser","bhvit","bsvart","kidney","kikert","tofu","egg"], RED = ["deig","svin"], WHITE = ["kylling","kalkun"];
 const CARB_FOR = {tortilla:["deig","kylling","kalkun","bsvart","kidney"], pizza:["deig","kylling","kalkun","reker"]};
@@ -1106,7 +1111,9 @@ function propose(){
       if(m==="lunsj" && left){ o[m]=[]; o.rest=true; return; }          // restelunsj: ikke noe annet til lunsj
       if(fixedFor(i,m)){ o[m]=[]; o["fast_"+m]=true; return; }
       const t=pickW(byMeal(m).filter(okT), wT, r, [last[m]]); last[m]=t; o[m]=t?[t[0]]:[]; });
-    o.snacks=[]; for(let n=0;n<Q.snacks;n++){ const t=pickW(byMeal("snacks").filter(okT),wT,r,o.snacks.map(k=>TPL.find(x=>x[0]===k))); if(t) o.snacks.push(t[0]); }
+    o.snacks=[]; for(let n=0;n<Q.snacks;n++){ const t=pickW(byMeal("snacks").filter(t=>okT(t) && t[4]!=="pre"),wT,r,o.snacks.map(k=>TPL.find(x=>x[0]===k))); if(t) o.snacks.push(t[0]); }
+    // Harde eller lange økter før middag: et karborikt mellommåltid 1–2 timer før økta [1]
+    if(pref("s12")>0 && TW.days[i].some(x=>x.type!=="styrke" && x.when==="for" && (x.int>=2 || (+x.min)>=90))) o.snacks.unshift("s12");
     return o;
   });
   return {dinners, days};
