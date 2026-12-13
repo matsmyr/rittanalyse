@@ -30,10 +30,15 @@
 .day.flag{outline:2px solid var(--over)}
 .day h3{font-size:20px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .day h3 span{font:400 13px Barlow,sans-serif;color:var(--mute)}
-.okt{display:grid;grid-template-columns:1.2fr .7fr 1fr 34px;gap:6px;align-items:center}
+.okt{display:grid;grid-template-columns:30px 1.2fr .7fr 1fr 34px;gap:6px;align-items:center}
+.grip{width:30px;min-height:36px;border:0;border-radius:8px;background:var(--line);color:var(--mute);cursor:grab;touch-action:none;font-size:18px;line-height:1;padding:0}
+.okt.dragging{opacity:.35}
+.day.drop{outline:3px dashed var(--cap);outline-offset:-3px}
+.ghost{position:fixed;z-index:60;pointer-events:none;background:var(--acc);color:var(--accInk);font-weight:700;padding:6px 12px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.25);transform:translate(-50%,-120%);white-space:nowrap}
+.daypick{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
 .okt .inp{min-height:36px;font-size:15px;padding:0 6px}
-.okt .x2{grid-column:1/4;display:grid;grid-template-columns:1fr .7fr .9fr;gap:6px}
-.okt .x3{grid-column:1/-1}
+.okt .x2{grid-column:2/5;display:grid;grid-template-columns:1fr .7fr .9fr;gap:6px}
+.okt .x3{grid-column:2/-1}
 .okt+.okt{border-top:1px dashed var(--line);padding-top:8px}
 .map{font-size:13px;color:var(--mute);margin:0}
 .ev{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--acc);color:var(--accInk)}
@@ -212,6 +217,10 @@ td .inp{min-height:36px}
     <input class="inp" id="dlgInp" hidden>
     <div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="dlgNo">Avbryt</button><button type="button" class="btn pri" id="dlgOk">OK</button></div>
   </form>
+</dialog>
+<dialog id="dayDlg" style="border:0;border-radius:14px;padding:18px;max-width:420px;width:calc(100% - 32px);background:var(--card);color:var(--ink)">
+  <div style="display:grid;gap:12px"><p style="margin:0;font-weight:600">Flytt økta til</p><div class="daypick" id="dayPick"></div>
+  <div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="dayNo">Avbryt</button></div></div>
 </dialog>
 <script>
 "use strict";
@@ -457,6 +466,7 @@ function okterHtml(list, d, scope, dato) {
   const ev = dato ? S.hendelser.filter(h => h.dato <= dato && (h.til || h.dato) >= dato) : [];
   return `${ev.length ? `<div>${ev.map(h => `<span class="ev">${EVT[h.type]}: ${esc(h.navn)}</span>`).join(" ")}</div>` : ""}
     ${rows.length ? rows.map(({o, idx}) => `<div class="okt" data-s="${scope}" data-i="${idx}">
+      <button type="button" class="grip" data-grip="${idx}" data-s="${scope}" aria-label="Flytt økta til en annen dag" title="Dra til en annen dag, eller trykk for å velge dag">⠿</button>
       <select class="inp" data-k="type" aria-label="Aktivitet">${Object.entries(ACT).map(([k,v]) => `<option value="${k}"${k===o.type?" selected":""}>${v.navn}</option>`).join("")}</select>
       <input class="inp" type="number" min="5" max="600" step="5" data-k="min" value="${o.min}" aria-label="Minutter" title="Minutter">
       <select class="inp" data-k="int" aria-label="Intensitet">${INT.map(k => `<option value="${k}"${k===o.int?" selected":""}>${INT_TXT[k]}</option>`).join("")}</select>
@@ -491,6 +501,60 @@ function onDayClick(e) {
   sortOk(list); save(); refresh();
 }
 ["days","malDays"].forEach(id => { $(id).addEventListener("change", onDayChange); $(id).addEventListener("click", onDayClick); });
+// ---- Flytt økter: dra i ⠿ til en annen dag (mus og berøring), eller trykk på ⠿ og velg dag
+function moveOkt(scope, idx, day) {
+  const list = editTarget(scope); if (!list || !list[idx] || list[idx].d === day) return;
+  list[idx].d = day; sortOk(list); save(); refresh();
+}
+function pickDay(cur) {
+  return new Promise(res => {
+    const d = $("dayDlg");
+    $("dayPick").innerHTML = DAYS.map((n, i) => `<button type="button" class="btn${i === cur ? " pri" : ""}" data-pd="${i}">${n}</button>`).join("");
+    const done = v => { d.close(); res(v); };
+    $("dayPick").onclick = e => { const b = e.target.closest("[data-pd]"); if (b) done(+b.dataset.pd); };
+    $("dayNo").onclick = () => done(null);
+    d.oncancel = e => { e.preventDefault(); done(null); };
+    d.showModal();
+  });
+}
+let drag = null;
+document.addEventListener("pointerdown", e => {
+  const g = e.target.closest(".grip"); if (!g || e.button > 0) return;
+  e.preventDefault();
+  const row = g.closest(".okt"), day = g.closest(".day");
+  drag = {scope: g.dataset.s, idx: +g.dataset.grip, from: +day.dataset.day, x: e.clientX, y: e.clientY, moved: false, row, over: null, ghost: null, vy: 0, id: e.pointerId};
+  try { g.setPointerCapture(e.pointerId); } catch(err) {}
+});
+document.addEventListener("pointermove", e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+  if (!drag.moved) {
+    drag.moved = true; drag.row.classList.add("dragging");
+    const sel = drag.row.querySelector("[data-k=type]"), mn = drag.row.querySelector("[data-k=min]");
+    drag.ghost = document.createElement("div"); drag.ghost.className = "ghost";
+    drag.ghost.textContent = `${sel.options[sel.selectedIndex].text}, ${mn.value} min`;
+    document.body.appendChild(drag.ghost);
+    const loop = () => { if (!drag) return; if (drag.vy) window.scrollBy(0, drag.vy); requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+  }
+  const gw = drag.ghost.offsetWidth / 2 + 8;
+  drag.ghost.style.left = Math.min(Math.max(e.clientX, gw), window.innerWidth - gw) + "px"; drag.ghost.style.top = e.clientY + "px";
+  const edge = 70, h = window.innerHeight;
+  drag.vy = e.clientY < edge ? -Math.ceil((edge - e.clientY) / 4) : e.clientY > h - edge ? Math.ceil((e.clientY - (h - edge)) / 4) : 0;
+  const el = document.elementFromPoint(e.clientX, e.clientY), day = el && el.closest(`.day[data-s="${drag.scope}"]`);
+  if (drag.over && drag.over !== day) drag.over.classList.remove("drop");
+  drag.over = day; if (day && +day.dataset.day !== drag.from) day.classList.add("drop");
+});
+async function endDrag(e, cancel) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null;
+  d.row.classList.remove("dragging"); if (d.ghost) d.ghost.remove(); if (d.over) d.over.classList.remove("drop");
+  if (cancel) return;
+  if (d.moved) { if (d.over) moveOkt(d.scope, d.idx, +d.over.dataset.day); return; }
+  const to = await pickDay(d.from); if (to !== null) moveOkt(d.scope, d.idx, to);
+}
+document.addEventListener("pointerup", e => endDrag(e, false));
+document.addEventListener("pointercancel", e => endDrag(e, true));
 let activeTab = "sesong";
 function refresh() { if (activeTab === "uke") renderWeek(); if (activeTab === "sesong") renderSeason(); }
 
@@ -588,7 +652,7 @@ function renderMals() {
   $("malEdit").hidden = !m;
   if (m) {
     $("malName").value = m.navn;
-    $("malDays").innerHTML = DAYS.map((n, d) => `<div class="day"><h3>${n}</h3>${okterHtml(m.okter, d, "mal")}<div class="row"><button class="btn s" data-add="${d}" data-s="mal">+ Økt</button></div></div>`).join("");
+    $("malDays").innerHTML = DAYS.map((n, d) => `<div class="day" data-day="${d}" data-s="mal"><h3>${n}</h3>${okterHtml(m.okter, d, "mal")}<div class="row"><button class="btn s" data-add="${d}" data-s="mal">+ Økt</button></div></div>`).join("");
   }
 }
 $("malList").addEventListener("click", async e => {
@@ -717,7 +781,7 @@ function renderWeek() {
     </div>`;
   $("rules").innerHTML = rc.out.length ? `<div class="warnbox"><b>Bryter reglene dine:</b><ul>${rc.out.map(x => `<li>${x}</li>`).join("")}</ul></div>` : "";
 
-  $("days").innerHTML = days.map((dy, d) => `<div class="day${rc.bad.has(d) ? " flag" : ""}">
+  $("days").innerHTML = days.map((dy, d) => `<div class="day${rc.bad.has(d) ? " flag" : ""}" data-day="${d}" data-s="uke">
       <h3>${DAYS[d]} <span>${short(dy.dato)}</span></h3>
       ${okterHtml(wp.okter, d, "uke", dy.dato)}
       <div class="row" style="justify-content:space-between;align-items:center">
