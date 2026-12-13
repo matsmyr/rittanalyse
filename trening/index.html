@@ -100,6 +100,7 @@ td .inp{min-height:36px}
       <p class="small" style="margin:0">Last ned planen som en fil, for eksempel for å flytte den til en annen enhet. Filen blir på din enhet. «Hent fra fil» erstatter planen i denne nettleseren.</p>
       <div class="row">
         <button class="btn" id="exp">Last ned planen (.json)</button>
+        <button class="btn" id="copy">Kopier planen som tekst</button>
         <label class="btn" style="display:inline-flex;align-items:center">Hent fra fil<input type="file" id="imp" accept=".json,application/json" hidden></label>
         <button class="btn" id="wipe">Slett hele planen</button>
       </div>
@@ -205,6 +206,13 @@ td .inp{min-height:36px}
   </section>
 </main>
 
+<dialog id="dlg" style="border:0;border-radius:14px;padding:18px;max-width:420px;width:calc(100% - 32px);background:var(--card);color:var(--ink)">
+  <form method="dialog" style="display:grid;gap:12px" onsubmit="event.preventDefault();document.getElementById('dlgOk').click()">
+    <p id="dlgMsg" style="margin:0;font-weight:600"></p>
+    <input class="inp" id="dlgInp" hidden>
+    <div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="dlgNo">Avbryt</button><button type="button" class="btn pri" id="dlgOk">OK</button></div>
+  </form>
+</dialog>
 <script>
 "use strict";
 const KEY = "trening.v1", TKEY = "utholden.treningsuke.v1";
@@ -279,12 +287,28 @@ function load(d) {
   return x;
 }
 try { S = load(JSON.parse(localStorage.getItem(KEY))); } catch(e) { S = load(null); }
+// En privat forhåndsvisning kan legge en plan i window.STARTPLAN. Den brukes bare når ingenting er lagret.
+if (!S.perioder.length && !Object.keys(S.uker).length && window.STARTPLAN) S = load(JSON.parse(JSON.stringify(window.STARTPLAN)));
 let uid = Date.now();
 const save = () => {
   S.dager = exportDays(); S.oppdatert = new Date().toISOString();
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {}
   writeMiddag();
 };
+
+// ---- Egen dialog (nettleserens confirm/prompt/alert virker ikke overalt)
+function ask(msg, okTxt = "OK", def, info = false) {
+  return new Promise(res => {
+    const d = $("dlg"); $("dlgMsg").textContent = msg; $("dlgOk").textContent = okTxt;
+    const inp = $("dlgInp"); inp.hidden = def === undefined; inp.value = def ?? "";
+    $("dlgNo").hidden = info;
+    const done = v => { d.close(); $("dlgOk").onclick = $("dlgNo").onclick = null; res(v); };
+    $("dlgOk").onclick = () => done(def === undefined ? true : inp.value);
+    $("dlgNo").onclick = () => done(def === undefined ? false : null);
+    d.oncancel = e => { e.preventDefault(); done(def === undefined ? false : null); };
+    d.showModal(); (def === undefined ? $("dlgOk") : inp).focus();
+  });
+}
 
 // ---- Periode og uke
 const sorted = () => [...S.perioder].sort((a,b) => a.start < b.start ? -1 : 1);
@@ -531,10 +555,10 @@ $("perList").addEventListener("change", e => {
   else p[k] = v;
   save(); renderSeason();
 });
-$("perList").addEventListener("click", e => {
+$("perList").addEventListener("click", async e => {
   const id = e.target.dataset.del; if (!id) return;
   const p = S.perioder.find(x => x.id == id);
-  if (!confirm(`Slette perioden «${p.navn}»? Uker du har endret, beholdes.`)) return;
+  if (!await ask(`Slette perioden «${p.navn}»? Uker du har endret, beholdes.`, "Slett")) return;
   S.perioder = S.perioder.filter(x => x.id != id); save(); renderSeason();
 });
 $("newType").innerHTML = Object.entries(PTYPE).map(([k,v]) => `<option value="${k}">${v.navn}</option>`).join("");
@@ -542,8 +566,8 @@ $("addPer").onclick = () => {
   const list = sorted(), start = list.length ? pEnd(list[list.length-1]) : monday(todayIso());
   const p = newPeriod($("newType").value, start); S.perioder.push(p); openIds.add(p.id); save(); renderSeason();
 };
-$("example").onclick = () => {
-  if (S.perioder.length && !confirm("Erstatte periodene med et eksempel? Uker du har endret, og malene beholdes.")) return;
+$("example").onclick = async () => {
+  if (S.perioder.length && !await ask("Erstatte periodene med et eksempel? Uker du har endret, og malene beholdes.", "Erstatt")) return;
   let start = monday(todayIso()); S.perioder = [];
   for (const [t, u] of [["off",12],["grunn",12],["bygg",8],["taper",2],["konk",12],["overgang",4]]) {
     const p = newPeriod(t, start); p.uker = u; S.perioder.push(p); start = pEnd(p);
@@ -567,12 +591,12 @@ function renderMals() {
     $("malDays").innerHTML = DAYS.map((n, d) => `<div class="day"><h3>${n}</h3>${okterHtml(m.okter, d, "mal")}<div class="row"><button class="btn s" data-add="${d}" data-s="mal">+ Økt</button></div></div>`).join("");
   }
 }
-$("malList").addEventListener("click", e => {
+$("malList").addEventListener("click", async e => {
   const ed = e.target.dataset.medit, dl = e.target.dataset.mdel;
   if (ed) { editMal = editMal == ed ? null : +ed; renderMals(); }
   if (dl) {
     const m = S.maler.find(x => x.id == dl);
-    if (!confirm(`Slette malen «${m.navn}»? Perioder som bruker den, går over til forslag ut fra tallene.`)) return;
+    if (!await ask(`Slette malen «${m.navn}»? Perioder som bruker den, går over til forslag ut fra tallene.`, "Slett")) return;
     S.maler = S.maler.filter(x => x.id != dl); S.perioder.forEach(p => { if (p.mal == dl) p.mal = ""; });
     if (editMal == dl) editMal = null; save(); renderSeason();
   }
@@ -703,19 +727,19 @@ function renderWeek() {
     </div>`).join("");
 }
 $("wGoal").addEventListener("change", e => { ensureOwn().maal = e.target.value; save(); });
-$("regen").onclick = () => {
-  if (S.uker[cur] && !confirm("Erstatte endringene dine i denne uka med forslaget fra perioden?")) return;
+$("regen").onclick = async () => {
+  if (S.uker[cur] && !await ask("Erstatte endringene dine i denne uka med forslaget fra perioden?", "Erstatt")) return;
   delete S.uker[cur]; save(); renderWeek();
 };
-$("minWeek").onclick = () => {
+$("minWeek").onclick = async () => {
   const pi = periodAt(cur), base = pi ? proposal(pi.p, pi.i) : weekPlan(cur).okter;
-  if (S.uker[cur] && !confirm("Erstatte uka med en minimumsuke?")) return;
+  if (S.uker[cur] && !await ask("Erstatte uka med en minimumsuke?", "Erstatt")) return;
   S.uker[cur] = {maal: "Minimumsuke", minimum: true, okter: minimal(base)}; save(); renderWeek();
 };
-$("saveMal").onclick = () => {
-  const navn = prompt("Navn på malen", "Min ukemal"); if (navn === null) return;
+$("saveMal").onclick = async () => {
+  const navn = await ask("Navn på malen", "Lagre", "Min ukemal"); if (navn === null) return;
   const m = {id: ++uid, navn: navn || "Min ukemal", okter: weekPlan(cur).okter.map(o => ({...o}))};
-  S.maler.push(m); save(); alert(`Malen «${m.navn}» er lagret. Velg den i en periode under Sesongplan.`);
+  S.maler.push(m); save(); await ask(`Malen «${m.navn}» er lagret. Velg den i en periode under Sesongplan.`, "OK", undefined, true);
 };
 $("prev").onclick = () => { cur = addD(cur, -7); renderWeek(); };
 $("next").onclick = () => { cur = addD(cur, 7); renderWeek(); };
@@ -798,17 +822,21 @@ $("exp").onclick = () => {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `treningsplan-${todayIso()}.json`; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText(JSON.stringify(S)); await ask("Planen er kopiert. Lim den inn i en tekstfil for å ta vare på den.", "OK", undefined, true); }
+  catch(e) { await ask("Fikk ikke kopiert her. Prøv «Last ned planen».", "OK", undefined, true); }
+};
 $("imp").addEventListener("change", async e => {
   const f = e.target.files[0]; if (!f) return;
   try {
     const d = JSON.parse(await f.text());
     if (!d || !Array.isArray(d.perioder)) throw 0;
-    if ((S.perioder.length || Object.keys(S.uker).length) && !confirm("Erstatte planen i denne nettleseren med planen i filen?")) return;
+    if ((S.perioder.length || Object.keys(S.uker).length) && !await ask("Erstatte planen i denne nettleseren med planen i filen?", "Erstatt")) return;
     S = load(d); save(); renderAll();
-  } catch(err) { alert("Fant ingen treningsplan i filen."); }
+  } catch(err) { await ask("Fant ingen treningsplan i filen.", "OK", undefined, true); }
   e.target.value = "";
 });
-$("wipe").onclick = () => { if (confirm("Slette hele treningsplanen i denne nettleseren?")) { S = load(null); save(); renderAll(); } };
+$("wipe").onclick = async () => { if (await ask("Slette hele treningsplanen i denne nettleseren? Dette kan ikke angres.", "Slett")) { S = load(null); save(); renderAll(); } };
 
 // ---- Faner
 function showTab(t) {
