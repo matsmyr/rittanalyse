@@ -620,6 +620,9 @@ const TTYPE = {sykkel:["Sykkel",[6.8,8.0,10.0,12.0]], lop:["Løping",[8.5,9.3,11
 const INTS = ["Rolig","Moderat","Hard","Intervaller eller konkurranse"];
 const PERIODS = {off:["Off-season: styrke og vektnedgang",400,2.0], grunn:["Grunntrening",250,1.8], sesong:["Sesong: prestasjon",0,1.6], vedl:["Vedlikehold",0,1.6]};
 if(!M.period){ M.period = "off"; if(M.sample){ M.def = PERIODS.off[1]; M.prot = PERIODS.off[2]; } }
+// Fra Treningsplanleggeren kommer også hovedmålet for uka (periode). Bytter det, følger underskudd og protein med.
+if(TW.kilde==="treningsplanlegger" && PERIODS[TW.periode] && TW.periode!==M.period){
+  M.period = TW.periode; M.def = PERIODS[M.period][1]; M.prot = PERIODS[M.period][2]; }
 // Energi for én økt: målt hvis oppgitt, ellers (MET − 1) × kg × timer. Hvilen er allerede med i behovet.
 const sessKcal = (x,p) => +x.kcal>0 ? +x.kcal : (TTYPE[x.type][1][x.int]-1) * (+p.w) * (+x.min||0)/60;
 const trainKcal = (i,p) => TW.days[i].length ? TW.days[i].reduce((a,x)=>a+sessKcal(x,p),0) : (+M.days[i].tr||0);
@@ -679,7 +682,7 @@ function renderTrain(){
     ${DAYS.map((n,i)=>`<tr data-goday="${i}" style="cursor:pointer"><td>${n}</td><td style="white-space:normal">${TW.days[i].map(x=>`${TTYPE[x.type][0]}, ${INTS[x.int].toLowerCase()}, ${x.min} min`).join("<br>")||"–"}</td>
       <td class="n">${nf(Math.round(trainKcal(i,p)/10)*10)} kcal</td><td>${dayLoad(i).txt}</td><td>${GOAL_TXT[dayGoal(i)]}</td><td class="n">${nf(Math.round(defDay(i)/10)*10)} kcal</td></tr>`).join("")}
     </tbody></table></div>
-    <p class="small" style="margin:0">Trykk på en dag for å legge inn økter. Energien beregnes fra aktivitet, intensitet, varighet og vekt, eller fra målt kcal. For sykling er kJ fra wattmåleren omtrent lik kcal brukt. ${window.TRAIN_SYNC?"Familiens middager får trening og mål fra denne uka.":""}</p>`;
+    <p class="small" style="margin:0">${TW.kilde==="treningsplanlegger"?`Uka${TW.uke?` som starter ${esc(String(TW.uke).split("-").reverse().join("."))}`:""} og hovedmålet er hentet fra <a href="../trening/">Treningsplanleggeren</a>. Endrer du øktene her, kan de bli skrevet over neste gang Treningsplanleggeren lagrer uka. `:""}Trykk på en dag for å legge inn økter. Energien beregnes fra aktivitet, intensitet, varighet og vekt, eller fra målt kcal. For sykling er kJ fra wattmåleren omtrent lik kcal brukt. ${window.TRAIN_SYNC?"Familiens middager får trening og mål fra denne uka.":""}</p>`;
 }
 document.getElementById("meTrain").addEventListener("change", e=>{
   if(e.target.id!=="mePeriod") return; M.period=e.target.value; M.def=PERIODS[M.period][1]; M.prot=PERIODS[M.period][2]; save(); renderMe(); });
