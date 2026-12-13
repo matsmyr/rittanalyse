@@ -63,7 +63,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   <section class="band" id="husstand">
     <h2 class="sech">1. Husstanden</h2>
     <div class="card">
-      <p class="small" style="margin:0">Én person kan være utøver. Voksne uten mål får en vanlig porsjon. Barn trenger bare alder. Voksne får hele stykker (minst én filet, lefse eller ett egg), og hele pakker kjøttdeig deles nærmere likt mellom de voksne. «Foretrekker» flytter litt av proteinkilden til den som heller vil ha mer protein. Den andre får mer karbo i stedet, med omtrent samme energi.</p>
+      <p class="small" style="margin:0">Én person kan være utøver. Voksne uten mål får en vanlig porsjon. Barn trenger bare alder. Voksne får hele stykker (minst én filet, lefse eller ett egg), og en hel pakke kjøttdeig spises opp. Proteinkilden deles etter proteinbehovet: utøveren etter sine g/kg, andre voksne etter 1,0 g/kg (eller det som er valgt i deres ukeplan). «Foretrekker» flytter litt av proteinkilden til den som heller vil ha mer protein. Den andre får mer karbo i stedet, med omtrent samme energi.</p>
       <div class="people" id="people"></div>
       <div class="row noprint">
         <button class="btn" type="button" id="addAdult">Legg til voksen</button>
@@ -249,7 +249,8 @@ const PROT_GKG = {prestasjon:1.6, restitusjon:1.8, underskudd:2.0};             
 const MEAL_C = {prestasjon:[1.0,1.2,1.3,1.5], restitusjon:[1.2,1.4,1.5,1.7], underskudd:[0.7,0.9,1.0,1.2]}; // middagen, g/kg
 const MEAL_C_AFTER = 0.2;                                     // tillegg når middagen spises etter økta, g/kg
 const MEAL_P = {prestasjon:0.4, restitusjon:0.4, underskudd:0.5}; // middagen, g/kg
-const PAL = 1.6, DINNER_E = 0.30, E_CARB = 0.50, E_PROT = 0.18, COVER = 0.80;
+const PAL = 1.6, DINNER_E = 0.30, E_CARB = 0.50, COVER = 0.80;
+const ADULT_PROT = 1.0, DINNER_P = 0.30;   // voksne uten mål: 1,0 g protein per kg per dag (NNR2023 anbefaler minst 0,83), middagen gir 30 %
 const KIDS_MARGIN = 1.10;
 // Pakker. sizes = vanlige pakkestørrelser i gram (sjekket i norske nettbutikker desember 2026, kan endres av brukeren).
 // unit = vekt per stk (filet, egg, lefse) når hele stykker brukes. whole = hele pakker brukes til hver middag.
@@ -317,6 +318,9 @@ function energyKcal(p){
   const bmr = 10*(+p.w) + 6.25*(+p.h) - 5*(+p.age) + (p.sex==="m" ? 5 : -161);
   return bmr*PAL;
 }
+// Protein til middag for voksne uten mål: g/kg fra personens egen ukeplan, ellers 1,0 g/kg
+const adultProtGkg = p => (p.role!=="barn" && S.others && S.others[p.id] && +S.others[p.id].prot>0) ? +S.others[p.id].prot : ADULT_PROT;
+const adultProtDinner = p => p.role==="barn" ? energyKcal(p)*DINNER_E*0.18/4 : adultProtGkg(p)*(+p.w)*DINNER_P;
 // Protein regnes ut fra målvekta når den er satt og lavere enn vekta nå (fett trenger ikke protein)
 const protW = w => (S.me && +S.me.mal>0 && +S.me.mal<w) ? +S.me.mal : w;
 // Middagens mål i g karbo og g protein for én person én dag
@@ -330,7 +334,8 @@ function dinnerTarget(p, d){
     return {C, P: MEAL_P[d.goal]*pw/COVER, Pshow: MEAL_P[d.goal]*pw, dayC: CARB_GKG[d.goal][t]*w, dayP: (S.me && S.me.prot ? S.me.prot : PROT_GKG[d.goal])*pw};   // proteinmålet fra «Min ukeplan» når det er satt
   }
   const e = energyKcal(p)*DINNER_E;
-  return {C: e*E_CARB/4, P: e*E_PROT/4};
+  // Som for utøveren dekker proteinkilden hele middagens protein (deles på COVER), så deles gryta etter proteinbehovet
+  return {C: e*E_CARB/4, P: adultProtDinner(p)/(p.role==="barn" ? 1 : COVER)};
 }
 // Gram av karbokilde (x) og proteinkilde (y). Proteinkilden dekker proteinmålet alene.
 // Karbokilden dekker karbomålet, fratrukket karbo i proteinkilden (bønner, linser).
@@ -491,7 +496,6 @@ $("week").addEventListener("change", e=>{
 const DEL_TXT = {likt:"Etter behov", karbo:"Mer karbo", protein:"Mer protein"};
 const DEL_W = {likt:1, karbo:0.9, protein:1.1};
 const DEL_BIAS = {likt:0, karbo:-0.35, protein:0.35};
-const SHARE_EVEN = 0.6;   // hvor mye hele pakker trekkes mot lik deling mellom voksne (antakelse ut fra vanlig praksis)
 const kcal100 = k => { const id = MVT_ID[k], r = (typeof DB!=="undefined" && DB && DB.byId && id) ? DB.byId[id] : null;
   return r && +r[3] ? +r[3] : 4*(FOOD[k][2]+FOOD[k][3]); };
 // Hele stykker per person. sign=+1 for proteinkilden, -1 for karbokilden (den som vil ha mer karbo runder opp lefser)
@@ -519,7 +523,7 @@ function dayPortions(d){
   if(P.unit) pp = unitShare(all, d.prot, "ry", 1);
   else {
     const sumA = adults.reduce((a,r)=>a+r.ry,0), mean = adults.length ? sumA/adults.length : 0;
-    adults.forEach(r=>{ r.ryw = (P.whole ? (1-SHARE_EVEN)*r.ry + SHARE_EVEN*mean : r.ry) * (DEL_W[r.p.del]||1); });
+    adults.forEach(r=>{ r.ryw = r.ry * (DEL_W[r.p.del]||1); });
     const sumW = adults.reduce((a,r)=>a+r.ryw,0);
     adults.forEach(r=>{ r.ryd = sumW>0 ? r.ryw*sumA/sumW : r.ry; });
     all.forEach(r=>{ if(r.ryd===undefined) r.ryd = r.ry; });
@@ -978,9 +982,9 @@ if(window.STARTFAST && M.startfast!==window.STARTFAST.id){
   M.startfast = window.STARTFAST.id; M.sample=false; M.fixedPending = true;
 }
 // Deling av gryta fra forhåndsvisningen (etter rolle), legges inn én gang
-if(window.STARTFAST && window.STARTFAST.del && !S.delStart){
-  S.people.forEach(p=>{ const v=window.STARTFAST.del[p.role]; if(v && !p.del) p.del=v; });
-  S.delStart=true; save(); renderPeople(); renderAll();
+if(window.STARTFAST && window.STARTFAST.del && S.delStart!==window.STARTFAST.del.v){
+  S.people.forEach(p=>{ const v=window.STARTFAST.del[p.role]; if(v) p.del=v; });
+  S.delStart=window.STARTFAST.del.v; save(); renderPeople(); renderAll();
 }
 
 // ---------- Visning ----------
@@ -1071,7 +1075,7 @@ function renderDay(){
     return `<div class="card">
       <div class="row" style="justify-content:space-between"><h3 style="font-size:20px">${lab}</h3><span class="small">${nf(Math.round(st.kcal))} kcal · ${nf(Math.round(st.prot))} g protein</span></div>
       ${(()=>{ const fx=fixedFor(i,k); return fx && !(k==="lunsj"&&a) ? `<p class="small" style="margin:0">Fast måltid ${daysTxt(fx.days)}: ${esc(mealById(fx.m).name)}.</p>` : ""; })()}
-      ${a?`<p class="small" style="margin:0"><b>${esc(a.title)}.</b> ${a.items.map(it=>`${esc(foodName(it.f).replace(/,.*$/,"").toLowerCase())} ${nf(it.g)} g`).join(", ")}. Endres under «Familiens middager».</p>${(k==="middag"||k==="lunsj")&&!isAth()?`<p class="small" style="margin:0">Slik regnes porsjonen: middagen skal gi omtrent ${nf(DINNER_E*100)} % av energibehovet for dagen (${nf(Math.round(energyKcal(p)/10)*10)} kcal etter alder, kjønn og vekt [4]), med ${nf(E_CARB*100)} % av energien fra karbo og ${nf(E_PROT*100)} % fra protein. Det gir ${nf(Math.round(energyKcal(p)*DINNER_E*E_CARB/4))} g karbo og ${nf(Math.round(energyKcal(p)*DINNER_E*E_PROT/4))} g protein, der proteinkilden dekker ${nf(COVER*100)} % og resten kommer fra tilbehøret.${k==="lunsj"?" Restelunsj er samme porsjon som middagen.":""}</p>`:""}`:""}
+      ${a?`<p class="small" style="margin:0"><b>${esc(a.title)}.</b> ${a.items.map(it=>`${esc(foodName(it.f).replace(/,.*$/,"").toLowerCase())} ${nf(it.g)} g`).join(", ")}. Endres under «Familiens middager».</p>${(k==="middag"||k==="lunsj")&&!isAth()?`<p class="small" style="margin:0">Slik regnes porsjonen: middagen skal gi omtrent ${nf(DINNER_E*100)} % av energibehovet for dagen (${nf(Math.round(energyKcal(p)/10)*10)} kcal etter alder, kjønn og vekt [4]), med ${nf(E_CARB*100)} % av energien fra karbo. Protein regnes fra vekta: ${nf(adultProtGkg(p),1)} g per kg per dag (valget under «Protein» i ukeplanen), og middagen gir ${nf(DINNER_P*100)} % av det. Det gir ${nf(Math.round(energyKcal(p)*DINNER_E*E_CARB/4))} g karbo og ${nf(Math.round(adultProtDinner(p)))} g protein. Proteinkilden dekker proteinet, og karbokilden dekker ${nf(COVER*100)} % av karboen. Resten kommer fra tilbehøret.${k==="lunsj"?" Restelunsj er samme porsjon som middagen.":""}</p>`:""}`:""}
       ${k==="okt"&&sess(i).length?`${sess(i).map(x=>`<div><p style="margin:0 0 4px;font-weight:600">${esc(TTYPE[x.type][0])}, ${esc(INTS[x.int].toLowerCase())}, ${x.min} min${x.kl?`, kl. ${esc(x.kl)}`:x.type==="styrke"?"":`, ${x.when==="for"?"før":"etter"} middag`}</p><ul class="small" style="margin:0;padding-left:18px">${sessAdvice(x,i,p).map(a=>`<li>${a}</li>`).join("")}</ul></div>`).join("")}
         <p class="small" style="margin:0">${dayFuelG(i)>0?`Karbo under øktene (${nf(dayFuelG(i))} g, ${nf(Math.round(dayFuelG(i)*4))} kcal) telles med i dagen. `:""}Mengden under økta endres i feltet «Karbo under (g)» i treningen over. Bare gram og liter, ingen bestemte produkter.${list.length?" Maten under står i planen.":""}</p>`:""}
       ${k==="middag"&&!a&&!S.days[i].on?`<p class="small" style="margin:0">Ute eller take away denne dagen. Legg inn det du spiser.</p>`:""}
