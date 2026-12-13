@@ -169,7 +169,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
       <p>Svarene i quizen styrer hvor ofte hver råvare og hvert måltid blir foreslått: «Liker godt» teller tre ganger så mye som «Greit», og «Ikke» foreslås aldri. Antall fiskemiddager velges selv, og minst én av dem blir laks hvis du ikke har sagt nei til laks, fordi kostrådene anbefaler fet fisk. Rødt kjøtt foreslås høyst to dager i uka (kostrådene: inntil 350 g per uke). Fullkornsvarianter foreslås litt oftere. Middagen er fast, og frokost, lunsj og kveldsmat skaleres slik at dagen treffer kalorimålet. Rekker ikke proteinet, byttes et mellommåltid ut med et proteinrikt. Måltidsmalene er vanlige norske måltider med mengder for én voksen, og mengdene er antakelser. Faste måltider (for eksempel samme frokost hver hverdag) legges inn som de er og skaleres ikke. Resten av dagen tilpasses dem. Er et fast måltid merket «bare disse dagene», foreslås ikke hovedingrediensen andre dager. Dager med restelunsj fra middagen får ikke noe annet foreslått til lunsj.</p>
       <h3>Min ukeplan</h3>
       <p>Energibehovet er hvilestoffskiftet fra Mifflin-St Jeor [5] ganget med et aktivitetsnivå for hverdagen (1,4, 1,6 eller 1,8, som i de nordiske anbefalingene [4]). Energien brukt på trening legges til, og det du spiser rundt økta trekkes fra. For sykling er arbeidet i kJ fra en wattmåler omtrent lik kcal brukt, fordi kroppen utnytter rundt en firedel av energien og 1 kcal er 4,18 kJ (tommelfingerregel). Underskuddet trekkes fra behovet. Omregningen til kroppsvekt bruker 7 700 kcal per kg, som er en forenkling.</p>
-      <p>Proteinmålet velges mellom 0,8 og 2,4 g per kg. De nordiske anbefalingene har 0,83 g/kg som anbefalt inntak for voksne [4], og ISSN anbefaler 1,4–2,0 g/kg for folk som trener [2].</p>
+      <p>Proteinmålet velges mellom 0,8 og 2,4 g per kg. De nordiske anbefalingene har 0,83 g/kg som anbefalt inntak for voksne [4], og ISSN anbefaler 1,4–2,0 g/kg for folk som trener [2]. Er målvekta satt og lavere enn vekta nå, regnes proteinet ut fra målvekta. Anbefalingene i g/kg bygger mest på studier av ganske slanke utøvere, og fettvev trenger ikke protein, så for dem som har mer fett å gå ned, er målvekt eller fettfri masse et bedre grunnlag [2].</p>
       <p>Næringsinnholdet i all mat i ukeplanen er fra Matvaretabellen [6], som ligger i appen og ikke hentes fra nettet. Kostrådene sammenlignes med NNR 2023 [4] og Helsedirektoratets kostråd [8]: protein 10–20 %, fett 25–40 %, mettet fett under 10 %, karbohydrat 45–60 % og tilsatt sukker under 10 % av energien, kostfiber minst 25 g (kvinner) eller 35 g (menn) per dag, høyst 2,3 g natrium (5,75 g salt) per dag, 500–800 g grønnsaker, frukt og bær per dag, 300–450 g fisk og inntil 350 g rødt kjøtt per uke, og at alkohol bør unngås.</p>
       <h3>Treningsuka og hovedmål</h3>
       <p>Energien i en økt er målt kcal hvis du skriver det inn. Ellers beregnes den som (MET − 1) × kroppsvekt × timer, med MET-verdier fra 2024 Adult Compendium of Physical Activities [9]. Vi trekker fra 1 MET fordi hvilen allerede er med i behovet. For sykling er kJ fra wattmåleren omtrent lik kcal brukt (tommelfingerregel). Intensiteten er en grov inndeling, så beregnet energi er usikker; målt energi er bedre.</p>
@@ -317,6 +317,8 @@ function energyKcal(p){
   const bmr = 10*(+p.w) + 6.25*(+p.h) - 5*(+p.age) + (p.sex==="m" ? 5 : -161);
   return bmr*PAL;
 }
+// Protein regnes ut fra målvekta når den er satt og lavere enn vekta nå (fett trenger ikke protein)
+const protW = w => (S.me && +S.me.mal>0 && +S.me.mal<w) ? +S.me.mal : w;
 // Middagens mål i g karbo og g protein for én person én dag
 function dinnerTarget(p, d){
   if(p.role==="utover"){
@@ -324,7 +326,8 @@ function dinnerTarget(p, d){
     const after = d.train!=="hvile" && d.when==="etter";
     const C = (MEAL_C[d.goal][t] + (after ? MEAL_C_AFTER : 0)) * w;
     // Proteinkilden skal gi hele middagens protein for utøveren, derfor deles det på COVER her
-    return {C, P: MEAL_P[d.goal]*w/COVER, Pshow: MEAL_P[d.goal]*w, dayC: CARB_GKG[d.goal][t]*w, dayP: (S.me && S.me.prot ? S.me.prot : PROT_GKG[d.goal])*w};   // proteinmålet fra «Min ukeplan» når det er satt
+    const pw = protW(w);
+    return {C, P: MEAL_P[d.goal]*pw/COVER, Pshow: MEAL_P[d.goal]*pw, dayC: CARB_GKG[d.goal][t]*w, dayP: (S.me && S.me.prot ? S.me.prot : PROT_GKG[d.goal])*pw};   // proteinmålet fra «Min ukeplan» når det er satt
   }
   const e = energyKcal(p)*DINNER_E;
   return {C: e*E_CARB/4, P: e*E_PROT/4};
@@ -944,8 +947,11 @@ function renderNeed(){
       </div>
       <p class="small" style="margin:0">Tidene brukes til råd om når du bør spise før øktene. Skriv også inn når økta starter, under treningen for dagen.</p>
     </details>
-    <label>Protein per dag: <b id="meProtV">${nf(M.prot,1)} g per kg</b> (${nf(Math.round(M.prot*w))} g)
+    <label>Protein per dag: <b id="meProtV">${nf(M.prot,1)} g per kg</b> (${nf(Math.round(M.prot*protW(w)))} g${protW(w)<w?`, regnet fra målvekta ${nf(protW(w))} kg`:""})
       <input type="range" id="meProt" min="0.8" max="2.4" step="0.1" value="${M.prot}" style="width:100%;accent-color:var(--acc)"></label>
+    <label>Målvekt (kg), valgfritt<input class="inp" id="meMal" type="number" inputmode="decimal" min="30" max="250" step="0.5" value="${+M.mal||""}" placeholder="${nf(w)}" style="width:140px"></label>
+    ${+M.mal>0 && +M.mal<w ? (()=>{ const tw=+M.mal, q={...p, w:tw}, trAvg=DAYS.reduce((a,_,j)=>a+trainKcal(j,p),0)/7*tw/w, keep=bmr(q)*M.pal+trAvg;
+      return `<p class="small" style="margin:0">Proteinet regnes ut fra målvekta. For å holde ${nf(tw)} kg med samme trening trenger du omtrent ${nf(Math.round(keep/50)*50)} kcal per dag i snitt, rundt ${nf(Math.round((n.base+trAvg*w/tw-keep)/10)*10)} kcal mindre enn behovet ditt nå. Når du er framme, oppdater vekta i husstanden og sett vektmålet til «hold vekta».</p>`; })() : ""}
     <p class="small" style="margin:0">De nordiske anbefalingene sier minst 0,83 g/kg for voksne. ISSN anbefaler 1,4–2,0 g/kg for folk som trener, og noen studier bruker opptil 2,4 g/kg ved underskudd.</p>
     ${warn.map(t=>`<p class="warn">${esc(t)}</p>`).join("")}`;
 }
@@ -1019,7 +1025,7 @@ function renderDay(){
     <div class="board">
       <p class="verdict">${DAYS[i]}: planlagt <em>${nf(Math.round(t.kcal/10)*10)} kcal</em> av målet <em>${nf(Math.round(goal/10)*10)} kcal</em></p>
       ${(()=>{ const ct=carbGoal(i,p); return `<p class="note">Karbo ${nf(Math.round(t.karbo))} g av omtrent ${nf(Math.round(ct))} g (${nf(ct/p.w,1)} g/kg for ${esc(PERIODS[M.period][0].toLowerCase())} og ${esc(dayLoad(i).txt)}).</p>`; })()}
-      <p class="note">Protein ${nf(Math.round(t.prot))} g av ${nf(Math.round(M.prot*p.w))} g (${pE(t.prot*4)} % av energien), karbo ${nf(Math.round(t.karbo))} g (${pE(t.karbo*4)} %), fett ${nf(Math.round(t.fett))} g (${pE(t.fett*9)} %)${t.alko>0.5?`, alkohol ${nf(Math.round(t.alko))} g (${pE(t.alko*7)} %)`:""}.</p>
+      <p class="note">Protein ${nf(Math.round(t.prot))} g av ${nf(Math.round(M.prot*protW(+p.w)))} g (${pE(t.prot*4)} % av energien), karbo ${nf(Math.round(t.karbo))} g (${pE(t.karbo*4)} %), fett ${nf(Math.round(t.fett))} g (${pE(t.fett*9)} %)${t.alko>0.5?`, alkohol ${nf(Math.round(t.alko))} g (${pE(t.alko*7)} %)`:""}.</p>
       <p class="note">${t.kcal<goal?`${nf(Math.round((goal-t.kcal)/10)*10)} kcal igjen til målet.`:`${nf(Math.round((t.kcal-goal)/10)*10)} kcal over målet.`}</p>
       ${(()=>{ const ex=extraDef(i,p); if(d.fest){ const over=Math.max(0,t.kcal-goal), ds=kompDays(), tatt=M.komp==="fordel"?Math.min(over, ds.length*KOMP_MAX):0;
         return `<p class="note">Planlagt utskeielse. ${over>0?(M.komp==="fordel"?`${nf(Math.round(tatt/10)*10)} kcal tas igjen på ${ds.length} hvile- og rolige dager${over-tatt>10?`, og ${nf(Math.round((over-tatt)/10)*10)} kcal aksepteres`:""}.`:`Overskuddet på ${nf(Math.round(over/10)*10)} kcal aksepteres.`):""}${t.alko>10?" Alkohol svekker restitusjonen etter trening [11]. Legg gjerne en rolig dag eller hviledag dagen etter, og få i deg nok protein.":""}</p>`; }
@@ -1042,7 +1048,7 @@ function renderDay(){
 function renderWeek(){
   const p=who(); if(!p||!DB){ $("meWeek").innerHTML=""; return; }
   let sN=0,sG=0,sP=0, planned=0;
-  const T=zero(), r10=x=>nf(Math.round(x/10)*10), gP=M.prot*p.w;
+  const T=zero(), r10=x=>nf(Math.round(x/10)*10), gP=M.prot*protW(+p.w);
   const rows = DAYS.map((n,i)=>{ const nd=need(i,p).total, g=goalKcal(i,p), t=dayTot(i,p); sN+=nd; sG+=g; sP+=t.kcal; ["prot","karbo","fett"].forEach(k=>T[k]+=t[k]);
     const cg=carbGoal(i,p);
     return `<tr data-goday2="${i}" style="cursor:pointer"><td>${n}${M.days[i].fest?" (utskeielse)":""}</td><td class="n">${r10(g)}</td><td class="n">${r10(t.kcal)}</td><td class="n">${nf(Math.round(t.prot))} <span class="small">/ ${nf(Math.round(gP))}</span></td><td class="n">${nf(Math.round(t.karbo))} <span class="small">/ ${nf(Math.round(cg))}</span></td><td class="n">${nf(Math.round(t.fett))}</td><td class="n">${r10(nd)}</td><td class="n">${r10(t.kcal-nd)}</td></tr>`; }).join("");
@@ -1229,7 +1235,7 @@ function applyProposal(){
         freeK.forEach(k=>md.slots[k].forEach(e=>{ if(e.m) e.x=f2; }));
       }
     }
-    const tot=dayTot(i,p), protGoal=M.prot*p.w;
+    const tot=dayTot(i,p), protGoal=M.prot*protW(+p.w);
     if(tot.prot < protGoal*0.95){   // for lite protein: bytt et mellommåltid til et proteinrikt
       const ps=TPL.filter(t=>t[4]==="prot" && pref(t[0])>0).sort((a,b)=>wP(b[0])-wP(a[0]))[0];
       if(ps){ const idx=md.slots.snacks.findIndex(e=>{ const m=mealById(e.m); return !m||!TPL.find(t=>t[0]===m.tpl&&t[4]==="prot"); });
@@ -1348,6 +1354,7 @@ $("meNeed").addEventListener("change", e=>{
   if(e.target.id==="mePal") M.pal=+e.target.value;
   if(e.target.dataset.time) M.times[e.target.dataset.time]=e.target.value;
   if(e.target.id==="meKveld") M.kveld=e.target.value;
+  if(e.target.id==="meMal") M.mal = +e.target.value>0 ? Math.round(+e.target.value*2)/2 : 0;
   const td=$("meTimesD"); if(td) timesOpen=td.open;
   save(); renderMe();
 });
