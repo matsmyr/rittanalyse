@@ -63,7 +63,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   <section class="band" id="husstand">
     <h2 class="sech">1. Husstanden</h2>
     <div class="card">
-      <p class="small" style="margin:0">Én person kan være utøver. Voksne uten mål får en vanlig porsjon. Barn trenger bare alder. Voksne får hele lefser, laksefileter og egg, mens kyllingfileter skjæres i biter og deles etter behovet, og en hel pakke kjøttdeig spises opp. Proteinkilden deles etter proteinbehovet: utøveren etter sine g/kg, andre voksne etter 1,0 g/kg (eller det som er valgt i deres ukeplan). «Foretrekker» flytter litt av proteinkilden til den som heller vil ha mer protein. Den andre får mer karbo i stedet, med omtrent samme energi.</p>
+      <p class="small" style="margin:0">Én person kan være utøver. Voksne uten mål får en vanlig porsjon. Barn trenger bare alder. Voksne får hele lefser, laksefileter og egg, mens kyllingfileter skjæres i biter og deles etter behovet, og en hel pakke kjøttdeig spises opp. Proteinkilden deles etter proteinbehovet: utøveren etter sine g/kg, andre voksne etter 1,0 g/kg (eller det som er valgt i deres ukeplan). Andre voksne får likevel minst en tredel når dere er to voksne. Utøveren henter resten av proteinet sitt i andre måltider. «Foretrekker» flytter litt av proteinkilden til den som heller vil ha mer protein. Den andre får mer karbo i stedet, med omtrent samme energi.</p>
       <div class="people" id="people"></div>
       <div class="row noprint">
         <button class="btn" type="button" id="addAdult">Legg til voksen</button>
@@ -531,6 +531,14 @@ function dayPortions(d){
     const tot = all.reduce((a,r)=>a+r.ry,0);
     pp = potRound(d.prot, tot);
     all.forEach(r=>{ r.rys = r.ryd*pp.scale; r.ryb = r.ry*pp.scale; });
+    // Andre voksne får aldri mindre enn en lik andel med én ekstra (to voksne: minst 1/3). Utøveren gir fra seg det som mangler
+    // og henter proteinet andre steder (Mats 13.12). Karbo justeres ikke for dette.
+    const main = all.filter(r=>r.p.role!=="barn" && !r.lunch), ath = main.find(r=>r.p.role==="utover");
+    if(ath && main.length>=2){
+      const floor = main.reduce((a,r)=>a+r.rys,0)/(main.length+1);
+      main.forEach(r=>{ if(r!==ath && r.rys<floor){ const g=Math.min(floor-r.rys, ath.rys-floor); if(g>0){ r.rys+=g; r.ryb+=g; ath.rys-=g; ath.ryb-=g; } } });
+      all.forEach(r=>{ if(r.lunch){ const m=main.find(x=>x.p===r.p); if(m){ r.rys=m.rys; r.ryb=m.ryb; } } });
+    }
   }
   // Energien jevnes ut med karbokilden: mindre protein enn behovet gir mer karbo, og omvendt
   const kp = kcal100(d.prot), kc = kcal100(d.carb);
