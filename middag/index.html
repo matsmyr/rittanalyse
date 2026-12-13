@@ -269,7 +269,7 @@ const PACK_DEF = {
   bhvit:{sizes:[230], whole:true}, bsvart:{sizes:[230], whole:true}, kidney:{sizes:[230], whole:true}, kikert:{sizes:[230], whole:true},
   pasta:{sizes:[500,1000], keeps:true}, pastaf:{sizes:[500], keeps:true}, ris:{sizes:[1000], keeps:true}, risn:{sizes:[1000], keeps:true},
   cous:{sizes:[500], keeps:true}, bulgur:{sizes:[500], keeps:true}, nudler:{sizes:[250], keeps:true}, quinoa:{sizes:[400], keeps:true},
-  brod:{sizes:[750]}, tortilla:{sizes:[480], unit:60, uname:["lefse","lefser"]},
+  brod:{sizes:[750]}, tortilla:{sizes:[480], unit:60, per:2, uname:["lefse","lefser"]},
   pizza:{sizes:[550], whole:true}, potet:{sizes:[]}, sotpot:{sizes:[]},
 };
 const PACK_TIP = {egg:"6 eller 12 egg, ca. 55 g per egg", bhvit:"boks, avrent", bsvart:"boks, avrent", kidney:"boks, avrent", kikert:"boks, avrent",
@@ -507,7 +507,8 @@ const kcal100 = k => { const id = MVT_ID[k], r = (typeof DB!=="undefined" && DB 
 function unitShare(all, k, f, sign){
   const p = pk(k), u = p.unit, tot = all.reduce((a,r)=>a+r[f],0);
   all.forEach(r=>{ const b = r[f]/u, kid = r.p.role==="barn";
-    r[f+"n"] = kid ? Math.max(0.5, Math.round(b*2)/2) : Math.max(1, Math.round(b + sign*(DEL_BIAS[r.p.del]||0))); });
+    r[f+"n"] = kid ? Math.max(0.5, Math.round(b*2)/2) : Math.max(1, Math.round(b + sign*(DEL_BIAS[r.p.del]||0)));
+    if(p.per) r[f+"n"] = kid ? Math.min(r[f+"n"], p.per/2) : (r.lunch ? Math.min(r[f+"n"], p.per) : p.per); });   // fast antall per voksen (store tortillas: 2, Mats 13.12)
   const n = all.reduce((a,r)=>a+r[f+"n"],0), Sg = n*u, nn = Math.ceil(n);
   all.forEach(r=>{ r[f+"s"] = r[f+"n"]*u; r[f+"b"] = tot>0 ? r[f]*Sg/tot : 0; });
   const half = all.filter(r=>r[f+"n"]%1).length ? " (barn kan få en halv)" : "";
@@ -637,10 +638,11 @@ $("copy").onclick = async ()=>{
 };
 
 // ---- Tabeller i kildedelen
+const HARD_SHORT_TXT = "5 g/kg (prestasjon), 6 g/kg (restitusjon) eller 4 g/kg (underskudd)";
 function renderSources(){
   $("carbTable").innerHTML = `<thead><tr><th>Mål</th>${TRAIN.map(t=>`<th class="n">${TRAIN_TXT[t]}</th>`).join("")}</tr></thead><tbody>` +
     Object.keys(CARB_GKG).map(g=>`<tr><td>${GOAL_TXT[g]}</td>${CARB_GKG[g].map(v=>`<td class="n">${nf(v)} g/kg</td>`).join("")}</tr>`).join("") + "</tbody>";
-  $("carbTable").insertAdjacentHTML("afterbegin","<caption class='small' style='text-align:left'>Karbo for hele dagen</caption>");
+  $("carbTable").insertAdjacentHTML("afterbegin","<caption class='small' style='text-align:left'>Karbo for hele dagen. En hard dag med til og med 75 min utholdenhetstrening får ${HARD_SHORT_TXT} (ACSM: 5–7 g/kg ved rundt 1 time moderat trening per dag [1]; valget er en antakelse).</caption>");
   $("mealTable").innerHTML = `<caption class='small' style='text-align:left'>Karbo til middag, før tillegg etter økt</caption><thead><tr><th>Mål</th>${TRAIN.map(t=>`<th class="n">${TRAIN_TXT[t]}</th>`).join("")}</tr></thead><tbody>` +
     Object.keys(MEAL_C).map(g=>`<tr><td>${GOAL_TXT[g]}</td>${MEAL_C[g].map(v=>`<td class="n">${nf(v,1)} g/kg</td>`).join("")}</tr>`).join("") + "</tbody>";
   $("foodTable").innerHTML = `<thead><tr><th>I appen</th><th>I Matvaretabellen</th><th class="n">Karbo</th><th class="n">Protein</th></tr></thead><tbody>` +
@@ -788,7 +790,12 @@ function defSplit(){
   }
   out.rest=Math.max(0,rem); return out;
 }
-const carbGoal = (i,p) => p.role!=="utover" ? null : CARB_GKG[dayGoal(i)][TRAIN.indexOf(dayLoad(i).k)] * (+p.w);
+// Harde dager med kort utholdenhetstrening (til og med 75 min) får mindre karbo enn lange harde dager.
+// ACSM 2016: moderat trening rundt 1 time per dag 5–7 g/kg [1]. Valget av nedre del ved én kort hard økt er en antakelse.
+const HARD_SHORT = {prestasjon:5, restitusjon:6, underskudd:4};
+const endMin = i => sess(i).filter(x=>x.type!=="styrke").reduce((a,x)=>a+(+x.min||0),0);
+const carbGkg = i => { const k=dayLoad(i).k, g=dayGoal(i); return k==="hard" && endMin(i)<=75 ? HARD_SHORT[g] : CARB_GKG[g][TRAIN.indexOf(k)]; };
+const carbGoal = (i,p) => p.role!=="utover" ? null : carbGkg(i) * (+p.w);
 // ---------- Påfyll rundt øktene ----------
 // Under økta, g karbo per time [1]: under 45 min ingenting, 45–75 min lite (bare harde økter),
 // 1–2,5 t 30–60 g, over 2,5 t opptil 90 g. Fordelingen på intensitet er en antakelse. Styrke: ingenting.
@@ -1127,7 +1134,7 @@ function renderDay(){
   $("meDay").innerHTML = `
     <div class="board">
       <p class="verdict">${DAYS[i]}: planlagt <em>${nf(Math.round(t.kcal/10)*10)} kcal</em> av målet <em>${nf(Math.round(goal/10)*10)} kcal</em></p>
-      ${(()=>{ const ct=carbGoal(i,p); if(ct===null) return ""; return `<p class="note">Karbo ${nf(Math.round(t.karbo))} g av omtrent ${nf(Math.round(ct))} g (${nf(ct/p.w,1)} g/kg for ${esc(PERIODS[M.period][0].toLowerCase())} og ${esc(dayLoad(i).txt)}).</p>`; })()}
+      ${(()=>{ const ct=carbGoal(i,p); if(ct===null) return ""; return `<p class="note">Karbo ${nf(Math.round(t.karbo))} g av omtrent ${nf(Math.round(ct))} g (${nf(ct/p.w,1)} g/kg for ${esc(PERIODS[M.period][0].toLowerCase())} og ${dayLoad(i).k==="hard"&&endMin(i)<=75?"kort hard økt, til og med 75 min":esc(dayLoad(i).txt)}).</p>`; })()}
       <p class="note">Protein ${nf(Math.round(t.prot))} g av ${nf(Math.round(M.prot*protWM(+p.w)))} g (${pE(t.prot*4)} % av energien), karbo ${nf(Math.round(t.karbo))} g (${pE(t.karbo*4)} %), fett ${nf(Math.round(t.fett))} g (${pE(t.fett*9)} %)${t.alko>0.5?`, alkohol ${nf(Math.round(t.alko))} g (${pE(t.alko*7)} %)`:""}.</p>
       <p class="note">${t.kcal<goal?`${nf(Math.round((goal-t.kcal)/10)*10)} kcal igjen til målet.`:`${nf(Math.round((t.kcal-goal)/10)*10)} kcal over målet.`}</p>
       ${(()=>{ const ex=extraDef(i,p); if(d.fest){ const over=Math.max(0,t.kcal-goal), ds=kompDays(), tatt=M.komp==="fordel"?Math.min(over, ds.length*KOMP_MAX):0;
@@ -1352,7 +1359,7 @@ function applyProposal(){
     // og det legges til karborike mellommåltider (banan, rosiner) du liker. Havregryn bare hvis frokosten ikke allerede har det.
     const lk=dayLoad(i).k;
     if(isAth() && (lk==="hard"||lk==="lang"||dayGoal(i)==="restitusjon"||beforeLong(i))){
-      const gapNow=()=>carbGoal(i,p)-dayTot(i,p).karbo;
+      const gapNow=()=>carbGoal(i,p)-dayTot(i,p).karbo, OATS_MAX=40;   // høyst 40 g ekstra havregryn (Mats 13.12: 120 g i alt er for mye)
       if(gapNow()>20){
         if(md.slots.okt.length){ md.slots.okt.forEach(e=>{ if(e.m) e.x=Math.min(2, (e.x||1)*1.5); }); }
         // Rekker ikke mellommåltidet før økta, legges havregryn til frokosten. Banan og rosiner bare hvis du vil ha mellommåltider.
@@ -1361,7 +1368,7 @@ function applyProposal(){
         if(Q.snacks>0) add.push(...TPL.filter(t=>["s2","s13"].includes(t[0]) && pref(t[0])>0).sort((a,b)=>wP(b[0])-wP(a[0])));
         for(let n=0; n<add.length && gapNow()>20; n++){
           const t=add[n];
-          if(t[0]==="oats") md.slots.frokost.push({f:"05.003", g:Math.min(80, Math.round(gapNow()/0.57/10)*10), extra:"karbo"});
+          if(t[0]==="oats") md.slots.frokost.push({f:"05.003", g:Math.min(OATS_MAX, Math.round(gapNow()/0.57/10)*10), extra:"karbo"});
           else md.slots.snacks.push({m:tplMeal(t[0]).id, x:1});
         }
         const fixed2=sumOf(expand([...md.slots.snacks, ...md.slots.okt, ...fixedK.flatMap(k=>md.slots[k]), ...md.slots.frokost.filter(e=>e.f)]));
