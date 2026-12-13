@@ -7,48 +7,54 @@
 <title>Treningsplanlegger – Utholden</title>
 <link rel="stylesheet" href="../felles/utholden.css">
 <style>
-/* Treningsplanlegger (privat prøve). Sesong delt i perioder, uker med økter.
+/* Treningsplanlegger (privat prøve). Sesong delt i perioder, uker med økter, egne ukemaler, regler og mål.
    Alt regnes ut i nettleseren. Lagres bare i localStorage under «trening.v1».
-   Middagsplanleggeren (../middag/) leser «trening.v1».dager. Formatet er beskrevet i README.md i denne mappen. */
-.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
-@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+   Skriver også inneværende uke til «utholden.treningsuke.v1», som Middagsplanleggeren (../middag/) leser.
+   Formatene er beskrevet i README.md i denne mappen. */
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
 .fld{display:grid;gap:4px;font-weight:600;font-size:14px}
-.inp.num{width:80px;text-align:right;padding:0 6px}
+.inp.num{width:84px;text-align:right;padding:0 6px}
 .btn.s{min-height:34px;padding:0 10px;font-size:14px}
 .btn.x{min-height:34px;width:34px;padding:0}
 .note{background:light-dark(#fff8d6,#2c2810);border-radius:10px;padding:10px 12px;margin:0}
+.warnbox{background:light-dark(#fde8e8,#3a1c1d);border-radius:10px;padding:10px 12px;margin:0}
+.warnbox ul{margin:4px 0 0;padding-left:20px}
 .per{border-left:6px solid var(--c,#999);background:var(--bg);border-radius:10px;padding:10px 12px;display:grid;gap:8px}
-.per .hd::-webkit-details-marker{display:none}
-.per[open]{gap:10px}
-.per .hd{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline}
-.per .hd b{font-size:17px}
+.per>summary{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;cursor:pointer;list-style:none}
+.per>summary::-webkit-details-marker{display:none}
+.per>summary b{font-size:17px}
 .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 @media(max-width:700px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
 .day{background:var(--card);border-radius:12px;padding:10px 12px;display:grid;gap:8px;align-content:start}
+.day.flag{outline:2px solid var(--over)}
 .day h3{font-size:20px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .day h3 span{font:400 13px Barlow,sans-serif;color:var(--mute)}
-.okt{display:grid;grid-template-columns:1.3fr .7fr 1fr 34px;gap:6px;align-items:center}
+.okt{display:grid;grid-template-columns:1.2fr .7fr 1fr 34px;gap:6px;align-items:center}
 .okt .inp{min-height:36px;font-size:15px;padding:0 6px}
-.okt .x2{grid-column:1/4;display:grid;grid-template-columns:1fr .8fr;gap:6px}
+.okt .x2{grid-column:1/4;display:grid;grid-template-columns:1fr .7fr .9fr;gap:6px}
+.okt .x3{grid-column:1/-1}
 .okt+.okt{border-top:1px dashed var(--line);padding-top:8px}
 .map{font-size:13px;color:var(--mute);margin:0}
+.ev{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--acc);color:var(--accInk)}
 .kpis{display:flex;flex-wrap:wrap;gap:10px 28px}
 .bar3{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line);min-width:120px}
 .bar3 i{display:block;height:100%}
-.chart{width:100%;height:220px;display:block}
+.chart{width:100%;height:240px;display:block}
 .chart rect.w{cursor:pointer}
 .lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute)}
 .lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-.ok{color:var(--cap);font-weight:700}.warn{color:var(--mid);font-weight:700}
+.ok{color:var(--cap);font-weight:700}.warn{color:var(--mid);font-weight:700}.bad{color:var(--over);font-weight:700}
+td .inp{min-height:36px}
+.cards2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:900px){.cards2{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
 <header class="band top">
   <p class="kick"><i aria-hidden="true"></i><a href="../">Utholden</a><span class="sl" aria-hidden="true">/</span>Treningsplanlegger <span class="tag">prøveversjon</span></p>
   <h1>Treningsplan for <em>sesongen</em></h1>
-  <p>Del året i perioder med hvert sitt mål, for eksempel off-season med styrke og vektnedgang, grunntrening og konkurranse. Planleggeren foreslår ukene ut fra periodene, og du endrer øktene. Middagsplanleggeren kan lese ukene og tilpasse maten.</p>
+  <p>Del året i perioder med hvert sitt mål. Planleggeren foreslår ukene ut fra periodene eller dine egne ukemaler, og du kan endre hver økt. Regler du setter, sjekkes i hver uke. Middagsplanleggeren leser denne uka og tilpasser maten.</p>
   <p class="small">Alt regnes ut på denne enheten. Ingenting sendes noe sted. Planen lagres bare i denne nettleseren.</p>
 </header>
 
@@ -56,6 +62,7 @@
   <div class="tabs" role="tablist">
     <button role="tab" data-tab="sesong" aria-selected="true">Sesongplan</button>
     <button role="tab" data-tab="uke" aria-selected="false">Uke for uke</button>
+    <button role="tab" data-tab="maal" aria-selected="false">Mål og regler</button>
     <button role="tab" data-tab="kilder" aria-selected="false">Metode og kilder</button>
   </div>
 
@@ -63,19 +70,13 @@
   <section id="t-sesong" style="display:grid;gap:18px;padding-top:18px">
     <div class="card">
       <h2 class="sech" style="margin:0">Timer per uke</h2>
-      <p class="small" style="margin:0">Hver stolpe er én uke. Lyse stolper er forslag, mørke er uker du har endret. Trykk på en uke for å åpne den.</p>
+      <p class="small" style="margin:0">Hver stolpe er én uke, fordelt på aktivitet. Fargelinja under viser periodene, og prikkene over viser tester, ritt og reiser. Lyse stolper er forslag, mørke er uker du har endret. Trykk på en uke for å åpne den.</p>
       <div id="chartWrap"></div>
       <div class="lg" id="legend"></div>
     </div>
 
     <div class="card">
-      <div class="row" style="justify-content:space-between">
-        <h2 class="sech" style="margin:0">Perioder</h2>
-        <div class="row">
-          <label class="fld">Din vekt (kg)<input class="inp num" id="kg" type="number" min="30" max="160" step="0.5"></label>
-        </div>
-      </div>
-      <p class="small" style="margin:0">Vekten brukes bare til å anslå energibruken på øktene. Den lagres på denne enheten.</p>
+      <h2 class="sech" style="margin:0">Perioder</h2>
       <div id="perList" style="display:grid;gap:10px"></div>
       <div class="row">
         <label class="fld">Ny periode<select class="inp" id="newType" style="width:auto"></select></label>
@@ -84,9 +85,19 @@
       </div>
     </div>
 
+    <div class="card">
+      <h2 class="sech" style="margin:0">Ukemaler</h2>
+      <p class="small" style="margin:0">En ukemal er en fast uke du lager selv, for eksempel «uten snø» og «med snø». Velg malen i en periode, så bygger ukene på den. Lag en mal ved å sette opp en uke i «Uke for uke» og trykke «Lagre uka som mal».</p>
+      <div id="malList" style="display:grid;gap:8px"></div>
+      <div id="malEdit" hidden style="display:grid;gap:10px">
+        <div class="row"><label class="fld" style="flex:1 1 240px">Navn på malen<input class="inp" id="malName"></label><button class="btn" id="malDone">Ferdig</button></div>
+        <div class="days" id="malDays"></div>
+      </div>
+    </div>
+
     <details class="card">
-      <summary style="cursor:pointer;font-weight:700">Lagre eller flytte planen</summary>
-      <p class="small" style="margin:0">Last ned planen som en fil, for eksempel for å flytte den til en annen enhet. Filen blir på din enhet.</p>
+      <summary style="cursor:pointer;font-weight:700">Lagre, flytte eller hente planen</summary>
+      <p class="small" style="margin:0">Last ned planen som en fil, for eksempel for å flytte den til en annen enhet. Filen blir på din enhet. «Hent fra fil» erstatter planen i denne nettleseren.</p>
       <div class="row">
         <button class="btn" id="exp">Last ned planen (.json)</button>
         <label class="btn" style="display:inline-flex;align-items:center">Hent fra fil<input type="file" id="imp" accept=".json,application/json" hidden></label>
@@ -105,11 +116,14 @@
     </div>
 
     <div class="board" id="board"></div>
+    <div id="rules"></div>
 
     <div class="card">
+      <label class="fld">Viktigste mål denne uka<input class="inp" id="wGoal" placeholder="For eksempel: to tunge styrkeøkter og 3 timer rolig"></label>
       <div class="row">
-        <label class="fld" style="flex:1 1 300px">Viktigste mål denne uka<input class="inp" id="wGoal" placeholder="For eksempel: to tunge styrkeøkter og 3 timer rolig"></label>
-        <button class="btn" id="regen">Lag forslaget på nytt</button>
+        <button class="btn s" id="regen">Lag forslaget på nytt</button>
+        <button class="btn s" id="minWeek">Minimumsuke (fest eller reise)</button>
+        <button class="btn s" id="saveMal">Lagre uka som mal</button>
       </div>
       <p class="small" id="wState" style="margin:0"></p>
     </div>
@@ -117,20 +131,60 @@
     <div class="days" id="days"></div>
   </section>
 
+  <!-- MÅL OG REGLER -->
+  <section id="t-maal" hidden style="display:grid;gap:18px;padding-top:18px">
+    <div class="cards2">
+      <div class="card">
+        <h2 class="sech" style="margin:0">Regler for hver uke</h2>
+        <p class="small" style="margin:0">Planleggeren varsler i «Uke for uke» når en uke bryter en regel. Den endrer ikke øktene selv.</p>
+        <div id="ruleForm" style="display:grid;gap:8px"></div>
+      </div>
+      <div class="card">
+        <h2 class="sech" style="margin:0">Timemål</h2>
+        <p class="small" style="margin:0">Skriv inn det du allerede har trent i år (for eksempel fra Strava), så legger planleggeren til det som er planlagt fra denne uka og ut året.</p>
+        <div class="scroll"><table id="hoursTbl"></table></div>
+        <div class="row"><button class="btn s" id="addHours">+ Timemål</button></div>
+      </div>
+    </div>
+    <div class="cards2">
+      <div class="card">
+        <h2 class="sech" style="margin:0">Vektmål</h2>
+        <p class="small" style="margin:0">Mål med dato, for eksempel 7-dagers snitt. Planleggeren viser tempoet mellom målene. I perioder med vektnedgang legges underskuddet på hvile- og rolige dager, og lette uker (deload) er på vedlikehold.</p>
+        <div class="scroll"><table id="wtTbl"></table></div>
+        <div class="row"><button class="btn s" id="addWt">+ Vektmål</button>
+          <label class="fld">Vekt nå (kg), brukes til energi<input class="inp num" id="kg" type="number" min="30" max="200" step="0.5"></label></div>
+      </div>
+      <div class="card">
+        <h2 class="sech" style="margin:0">Tester, ritt og reiser</h2>
+        <p class="small" style="margin:0">Vises i ukene og i grafen. Reiser og fester er grunn til å vurdere minimumsuke.</p>
+        <div class="scroll"><table id="evTbl"></table></div>
+        <div class="row"><button class="btn s" id="addEv">+ Hendelse</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2 class="sech" style="margin:0">Notater og stoppsignaler</h2>
+      <p class="small" style="margin:0">Fritt felt for det som ikke passer andre steder, for eksempel rammer fra fysioterapeut og signaler som gjør at du justerer planen.</p>
+      <textarea class="inp" id="notes" rows="6" style="min-height:120px;padding:8px"></textarea>
+    </div>
+  </section>
+
   <!-- KILDER -->
   <section id="t-kilder" hidden class="src" style="padding-top:18px;border:0">
     <h2>Slik regner planleggeren</h2>
     <ul>
       <li><b>Perioder.</b> Sesongen deles i perioder med eget mål, timer per uke og intensitetsfordeling. Det følger den klassiske inndelingen i forberedelse, konkurranse og overgang. Blokkperiodisering, der en kort periode har mye av én type trening, er også med [4, 5]. Standardverdiene for hver periodetype er antakelser som du kan endre.</li>
-      <li><b>Lettere uker.</b> Med rytmen 3:1 er ukene 90, 100 og 110 % av timene du har satt, og hver fjerde uke 65 %. Med 2:1 er det 95, 105 og 65 %. Rytmen er vanlig praksis, men tallene er antakelser og ikke målt i studier.</li>
+      <li><b>Ukemaler.</b> Bruker en periode en ukemal, er forslaget for hver uke en kopi av malen. Timer, fordeling og styrke kommer da fra malen, ikke fra periodens tall.</li>
+      <li><b>Lettere uker (deload).</b> Med rytmen 3:1 er ukene 90, 100 og 110 % av timene du har satt, og hver fjerde uke 65 %. Med 2:1 er det 95, 105 og 65 %. Bygger perioden på en ukemal, har de tre første ukene malens innhold, og den lette uka har 80 % av tiden og én hard økt mindre. Rytmen er vanlig praksis, men tallene er antakelser og ikke målt i studier.</li>
+      <li><b>Minimumsuke.</b> I uker med fest eller reise kan du bytte til en minimumsuke: én sykkeløkt (den harde hvis det finnes en), én styrkeøkt og én løpeøkt fra forslaget. Det som faller ut, tas ikke igjen. Dette er en praktisk regel, ikke et forskningsfunn.</li>
       <li><b>Intervallblokk.</b> Rønnestad og medarbeidere ga syklister én uke med fem intervalløkter, fulgt av tre uker med én intervalløkt, og fant større framgang enn med samme antall intervaller fordelt jevnt [5]. Valget «Blokk» gjør det samme i fire-ukers sykluser. Å legge den lettere uka sist i syklusen er en antakelse.</li>
-      <li><b>Intensitet.</b> Øktene merkes rolig, moderat eller hard etter hovedmålet med økta, slik Seiler og Kjerland gjorde [1]. Rolig er under første terskel (prate-tempo), moderat mellom tersklene og hard over andre terskel (intervaller). Godt trente utholdenhetsutøvere har typisk rundt 80 % rolige økter [2], og polarisert trening ga størst framgang i én studie [3]. Planleggeren teller fordelingen i antall økter.</li>
-      <li><b>Styrke.</b> Tung styrketrening i tillegg til utholdenhetstrening bedrer prestasjonen hos syklister [7]. To økter i uka bygger styrke, og én økt i uka holder den ved like gjennom sesongen [8]. Styrkeøktene telles ikke i intensitetsfordelingen. At forslaget legger styrke samme dag som en hard økt, er en antakelse (harde dager harde, lette dager lette).</li>
+      <li><b>Intensitet.</b> Øktene merkes rolig, moderat eller hard etter hovedmålet med økta, slik Seiler og Kjerland gjorde [1]. Rolig er under første terskel (prate-tempo), moderat mellom tersklene og hard over andre terskel (intervaller). Godt trente utholdenhetsutøvere har typisk rundt 80 % rolige økter [2], og polarisert trening ga størst framgang i én studie [3]. Planleggeren teller fordelingen i antall utholdenhetsøkter.</li>
+      <li><b>Styrke.</b> Tung styrketrening i tillegg til utholdenhetstrening bedrer prestasjonen hos syklister [7]. To økter i uka bygger styrke, og én økt i uka holder den ved like gjennom sesongen [8]. Styrkeøktene telles ikke i intensitetsfordelingen. At det automatiske forslaget legger styrke samme dag som en hard økt, er en antakelse (harde dager harde, lette dager lette). Reglene dine går foran.</li>
+      <li><b>Regler.</b> Reglene (for eksempel aldri to harde dager på rad, eller høyst 10 % mer løping enn uka før) er dine egne. Planleggeren sjekker dem og varsler, men endrer ikke planen. 10 %-regelen er en vanlig tommelfingerregel. Planleggeren sammenligner med den største av de tre forrige ukene, slik at en uke med lite løping ikke gir falsk alarm (antakelse). i en studie av nybegynnere ga den ikke færre skader enn raskere økning [13].</li>
       <li><b>Nedtrapping.</b> Før et viktig ritt gir 8–14 dager med 41–60 % mindre volum, uten lavere intensitet, best effekt i en metaanalyse [6]. Periodetypen «Nedtrapping» har derfor halvert volum og beholder de harde øktene.</li>
-      <li><b>Belastning.</b> Ukas belastning er minutter ganget med opplevd anstrengelse (session-RPE) [9]. Planleggeren bruker 3 for rolig, 5 for moderat og 8 for hard. Det er en antakelse; du kan bruke din egen opplevelse senere.</li>
-      <li><b>Energibruk.</b> Hver økt anslås som (MET − 1) × vekt × timer, med MET-verdier avrundet fra Compendium of Physical Activities [10]. Hvilket MET-tall som passer for rolig, moderat og hard, er en antakelse. Med wattmåler kan du skrive inn kJ fra økta som kcal, siden de er omtrent like for sykling (tommelfingerregel).</li>
-      <li><b>Vektnedgang.</b> Off-season og grunntrening er beste tid for vektnedgang. Toppidrettsutøvere som gikk ned rundt 0,7 % av kroppsvekten per uke, beholdt mer muskelmasse og prestasjon enn de som gikk ned 1,4 % [11]. For lite energi i forhold til treningen over tid gir helserisiko (REDs) [12]. Planleggeren foreslår derfor underskudd bare på hvile- og rolige dager, ikke på dager med hard eller lang økt. Fordelingen er en antakelse. Planleggeren er ikke medisinsk råd.</li>
-      <li><b>Til middagsplanleggeren.</b> Hver dag får en belastning: hvile (ingen økt), lang (en utholdenhetsøkt på minst 2 timer eller minst 2,5 timer totalt), hard (en moderat eller hard utholdenhetsøkt) eller rolig. Middagen regnes som etter økta, med mindre alle dagens økter er på kvelden. Grensene er antakelser.</li>
+      <li><b>Belastning.</b> Ukas belastning er minutter ganget med opplevd anstrengelse (session-RPE) [9]. Planleggeren bruker 3 for rolig, 5 for moderat og 8 for hard. Det er en antakelse. Varselet ved mer enn 30 % økning fra uka før er også en antakelse.</li>
+      <li><b>Energibruk.</b> Hver økt anslås som (MET − 1) × vekt × timer, med MET-verdier fra 2024 Adult Compendium of Physical Activities [10], de samme som i Middagsplanleggeren. Stakemaskin regnes som langrenn (antakelse). Med wattmåler kan du skrive inn kJ fra økta som kcal, siden de er omtrent like for sykling (tommelfingerregel).</li>
+      <li><b>Vektnedgang.</b> Off-season og grunntrening er beste tid for vektnedgang. Toppidrettsutøvere som gikk ned rundt 0,7 % av kroppsvekten per uke, beholdt mer muskelmasse og prestasjon enn de som gikk ned 1,4 % [11]. Planleggeren varsler når tempoet mellom to vektmål er over 1 % per uke. For lite energi i forhold til treningen over tid gir helserisiko (REDs) [12]. Underskuddet legges derfor på hvile- og rolige dager, ikke på dager med hard eller lang økt. Planleggeren er ikke medisinsk råd.</li>
+      <li><b>Til Middagsplanleggeren.</b> Inneværende uke skrives i formatet Middagsplanleggeren leser, med aktivitet, intensitet, minutter og om økta er før eller etter middag. Kveldsøkter regnes som etter middag. Periodens mål sendes med: vektnedgang blir «off-season», lette uker i en slik periode blir «vedlikehold».</li>
     </ul>
     <h2 style="margin-top:18px">Kilder</h2>
     <ol>
@@ -143,16 +197,17 @@
       <li>Rønnestad BR, Mujika I. Optimizing strength training for running and cycling endurance performance: a review. Scand J Med Sci Sports 2014;24:603–612.</li>
       <li>Rønnestad BR, Hansen EA, Raastad T. In-season strength maintenance training increases well-trained cyclists' performance. Eur J Appl Physiol 2010;110:1269–1282.</li>
       <li>Foster C mfl. A new approach to monitoring exercise training. J Strength Cond Res 2001;15:109–115.</li>
-      <li>Ainsworth BE mfl. 2011 Compendium of Physical Activities: a second update of codes and MET values. Med Sci Sports Exerc 2011;43:1575–1581.</li>
+      <li>Herrmann SD mfl. 2024 Adult Compendium of Physical Activities: a third update of the energy costs of human activities. J Sport Health Sci 2024;13:6–12.</li>
       <li>Garthe I mfl. Effect of two different weight-loss rates on body composition and strength and power-related performance in elite athletes. Int J Sport Nutr Exerc Metab 2011;21:97–104.</li>
       <li>Mountjoy M mfl. 2023 International Olympic Committee's (IOC) consensus statement on Relative Energy Deficiency in Sport (REDs). Br J Sports Med 2023;57:1073–1097.</li>
+      <li>Buist I mfl. No effect of a graded training program on the number of running-related injuries in novice runners: a randomized controlled trial. Am J Sports Med 2008;36:33–39.</li>
     </ol>
   </section>
 </main>
 
 <script>
 "use strict";
-const KEY = "trening.v1";
+const KEY = "trening.v1", TKEY = "utholden.treningsuke.v1";
 const $ = id => document.getElementById(id);
 const nf = (x, d=0) => (+x).toLocaleString("nb-NO", {minimumFractionDigits:d, maximumFractionDigits:d});
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -166,63 +221,98 @@ const addD = (s, n) => { const d = parse(s); d.setDate(d.getDate()+n); return is
 const monday = s => { const d = parse(s); d.setDate(d.getDate() - (d.getDay()+6)%7); return iso(d); };
 const weeksBetween = (a, b) => Math.round((parse(b) - parse(a)) / (7*864e5));
 const short = s => { const d = parse(s); return `${d.getDate()}.${d.getMonth()+1}.`; };
+const todayIso = () => iso(new Date());
 const MONTHS = ["jan","feb","mar","apr","mai","jun","jul","aug","sep","okt","nov","des"];
 
-// ---- Aktiviteter. MET for rolig / moderat / hard, avrundet fra Compendium 2011 [10]. Valg av kode er en antakelse.
+// ---- Aktiviteter. Typene og MET (rolig, moderat, hard) er de samme som i Middagsplanleggeren,
+// fra 2024 Adult Compendium [10]. «grp» er gruppen Middagsplanleggeren bruker.
 const ACT = {
-  sykkel:   ["Sykkel",          [7.5, 10.0, 12.0]],
-  rulle:    ["Sykkel inne",     [6.8,  8.8, 11.0]],
-  lop:      ["Løping",          [8.3,  9.8, 11.5]],
-  langrenn: ["Langrenn",        [9.0, 12.5, 15.0]],
-  rulleski: ["Rulleski",        [9.0, 12.5, 15.0]],
-  styrke:   ["Styrke",          [3.5,  5.0,  6.0]],
-  tur:      ["Gåtur / fottur",  [3.5,  5.3,  7.0]],
-  svom:     ["Svømming",        [5.8,  8.3,  9.8]],
-  annet:    ["Annet",           [5.0,  7.0,  9.0]]
+  sykkel: {navn:"Sykkel",               grp:"sykkel", met:[6.8, 8.0, 10.0]},
+  lop:    {navn:"Løping",               grp:"lop",    met:[8.5, 9.3, 11.0]},
+  ski:    {navn:"Langrenn / rulleski",  grp:"ski",    met:[6.8, 8.5, 11.3]},
+  stake:  {navn:"Stakemaskin",          grp:"ski",    met:[6.8, 8.5, 11.3]},
+  styrke: {navn:"Styrke",               grp:"styrke", met:[3.5, 5.0,  6.0]},
+  svom:   {navn:"Svømming",             grp:"svom",   met:[5.8, 8.0,  9.8]},
+  ga:     {navn:"Gåtur / fjelltur",     grp:"ga",     met:[4.8, 5.3,  6.0]},
+  annet:  {navn:"Annet",                grp:"annet",  met:[4.0, 6.0,  8.0]}
 };
 const INT = ["rolig","moderat","hard"], INT_TXT = {rolig:"Rolig", moderat:"Moderat", hard:"Hard"};
 const RPE = {rolig:3, moderat:5, hard:8};               // session-RPE [9], antakelse
 const TID = {morgen:"Morgen", ettermiddag:"Ettermiddag", kveld:"Kveld"};
 const ICOL = {rolig:"#19a99c", moderat:"#e8a33d", hard:"#e5484d"};
+const isEnd = o => o.type !== "styrke";
 
 // ---- Periodetyper med standardverdier (antakelser, kan endres)
 const PTYPE = {
-  overgang: {navn:"Overgang",                 c:"#8a949b", uker:3,  timer:4,  ford:[90,10,0], styrke:0, alt:50, rytme:"jevn", modell:"jevn", maal:"restitusjon"},
-  off:      {navn:"Off-season",               c:"#19a99c", uker:10, timer:7,  ford:[85,10,5], styrke:2, alt:40, rytme:"3:1",  modell:"jevn", maal:"vektned"},
-  grunn:    {navn:"Grunntrening",             c:"#2f7fc1", uker:12, timer:9,  ford:[85,10,5], styrke:2, alt:20, rytme:"3:1",  modell:"jevn", maal:"prestasjon"},
-  bygg:     {navn:"Oppbygging",               c:"#e8a33d", uker:8,  timer:10, ford:[80,5,15], styrke:1, alt:0,  rytme:"3:1",  modell:"blokk", maal:"prestasjon"},
-  konk:     {navn:"Konkurranse",              c:"#e5484d", uker:12, timer:8,  ford:[80,5,15], styrke:1, alt:0,  rytme:"jevn", modell:"jevn", maal:"prestasjon"},
-  taper:    {navn:"Nedtrapping",              c:"#f2c200", uker:2,  timer:5,  ford:[75,5,20], styrke:0, alt:0,  rytme:"jevn", modell:"jevn", maal:"prestasjon"}
+  overgang: {navn:"Overgang",     c:"#8a949b", uker:3,  timer:4,  ford:[90,10,0], styrke:0, alt:50, rytme:"jevn", modell:"jevn",  maal:"restitusjon"},
+  off:      {navn:"Off-season",   c:"#19a99c", uker:10, timer:7,  ford:[85,10,5], styrke:2, alt:40, rytme:"3:1",  modell:"jevn",  maal:"vektned"},
+  grunn:    {navn:"Grunntrening", c:"#2f7fc1", uker:12, timer:9,  ford:[85,10,5], styrke:2, alt:20, rytme:"3:1",  modell:"jevn",  maal:"prestasjon"},
+  bygg:     {navn:"Oppbygging",   c:"#e8a33d", uker:8,  timer:10, ford:[80,5,15], styrke:1, alt:0,  rytme:"3:1",  modell:"blokk", maal:"prestasjon"},
+  konk:     {navn:"Konkurranse",  c:"#e5484d", uker:12, timer:8,  ford:[80,5,15], styrke:1, alt:0,  rytme:"jevn", modell:"jevn",  maal:"prestasjon"},
+  taper:    {navn:"Nedtrapping",  c:"#f2c200", uker:2,  timer:5,  ford:[75,5,20], styrke:0, alt:0,  rytme:"jevn", modell:"jevn",  maal:"prestasjon"}
 };
 const MAAL = {prestasjon:"Fremgang i idretten", vektned:"Vektnedgang", vedlikehold:"Holde formen", restitusjon:"Hvile og restitusjon"};
-const RYTME = {"3:1":"3 uker opp, 1 lett", "2:1":"2 uker opp, 1 lett", "jevn":"Jevn"};
+const RYTME = {"3:1":"3 uker opp, 1 lett", "2:1":"2 uker opp, 1 lett", "jevn":"Jevn, ingen lette uker"};
 const FAKT = {"3:1":[0.9,1.0,1.1,0.65], "2:1":[0.95,1.05,0.65], "jevn":[1]};
-const MODELL = {jevn:"Jevn fordeling", blokk:"Blokk: 1 uke med 5 intervalløkter, så 3 uker med 1"};
+const EVT = {test:"Test", ritt:"Ritt", camp:"Camp", reise:"Reise", fest:"Fest", annet:"Annet"};
+const SPORT = {alle:"Alle aktiviteter", sykkel:"Sykkel", lop:"Løping", ski:"Langrenn og stake", styrke:"Styrke"};
+const RULES = [
+  ["hardRad",   "Aldri to harde dager på rad"],
+  ["lopRad",    "Aldri to løpedager på rad"],
+  ["styrkeRad", "Aldri to styrkedager på rad"],
+  ["sykkelStyrke", "Ikke sykkel samme dag som styrke"]
+];
 
 // ---- Lagring
 let S;
-const defaults = () => ({v:1, kg:75, perioder:[], uker:{}, dager:{}});
-try { S = JSON.parse(localStorage.getItem(KEY)) || defaults(); } catch(e) { S = defaults(); }
-if (!S.uker) S.uker = {}; if (!S.perioder) S.perioder = [];
+const defaults = () => ({v:1, kg:75, perioder:[], uker:{}, maler:[], hendelser:[], timemaal:[], vektmaal:[],
+  regler:{hardRad:true, lopRad:false, styrkeRad:true, sykkelStyrke:false, maksLop:0, maksHard:0, lopOkning:0}, notater:"", dager:{}});
+function load(d) {
+  const x = {...defaults(), ...(d || {})};
+  x.regler = {...defaults().regler, ...(x.regler || {})};
+  for (const k of ["perioder","maler","hendelser","timemaal","vektmaal"]) if (!Array.isArray(x[k])) x[k] = [];
+  if (!x.uker || typeof x.uker !== "object") x.uker = {};
+  // typer fra første prøve
+  const OLD = {rulle:"sykkel", langrenn:"ski", rulleski:"ski", tur:"ga"};
+  const fix = l => (l || []).forEach(o => { if (OLD[o.type]) o.type = OLD[o.type]; if (!ACT[o.type]) o.type = "annet"; if (!INT.includes(o.int)) o.int = "rolig"; if (!TID[o.tid]) o.tid = "ettermiddag"; });
+  Object.values(x.uker).forEach(w => fix(w.okter)); x.maler.forEach(m => fix(m.okter));
+  return x;
+}
+try { S = load(JSON.parse(localStorage.getItem(KEY))); } catch(e) { S = load(null); }
 let uid = Date.now();
-const save = () => { S.dager = exportDays(); S.oppdatert = new Date().toISOString(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
+const save = () => {
+  S.dager = exportDays(); S.oppdatert = new Date().toISOString();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {}
+  writeMiddag();
+};
 
 // ---- Periode og uke
 const sorted = () => [...S.perioder].sort((a,b) => a.start < b.start ? -1 : 1);
-const pEnd = p => addD(p.start, 7*p.uker);         // første mandag etter perioden
+const pEnd = p => addD(p.start, 7*p.uker);
 function periodAt(mon) {
   for (const p of sorted()) { const i = weeksBetween(p.start, mon); if (i >= 0 && i < p.uker) return {p, i}; }
   return null;
 }
+const malOf = p => p && p.mal ? S.maler.find(m => m.id == p.mal) : null;
 function weekInfo(p, i) {
   const f = FAKT[p.rytme] || [1], k = f[i % f.length];
-  const light = k < 0.8;
-  const blokk = p.modell === "blokk" && i % 4 === 0;
-  return {timer: p.timer * k, light, blokk};
+  return {timer: p.timer * k, light: k < 0.8, blokk: p.modell === "blokk" && !malOf(p) && i % 4 === 0};
+}
+const r5 = m => Math.max(5, Math.round(m/5)*5);
+const sortOk = l => l.sort((a,b) => a.d - b.d || (Object.keys(TID).indexOf(a.tid) - Object.keys(TID).indexOf(b.tid)));
+
+// Forslag fra en ukemal. Lett uke: 80 % av tiden, og den siste harde økta blir rolig (antakelse).
+function fromTemplate(m, w) {
+  const out = m.okter.map(o => ({...o}));
+  if (w.light) {
+    out.forEach(o => o.min = r5(o.min * 0.8));
+    const h = out.filter(o => o.int === "hard" && isEnd(o)); if (h.length) h[h.length-1].int = "rolig";
+  }
+  return out;
 }
 
-// Forslag til uke ut fra perioden. Øktene merkes etter hovedmål (session goal) [1].
-function proposal(p, i) {
+// Automatisk forslag ut fra periodens tall. Øktene merkes etter hovedmål (session goal) [1].
+function auto(p, i) {
   const w = weekInfo(p, i), out = [];
   const nS = w.light ? Math.min(p.styrke, 1) : p.styrke;
   const E = Math.max(0, w.timer*60 - nS*45);
@@ -233,27 +323,21 @@ function proposal(p, i) {
   if (w.light) { hard = Math.min(hard, 1); mod = Math.min(mod, 1); }
   if (hard + mod > N - 1) { mod = Math.max(0, N - 1 - hard); hard = Math.min(hard, N - 1); }
   const easy = N - hard - mod;
-  // Minutter: harde og moderate økter 75 min (med oppvarming), resten fordeles på rolige, lengste 40 %.
-  let qMin = Math.min(75, E / Math.max(1, N));
-  let rest = Math.max(0, E - (hard+mod)*qMin);
+  const qMin = Math.min(75, E / Math.max(1, N));
+  const rest = Math.max(0, E - (hard+mod)*qMin);
   const easyMins = [];
   if (easy === 1) easyMins.push(rest);
   else if (easy > 1) { easyMins.push(rest*0.4); for (let k = 1; k < easy; k++) easyMins.push(rest*0.6/(easy-1)); }
   const r15 = m => Math.max(30, Math.round(m/15)*15);
-  // Dager: lang økt lørdag, harde tir/tor/søn/ons/fre, mandag hviledag så lenge det går.
   const longDay = 5, hardPref = [1,3,6,2,4,0,5], fillPref = [6,2,4,0,1,3];
-  const used = new Set();
-  const altN = Math.round(easy * p.alt/100);
-  const alts = ["langrenn","lop","langrenn","lop"];
+  const used = new Set(), altN = Math.round(easy * p.alt/100), alts = ["ski","lop","ski","lop"];
   let altUsed = 0;
   easyMins.forEach((m, k) => {
-    let d = k === 0 && easy > 1 ? longDay : fillPref.find(x => !used.has(x) && x !== longDay) ?? longDay;
-    if (k === 0 && easy === 1) d = longDay;
+    const isLong = k === 0;
+    const d = isLong ? longDay : (fillPref.find(x => !used.has(x) && x !== longDay) ?? longDay);
     used.add(d);
-    // Alternativ trening på de korte rolige øktene først, på den lange bare om nesten alt er alternativt.
     let type = "sykkel";
-    const isLong = k === 0 && easy > 1;
-    if (altUsed < altN && (!isLong || p.alt >= 70)) { type = alts[altUsed % alts.length]; altUsed++; }
+    if (altUsed < altN && (!isLong || easy === 1 || p.alt >= 70)) { type = alts[altUsed % alts.length]; altUsed++; }
     out.push({d, type, min: r15(m), int: "rolig", tid: d >= 5 ? "morgen" : "ettermiddag"});
   });
   const qDays = [];
@@ -263,60 +347,65 @@ function proposal(p, i) {
     qDays.push(d); used.add(d);
     out.push({d, type: "sykkel", min: r15(qMin), int: k < hard ? "hard" : "moderat", tid: d >= 5 ? "morgen" : "ettermiddag"});
   }
-  // Styrke samme dag som en hard økt (antakelse), ellers på en ledig dag.
-  const sPref = [...qDays, 0, 2, 4];
+  // Styrke helst samme dag som en hard økt (antakelse), men reglene dine går foran.
+  const R = S.regler, sDays = [];
+  const okDay = d => !(R.sykkelStyrke && out.some(o => o.d === d && o.type === "sykkel")) && !sDays.includes(d)
+    && !(R.styrkeRad && sDays.some(x => Math.abs(x - d) === 1 || Math.abs(x - d) === 6));
   for (let k = 0; k < nS; k++) {
-    const d = sPref[k] ?? [0,2,4][k % 3];
+    const d = [...qDays, 0, 2, 4, 6, 1, 3, 5].find(okDay) ?? [0,2,4][k % 3];
+    sDays.push(d);
     out.push({d, type: "styrke", min: 45, int: p.maal === "vedlikehold" || p.type === "konk" ? "moderat" : "hard", tid: "kveld"});
   }
-  out.sort((a,b) => a.d - b.d || (Object.keys(TID).indexOf(a.tid) - Object.keys(TID).indexOf(b.tid)));
-  return out;
+  return sortOk(out);
+}
+function proposal(p, i) { const m = malOf(p); return m ? sortOk(fromTemplate(m, weekInfo(p, i))) : auto(p, i); }
+
+// Minimumsuke: én sykkeløkt (helst den harde), én styrkeøkt og én løpeøkt.
+function minimal(list) {
+  const pick = (t, pref) => { const c = list.filter(o => o.type === t); return c.find(pref) || c[0]; };
+  return [pick("sykkel", o => o.int === "hard"), pick("styrke", () => true), pick("lop", () => true)].filter(Boolean).map(o => ({...o}));
 }
 
 function weekPlan(mon) {
-  if (S.uker[mon]) return {okter: S.uker[mon].okter, maal: S.uker[mon].maal || "", egen: true};
+  const own = S.uker[mon];
+  if (own) return {okter: own.okter, maal: own.maal || "", egen: true, minimum: !!own.minimum};
   const pi = periodAt(mon);
   if (!pi) return {okter: [], maal: "", egen: false};
-  return {okter: proposal(pi.p, pi.i), maal: pi.p.fokus || "", egen: false};
+  return {okter: proposal(pi.p, pi.i), maal: "", egen: false};
 }
 
-// ---- Energi og dagstype
-const kcalOf = o => o.kcal > 0 ? +o.kcal : Math.round((ACT[o.type][1][INT.indexOf(o.int)] - 1) * (S.kg || 75) * o.min / 60 / 5) * 5;
+// ---- Energi, dagstype og mål for maten
+const kcalOf = o => +o.kcal > 0 ? +o.kcal : Math.round((ACT[o.type].met[INT.indexOf(o.int)] - 1) * (S.kg || 75) * o.min / 60 / 5) * 5;
 function dayType(list) {
-  const end = list.filter(o => o.type !== "styrke");
   if (!list.length) return "hvile";
-  const tot = list.reduce((s,o) => s + +o.min, 0);
+  const end = list.filter(isEnd), tot = end.reduce((s,o) => s + +o.min, 0);
   if (end.some(o => o.min >= 120) || tot >= 150) return "lang";
-  if (end.some(o => o.int !== "rolig")) return "hard";
+  if (end.some(o => o.int === "hard")) return "hard";
   return "rolig";
 }
-function dayGoal(maal, type, prevType) {
+function dayGoal(maal, light, type, prevType) {
+  const big = t => t === "hard" || t === "lang";
   if (maal === "restitusjon") return "restitusjon";
-  if (maal === "vektned") return (type === "hard" || type === "lang") ? "prestasjon" : "underskudd";
-  if (maal === "prestasjon" && (type === "hvile" || type === "rolig") && (prevType === "hard" || prevType === "lang")) return "restitusjon";
+  if (maal === "vektned") return big(type) ? "prestasjon" : (light ? "prestasjon" : (prevType === "lang" ? "restitusjon" : "underskudd"));
+  if (maal === "prestasjon" && !big(type) && big(prevType)) return "restitusjon";
   return "prestasjon";
 }
-const GOAL_TXT = {prestasjon:"prestasjon", restitusjon:"restitusjon", underskudd:"underskudd"};
-const TYPE_TXT = {hvile:"hvile", rolig:"rolig", hard:"hard", lang:"lang"};
+const GOAL_TXT = {prestasjon:"nok energi", restitusjon:"restitusjon", underskudd:"underskudd"};
+const TYPE_TXT = {hvile:"hviledag", rolig:"rolig dag", hard:"hard dag", lang:"lang dag"};
 
 function daysOfWeek(mon) {
-  const wp = weekPlan(mon), pi = periodAt(mon), maal = pi ? pi.p.maal : "vedlikehold";
-  const prevW = weekPlan(addD(mon, -7));
-  let prevType = dayType(prevW.okter.filter(o => o.d === 6));
+  const wp = weekPlan(mon), pi = periodAt(mon), maal = pi ? pi.p.maal : "vedlikehold", light = pi ? weekInfo(pi.p, pi.i).light : false;
+  let prevType = dayType(weekPlan(addD(mon, -7)).okter.filter(o => o.d === 6));
   const res = [];
   for (let d = 0; d < 7; d++) {
-    const list = wp.okter.filter(o => o.d === d);
-    const type = dayType(list);
-    const kcal = list.reduce((s,o) => s + kcalOf(o), 0);
-    const middag = list.length && list.every(o => o.tid === "kveld") ? "for" : "etter";
-    res.push({dato: addD(mon, d), trening: type, kcal, maal: dayGoal(maal, type, prevType), middag,
-      okter: list.map(o => ({type: o.type, min: +o.min, int: o.int, tid: o.tid, kcal: kcalOf(o)}))});
+    const list = wp.okter.filter(o => o.d === d), type = dayType(list);
+    res.push({dato: addD(mon, d), trening: type, kcal: list.reduce((s,o) => s + kcalOf(o), 0),
+      maal: dayGoal(maal, light, type, prevType), middag: list.length && list.every(o => o.tid === "kveld") ? "for" : "etter",
+      okter: list.map(o => ({type: o.type, min: +o.min, km: +o.km || 0, int: o.int, tid: o.tid, kcal: kcalOf(o), notat: o.notat || ""}))});
     prevType = type;
   }
   return res;
 }
-
-// Dagene som middagsplanleggeren leser: alle uker i periodene og alle uker du har endret.
 function exportDays() {
   const mons = new Set(Object.keys(S.uker));
   for (const p of S.perioder) for (let i = 0; i < p.uker; i++) mons.add(addD(p.start, 7*i));
@@ -324,214 +413,389 @@ function exportDays() {
   [...mons].sort().forEach(m => daysOfWeek(m).forEach(x => { const {dato, ...r} = x; out[dato] = r; }));
   return out;
 }
+// Inneværende uke i Middagsplanleggerens format. Ukas periode og om den er lett, sendes med.
+function writeMiddag() {
+  const mon = monday(todayIso()), pi = periodAt(mon), wp = weekPlan(mon);
+  if (!pi && !S.uker[mon]) return;
+  const days = Array.from({length:7}, (_, d) => wp.okter.filter(o => o.d === d).map(o => ({
+    type: ACT[o.type].grp, int: INT.indexOf(o.int), min: +o.min, kcal: +o.kcal || 0, when: o.tid === "kveld" ? "etter" : "for"})));
+  let periode = "vedl";
+  if (pi) {
+    const light = weekInfo(pi.p, pi.i).light, m = pi.p.maal;
+    periode = m === "vektned" ? (light ? "vedl" : "off") : m === "prestasjon" ? (pi.p.type === "grunn" || pi.p.type === "off" ? "grunn" : "sesong") : "vedl";
+  }
+  try { localStorage.setItem(TKEY, JSON.stringify({days, uke: mon, periode, kilde: "treningsplanlegger"})); } catch(e) {}
+}
+
+// ---- Felles redigering av en uke (brukes for uker og maler)
+function okterHtml(list, d, scope, dato) {
+  const rows = list.map((o, idx) => ({o, idx})).filter(x => x.o.d === d);
+  const ev = dato ? S.hendelser.filter(h => h.dato <= dato && (h.til || h.dato) >= dato) : [];
+  return `${ev.length ? `<div>${ev.map(h => `<span class="ev">${EVT[h.type]}: ${esc(h.navn)}</span>`).join(" ")}</div>` : ""}
+    ${rows.length ? rows.map(({o, idx}) => `<div class="okt" data-s="${scope}" data-i="${idx}">
+      <select class="inp" data-k="type" aria-label="Aktivitet">${Object.entries(ACT).map(([k,v]) => `<option value="${k}"${k===o.type?" selected":""}>${v.navn}</option>`).join("")}</select>
+      <input class="inp" type="number" min="5" max="600" step="5" data-k="min" value="${o.min}" aria-label="Minutter" title="Minutter">
+      <select class="inp" data-k="int" aria-label="Intensitet">${INT.map(k => `<option value="${k}"${k===o.int?" selected":""}>${INT_TXT[k]}</option>`).join("")}</select>
+      <button class="btn x" data-rm="${idx}" data-s="${scope}" aria-label="Fjern økta">×</button>
+      <div class="x2">
+        <select class="inp" data-k="tid" aria-label="Tid på dagen">${Object.entries(TID).map(([k,v]) => `<option value="${k}"${k===o.tid?" selected":""}>${v}</option>`).join("")}</select>
+        <input class="inp" type="number" min="0" max="100" step="0.5" data-k="km" value="${o.km || ""}" placeholder="km" aria-label="Kilometer (valgfritt)">
+        <input class="inp" type="number" min="0" max="8000" step="10" data-k="kcal" value="${o.kcal || ""}" placeholder="${kcalOf({...o, kcal:0})} kcal" aria-label="Kcal (valgfritt, for eksempel kJ fra wattmåler)">
+      </div>
+      <input class="inp x3" data-k="notat" value="${esc(o.notat || "")}" placeholder="Innhold, for eksempel tung underkropp eller 3 × 4 min" aria-label="Innhold">
+    </div>`).join("") : `<p class="small" style="margin:0">Hviledag</p>`}`;
+}
+function editTarget(scope) {
+  if (scope === "uke") return ensureOwn().okter;
+  const m = S.maler.find(x => x.id == editMal); return m ? m.okter : null;
+}
+function onDayChange(e) {
+  const row = e.target.closest(".okt"); if (!row) return;
+  const list = editTarget(row.dataset.s); if (!list) return;
+  const o = list[+row.dataset.i], k = e.target.dataset.k, v = e.target.value;
+  if (k === "min") o.min = Math.max(5, +v || 5);
+  else if (k === "kcal" || k === "km") o[k] = Math.max(0, +v || 0);
+  else o[k] = v;
+  save(); refresh();
+}
+function onDayClick(e) {
+  const b = e.target.closest("button"); if (!b) return;
+  const add = b.dataset.add, rm = b.dataset.rm; if (add === undefined && rm === undefined) return;
+  const list = editTarget(b.dataset.s); if (!list) return;
+  if (add !== undefined) list.push({d: +add, type: "sykkel", min: 60, int: "rolig", tid: +add >= 5 ? "morgen" : "ettermiddag"});
+  else list.splice(+rm, 1);
+  sortOk(list); save(); refresh();
+}
+["days","malDays"].forEach(id => { $(id).addEventListener("change", onDayChange); $(id).addEventListener("click", onDayClick); });
+let activeTab = "sesong";
+function refresh() { if (activeTab === "uke") renderWeek(); if (activeTab === "sesong") renderSeason(); }
 
 // ---- Sesong-fanen
-function renderTypes() {
-  $("newType").innerHTML = Object.entries(PTYPE).map(([k,v]) => `<option value="${k}">${v.navn}</option>`).join("");
-}
 function newPeriod(type, start) {
   const t = PTYPE[type];
   return {id: ++uid, type, navn: t.navn, start, uker: t.uker, timer: t.timer, ford: [...t.ford], styrke: t.styrke,
-          alt: t.alt, rytme: t.rytme, modell: t.modell, maal: t.maal, fokus: ""};
+          alt: t.alt, rytme: t.rytme, modell: t.modell, maal: t.maal, fokus: "", mal: ""};
 }
 const openIds = new Set();
+const opt = (o, v) => Object.entries(o).map(([k,t]) => `<option value="${k}"${String(k)===String(v)?" selected":""}>${esc(t)}</option>`).join("");
 function renderPeriods() {
   const list = sorted();
-  if (!list.length) {
-    $("perList").innerHTML = `<p class="note">Ingen perioder ennå. Legg til en periode, eller start med et eksempel og endre det.</p>`;
-    return;
-  }
-  const opt = (o, v) => Object.entries(o).map(([k,t]) => `<option value="${k}"${k===v?" selected":""}>${t}</option>`).join("");
+  if (!list.length) { $("perList").innerHTML = `<p class="note">Ingen perioder ennå. Legg til en periode, eller start med et eksempel og endre det.</p>`; return; }
+  const malOpts = {"": "Ingen, foreslå ut fra tallene", ...Object.fromEntries(S.maler.map(m => [m.id, m.navn]))};
   $("perList").innerHTML = list.map((p, n) => {
-    const end = addD(pEnd(p), -1), nxt = list[n+1];
-    const gap = nxt && nxt.start > pEnd(p) ? `<p class="small warn" style="margin:0">${weeksBetween(pEnd(p), nxt.start)} uke(r) uten periode før neste.</p>` : "";
-    const over = nxt && nxt.start < pEnd(p) ? `<p class="small warn" style="margin:0">Overlapper med neste periode. Den første perioden gjelder.</p>` : "";
+    const end = addD(pEnd(p), -1), nxt = list[n+1], m = malOf(p);
+    const gap = nxt && nxt.start > pEnd(p) ? `<p class="small warn" style="margin:0">${weeksBetween(pEnd(p), nxt.start)} uke(r) uten periode før «${esc(nxt.navn)}».</p>` : "";
+    const over = nxt && nxt.start < pEnd(p) ? `<p class="small warn" style="margin:0">«${esc(p.navn)}» overlapper med «${esc(nxt.navn)}». Den første gjelder.</p>` : "";
+    const sumTxt = m ? `mal: ${esc(m.navn)}` : `${nf(p.timer,1)} t/uke`;
+    const fsum = p.ford[0]+p.ford[1]+p.ford[2];
     return `<details class="per" style="--c:${PTYPE[p.type].c}" data-id="${p.id}"${openIds.has(p.id) ? " open" : ""}>
-      <summary class="hd" style="cursor:pointer;list-style:none"><b>${esc(p.navn)}</b><span class="small">${short(p.start)}–${short(end)}${parse(end).getFullYear()}, ${p.uker} uker · ${nf(p.timer,1)} t/uke · ${MAAL[p.maal].toLowerCase()}</span>
+      <summary><b>${esc(p.navn)}</b><span class="small">${short(p.start)}–${short(end)}${parse(end).getFullYear()} · ${p.uker} uker · ${sumTxt} · ${MAAL[p.maal].toLowerCase()}</span>
         <span style="flex:1"></span><span class="small">${openIds.has(p.id) ? "Lukk" : "Endre"}</span></summary>
       <div class="grid4">
         <label class="fld">Navn<input class="inp" data-k="navn" value="${esc(p.navn)}"></label>
+        <label class="fld">Type (farge)<select class="inp" data-k="type">${opt(Object.fromEntries(Object.entries(PTYPE).map(([k,v]) => [k, v.navn])), p.type)}</select></label>
         <label class="fld">Starter (mandag)<input class="inp" type="date" data-k="start" value="${p.start}"></label>
         <label class="fld">Antall uker<input class="inp" type="number" min="1" max="52" data-k="uker" value="${p.uker}"></label>
-        <label class="fld">Timer per uke<input class="inp" type="number" min="0" max="40" step="0.5" data-k="timer" value="${p.timer}"></label>
         <label class="fld">Hovedmål<select class="inp" data-k="maal">${opt(MAAL, p.maal)}</select></label>
         <label class="fld">Rytme<select class="inp" data-k="rytme">${opt(RYTME, p.rytme)}</select></label>
+        <label class="fld" style="grid-column:span 2">Ukemal<select class="inp" data-k="mal">${opt(malOpts, p.mal || "")}</select></label>
+      </div>
+      ${m ? "" : `<div class="grid4">
+        <label class="fld">Timer per uke<input class="inp" type="number" min="0" max="40" step="0.5" data-k="timer" value="${p.timer}"></label>
         <label class="fld">Styrkeøkter per uke<input class="inp" type="number" min="0" max="4" data-k="styrke" value="${p.styrke}"></label>
         <label class="fld">Alternativ trening (% av rolige)<input class="inp" type="number" min="0" max="100" step="10" data-k="alt" value="${p.alt}"></label>
+        <label class="fld">Intervaller<select class="inp" data-k="modell">${opt({jevn:"Jevn fordeling", blokk:"Blokk (5 + 1 + 1 + 1)"}, p.modell)}</select></label>
         <label class="fld">Rolig %<input class="inp" type="number" min="0" max="100" step="5" data-k="f0" value="${p.ford[0]}"></label>
         <label class="fld">Moderat %<input class="inp" type="number" min="0" max="100" step="5" data-k="f1" value="${p.ford[1]}"></label>
         <label class="fld">Hard %<input class="inp" type="number" min="0" max="100" step="5" data-k="f2" value="${p.ford[2]}"></label>
-        <label class="fld">Intervaller<select class="inp" data-k="modell">${opt({jevn:"Jevn fordeling", blokk:"Blokk (5 + 1 + 1 + 1)"}, p.modell)}</select></label>
-      </div>
-      <label class="fld">Viktigste mål i perioden<input class="inp" data-k="fokus" value="${esc(p.fokus)}" placeholder="For eksempel: ned 3 kg, knebøy 1,2 × kroppsvekt"></label>
-      ${p.ford[0]+p.ford[1]+p.ford[2] !== 100 ? `<p class="small warn" style="margin:0">Fordelingen summerer til ${p.ford[0]+p.ford[1]+p.ford[2]} %, ikke 100 %.</p>` : ""}
+      </div>`}
+      <label class="fld">Viktigste mål i perioden<input class="inp" data-k="fokus" value="${esc(p.fokus)}" placeholder="For eksempel: 50 km på ski, holde FTP"></label>
+      ${!m && fsum !== 100 ? `<p class="small warn" style="margin:0">Fordelingen summerer til ${fsum} %, ikke 100 %.</p>` : ""}
       <div class="row"><button class="btn s" data-del="${p.id}">Slett perioden</button></div>
     </details>${gap}${over}`;
   }).join("");
 }
+$("perList").addEventListener("toggle", e => {
+  const id = +e.target.dataset.id; if (!id) return;
+  if (e.target.open) openIds.add(id); else openIds.delete(id);
+  const lab = e.target.querySelector("summary .small:last-child"); if (lab) lab.textContent = e.target.open ? "Lukk" : "Endre";
+}, true);
 $("perList").addEventListener("change", e => {
   const box = e.target.closest(".per"); if (!box) return;
   const p = S.perioder.find(x => x.id == box.dataset.id), k = e.target.dataset.k, v = e.target.value;
   if (!p || !k) return;
   if (k === "start") p.start = monday(v || p.start);
   else if (/^f\d$/.test(k)) p.ford[+k[1]] = Math.max(0, +v || 0);
-  else if (["uker","timer","styrke","alt"].includes(k)) p[k] = Math.max(0, +v || 0) || (k === "uker" ? 1 : 0);
+  else if (k === "uker") p.uker = Math.max(1, Math.round(+v) || 1);
+  else if (["timer","styrke","alt"].includes(k)) p[k] = Math.max(0, +v || 0);
   else p[k] = v;
   save(); renderSeason();
 });
-$("perList").addEventListener("toggle", e => {
-  const id = +e.target.dataset.id; if (!id) return;
-  if (e.target.open) openIds.add(id); else openIds.delete(id);
-  const lab = e.target.querySelector("summary .small:last-child"); if (lab) lab.textContent = e.target.open ? "Lukk" : "Endre";
-}, true);
 $("perList").addEventListener("click", e => {
   const id = e.target.dataset.del; if (!id) return;
   const p = S.perioder.find(x => x.id == id);
   if (!confirm(`Slette perioden «${p.navn}»? Uker du har endret, beholdes.`)) return;
   S.perioder = S.perioder.filter(x => x.id != id); save(); renderSeason();
 });
+$("newType").innerHTML = Object.entries(PTYPE).map(([k,v]) => `<option value="${k}">${v.navn}</option>`).join("");
 $("addPer").onclick = () => {
-  const list = sorted(), start = list.length ? pEnd(list[list.length-1]) : monday(iso(new Date()));
+  const list = sorted(), start = list.length ? pEnd(list[list.length-1]) : monday(todayIso());
   const p = newPeriod($("newType").value, start); S.perioder.push(p); openIds.add(p.id); save(); renderSeason();
 };
 $("example").onclick = () => {
-  if (S.perioder.length && !confirm("Erstatte periodene med et eksempel? Uker du har endret, beholdes.")) return;
-  let start = monday(iso(new Date()));
-  S.perioder = [];
+  if (S.perioder.length && !confirm("Erstatte periodene med et eksempel? Uker du har endret, og malene beholdes.")) return;
+  let start = monday(todayIso()); S.perioder = [];
   for (const [t, u] of [["off",12],["grunn",12],["bygg",8],["taper",2],["konk",12],["overgang",4]]) {
     const p = newPeriod(t, start); p.uker = u; S.perioder.push(p); start = pEnd(p);
   }
   save(); renderSeason();
 };
-$("kg").addEventListener("change", e => { S.kg = Math.max(30, Math.min(160, +e.target.value || 75)); save(); renderAll(); });
 
+// Maler
+let editMal = null;
+function renderMals() {
+  $("malList").innerHTML = S.maler.length ? S.maler.map(m => {
+    const t = m.okter.reduce((s,o) => s + +o.min, 0)/60, used = S.perioder.filter(p => p.mal == m.id).map(p => p.navn);
+    return `<div class="row" style="align-items:center;justify-content:space-between;background:var(--bg);border-radius:10px;padding:8px 10px">
+      <span><b>${esc(m.navn)}</b> <span class="small">${nf(t,1)} t, ${m.okter.length} økter${used.length ? ` · brukes i ${esc(used.join(", "))}` : ""}</span></span>
+      <span class="row"><button class="btn s" data-medit="${m.id}">${editMal == m.id ? "Lukk" : "Endre"}</button><button class="btn s" data-mdel="${m.id}">Slett</button></span></div>`;
+  }).join("") : `<p class="small" style="margin:0">Ingen maler ennå.</p>`;
+  const m = S.maler.find(x => x.id == editMal);
+  $("malEdit").hidden = !m;
+  if (m) {
+    $("malName").value = m.navn;
+    $("malDays").innerHTML = DAYS.map((n, d) => `<div class="day"><h3>${n}</h3>${okterHtml(m.okter, d, "mal")}<div class="row"><button class="btn s" data-add="${d}" data-s="mal">+ Økt</button></div></div>`).join("");
+  }
+}
+$("malList").addEventListener("click", e => {
+  const ed = e.target.dataset.medit, dl = e.target.dataset.mdel;
+  if (ed) { editMal = editMal == ed ? null : +ed; renderMals(); }
+  if (dl) {
+    const m = S.maler.find(x => x.id == dl);
+    if (!confirm(`Slette malen «${m.navn}»? Perioder som bruker den, går over til forslag ut fra tallene.`)) return;
+    S.maler = S.maler.filter(x => x.id != dl); S.perioder.forEach(p => { if (p.mal == dl) p.mal = ""; });
+    if (editMal == dl) editMal = null; save(); renderSeason();
+  }
+});
+$("malName").addEventListener("change", e => { const m = S.maler.find(x => x.id == editMal); if (m) { m.navn = e.target.value || "Uten navn"; save(); renderSeason(); } });
+$("malDone").onclick = () => { editMal = null; renderSeason(); };
+
+function sportHours(list) {
+  const h = {}; list.forEach(o => { const g = ACT[o.type].grp; h[g] = (h[g] || 0) + o.min/60; }); return h;
+}
+const SCOL = {sykkel:"#19a99c", ski:"#2f7fc1", lop:"#e8a33d", styrke:"#9b6bc9", svom:"#4cc3d9", ga:"#8a949b", annet:"#b9a37a"};
+const SNAME = {sykkel:"Sykkel", ski:"Ski og stake", lop:"Løping", styrke:"Styrke", svom:"Svømming", ga:"Gåtur", annet:"Annet"};
 function renderChart() {
   const list = sorted();
   if (!list.length) { $("chartWrap").innerHTML = `<p class="small">Legg inn perioder for å se ukene.</p>`; $("legend").innerHTML = ""; return; }
   const a = list[0].start, b = list.reduce((m,p) => pEnd(p) > m ? pEnd(p) : m, a);
-  const n = Math.min(104, weeksBetween(a, b));
+  const n = Math.min(104, weeksBetween(a, b)), order = Object.keys(SCOL);
   const weeks = [];
   for (let i = 0; i < n; i++) {
-    const m = addD(a, 7*i), pi = periodAt(m), wp = weekPlan(m);
-    weeks.push({m, pi, egen: wp.egen, t: wp.okter.reduce((s,o) => s + +o.min, 0)/60});
+    const m = addD(a, 7*i), wp = weekPlan(m);
+    weeks.push({m, pi: periodAt(m), egen: wp.egen, h: sportHours(wp.okter), t: wp.okter.reduce((s,o) => s + +o.min, 0)/60,
+      ev: S.hendelser.filter(h => h.dato < addD(m, 7) && (h.til || h.dato) >= m)});
   }
-  const max = Math.max(4, ...weeks.map(w => w.t)) * 1.1, W = 14, H = 190, now = monday(iso(new Date()));
-  let svg = `<svg class="chart" viewBox="0 0 ${n*W+36} ${H+30}" preserveAspectRatio="none" role="img" aria-label="Timer per uke gjennom sesongen">`;
-  for (let h = 0; h <= max; h += max > 16 ? 5 : 2) {
-    const y = H - h/max*H;
-    svg += `<line x1="30" x2="${n*W+36}" y1="${y}" y2="${y}" stroke="currentColor" stroke-opacity=".12"/><text x="26" y="${y+4}" font-size="10" text-anchor="end" fill="currentColor" fill-opacity=".6">${h}</text>`;
+  const max = Math.max(4, ...weeks.map(w => w.t)) * 1.1, W = 14, H = 190, top = 14, now = monday(todayIso());
+  let svg = `<svg class="chart" viewBox="0 0 ${n*W+40} ${H+top+40}" preserveAspectRatio="none" role="img" aria-label="Timer per uke gjennom sesongen">`;
+  const step = max > 24 ? 10 : max > 12 ? 4 : 2;
+  for (let h = 0; h <= max; h += step) {
+    const y = top + H - h/max*H;
+    svg += `<line x1="30" x2="${n*W+40}" y1="${y}" y2="${y}" stroke="currentColor" stroke-opacity=".12"/><text x="26" y="${y+4}" font-size="10" text-anchor="end" fill="currentColor" fill-opacity=".6">${h} t</text>`;
   }
   weeks.forEach((w, i) => {
-    const x = 34 + i*W, h = w.t/max*H, c = w.pi ? PTYPE[w.pi.p.type].c : "#999";
-    svg += `<rect class="w" data-m="${w.m}" x="${x}" y="${H-h}" width="${W-3}" height="${Math.max(h,1)}" fill="${c}" fill-opacity="${w.egen ? 1 : .5}"><title>Uke fra ${short(w.m)}: ${nf(w.t,1)} t${w.pi ? `, ${esc(w.pi.p.navn)}` : ""}</title></rect>`;
+    const x = 34 + i*W; let y = top + H;
+    order.forEach(g => { if (!w.h[g]) return; const hh = w.h[g]/max*H; y -= hh;
+      svg += `<rect x="${x}" y="${y}" width="${W-3}" height="${hh}" fill="${SCOL[g]}" fill-opacity="${w.egen ? 1 : .55}"/>`; });
+    svg += `<rect class="w" data-m="${w.m}" x="${x}" y="${top}" width="${W-3}" height="${H}" fill="transparent"><title>Uke fra ${short(w.m)}: ${nf(w.t,1)} t${w.pi ? `, ${esc(w.pi.p.navn)}` : ""}${w.ev.map(h => `\n${EVT[h.type]}: ${esc(h.navn)}`).join("")}</title></rect>`;
+    if (w.pi) svg += `<rect x="${x}" y="${top+H+3}" width="${W}" height="6" fill="${PTYPE[w.pi.p.type].c}"/>`;
+    if (w.ev.length) svg += `<circle cx="${x+(W-3)/2}" cy="${top-6}" r="3.5" fill="#f2c200" stroke="currentColor" stroke-opacity=".5"/>`;
     const d = parse(w.m);
-    if (d.getDate() <= 7) svg += `<text x="${x}" y="${H+14}" font-size="10" fill="currentColor" fill-opacity=".7">${MONTHS[d.getMonth()]}</text>`;
-    if (w.m === now) svg += `<text x="${x+W/2-1.5}" y="${H+27}" font-size="10" text-anchor="middle" fill="currentColor">▲</text>`;
+    if (d.getDate() <= 7) svg += `<text x="${x}" y="${top+H+22}" font-size="10" fill="currentColor" fill-opacity=".7">${MONTHS[d.getMonth()]}${d.getMonth() === 0 ? " " + d.getFullYear() : ""}</text>`;
+    if (w.m === now) svg += `<text x="${x+(W-3)/2}" y="${top+H+36}" font-size="10" text-anchor="middle" fill="currentColor">▲</text>`;
   });
   svg += `</svg>`;
   $("chartWrap").innerHTML = svg;
-  const types = [...new Set(list.map(p => p.type))];
-  $("legend").innerHTML = types.map(t => `<span><i style="background:${PTYPE[t].c}"></i>${PTYPE[t].navn}</span>`).join("") + `<span>▲ denne uka</span>`;
+  const used = new Set(weeks.flatMap(w => Object.keys(w.h)));
+  $("legend").innerHTML = order.filter(g => used.has(g)).map(g => `<span><i style="background:${SCOL[g]}"></i>${SNAME[g]}</span>`).join("")
+    + [...new Set(list.map(p => p.type))].map(t => `<span><i style="background:${PTYPE[t].c};height:6px"></i>${PTYPE[t].navn}</span>`).join("") + `<span>● hendelse · ▲ denne uka</span>`;
 }
 $("chartWrap").addEventListener("click", e => { const m = e.target.dataset && e.target.dataset.m; if (m) { cur = m; showTab("uke"); } });
-
-function renderSeason() { $("kg").value = S.kg; renderPeriods(); renderChart(); }
+function renderSeason() { renderChart(); renderPeriods(); renderMals(); }
 
 // ---- Uke-fanen
-let cur = monday(iso(new Date()));
+let cur = monday(todayIso());
 function ensureOwn() {
   if (!S.uker[cur]) { const wp = weekPlan(cur); S.uker[cur] = {maal: wp.maal, okter: wp.okter.map(o => ({...o}))}; }
   return S.uker[cur];
 }
+function ruleCheck(mon) {
+  const R = S.regler, wp = weekPlan(mon), prev = weekPlan(addD(mon, -7)), out = [], bad = new Set();
+  const day = d => d < 0 ? prev.okter.filter(o => o.d === d + 7) : wp.okter.filter(o => o.d === d);
+  const has = {
+    hardRad: l => l.some(o => o.int === "hard"),
+    lopRad: l => l.some(o => o.type === "lop"),
+    styrkeRad: l => l.some(o => o.type === "styrke")
+  };
+  const word = {hardRad: "harde dager", lopRad: "løpedager", styrkeRad: "styrkedager"};
+  for (const k of ["hardRad","lopRad","styrkeRad"]) if (R[k])
+    for (let d = 0; d < 7; d++) if (has[k](day(d)) && has[k](day(d-1))) { out.push(`To ${word[k]} på rad: ${d === 0 ? "søndag forrige uke" : DAYS[d-1].toLowerCase()} og ${DAYS[d].toLowerCase()}.`); bad.add(d); if (d) bad.add(d-1); }
+  if (R.sykkelStyrke) for (let d = 0; d < 7; d++) { const l = day(d); if (l.some(o => o.type === "sykkel") && l.some(o => o.type === "styrke")) { out.push(`Sykkel og styrke samme dag: ${DAYS[d].toLowerCase()}.`); bad.add(d); } }
+  const lop = wp.okter.filter(o => o.type === "lop");
+  if (R.maksLop > 0 && lop.length > R.maksLop) out.push(`${lop.length} løpeøkter, regelen er høyst ${R.maksLop}.`);
+  const hardDays = new Set(wp.okter.filter(o => o.int === "hard").map(o => o.d)).size;
+  if (R.maksHard > 0 && hardDays > R.maksHard) out.push(`${hardDays} harde dager, regelen er høyst ${R.maksHard}.`);
+  if (R.lopOkning > 0) {
+    // Sammenlignes med den største av de tre forrige ukene, så en uke med lite løping (reise, ski) ikke gir falsk alarm (antakelse).
+    const km = l => l.filter(o => o.type === "lop").reduce((s,o) => s + (+o.km || 0), 0), b = km(wp.okter);
+    const a = Math.max(...[1,2,3].map(k => km(weekPlan(addD(mon, -7*k)).okter)));
+    if (a > 0 && b > a * (1 + R.lopOkning/100)) out.push(`Løping ${nf(b,1)} km mot ${nf(a,1)} km på det meste de tre ukene før (+${nf((b/a-1)*100)} %), regelen er høyst +${R.lopOkning} %.`);
+  }
+  return {out, bad};
+}
 function renderWeek() {
   $("wk").value = cur;
-  const pi = periodAt(cur), wp = weekPlan(cur), days = daysOfWeek(cur);
+  const pi = periodAt(cur), wp = weekPlan(cur), days = daysOfWeek(cur), rc = ruleCheck(cur);
   $("wGoal").value = wp.maal;
-  $("wState").textContent = wp.egen ? "Du har endret denne uka. «Lag forslaget på nytt» erstatter endringene dine."
-    : pi ? "Dette er forslaget fra perioden. Endrer du noe, lagres uka som din." : "Uka ligger utenfor periodene. Legg inn økter selv, eller legg til en periode.";
+  $("wState").textContent = (wp.minimum ? "Minimumsuke. " : "") + (wp.egen ? "Du har endret denne uka. «Lag forslaget på nytt» erstatter endringene dine."
+    : pi ? "Dette er forslaget fra perioden. Endrer du noe, lagres uka som din." : "Uka ligger utenfor periodene. Legg inn økter selv, eller legg til en periode.");
   $("regen").disabled = !pi;
 
-  // Tavla
-  const end = wp.okter.filter(o => o.type !== "styrke"), str = wp.okter.filter(o => o.type === "styrke");
+  const end = wp.okter.filter(isEnd), str = wp.okter.filter(o => !isEnd(o));
   const tMin = wp.okter.reduce((s,o) => s + +o.min, 0);
   const cnt = {rolig:0, moderat:0, hard:0}; end.forEach(o => cnt[o.int]++);
   const nE = end.length || 1;
   const load = wp.okter.reduce((s,o) => s + o.min * RPE[o.int], 0);
   const kcal = days.reduce((s,d) => s + d.kcal, 0);
-  let target = "", tgtFord = "";
+  const lopKm = wp.okter.filter(o => o.type === "lop").reduce((s,o) => s + (+o.km || 0), 0);
+  let target = "planlagt", tgtFord = "";
   if (pi) {
-    const w = weekInfo(pi.p, pi.i);
-    target = `Mål ${nf(w.timer,1)} t${w.light ? " (lett uke)" : ""}${w.blokk ? " (intervallblokk)" : ""}`;
-    tgtFord = `Perioden: ${pi.p.ford.join(" / ")} %`;
+    const w = weekInfo(pi.p, pi.i), m = malOf(pi.p);
+    target = m ? `mal: ${esc(m.navn)}${w.light ? " (lett uke)" : ""}` : `mål ${nf(w.timer,1)} t${w.light ? " (lett uke)" : ""}${w.blokk ? " (intervallblokk)" : ""}`;
+    if (!m) tgtFord = `Perioden: ${pi.p.ford.join(" / ")} %`;
   }
   const prevLoad = weekPlan(addD(cur,-7)).okter.reduce((s,o) => s + o.min * RPE[o.int], 0);
   const jump = prevLoad > 0 ? load / prevLoad : 0;
+  const hs = sportHours(wp.okter);
   $("board").innerHTML = `
     <p class="verdict">${pi ? `<em>${esc(pi.p.navn)}</em>, uke ${pi.i+1} av ${pi.p.uker}. Hovedmål: ${MAAL[pi.p.maal].toLowerCase()}.` : "Ingen periode denne uka."}${pi && pi.p.fokus ? ` ${esc(pi.p.fokus)}` : ""}</p>
     <div class="kpis">
-      <div class="kpi"><b>${nf(tMin/60,1)} t</b><span>${target || "planlagt"}</span></div>
-      <div class="kpi"><b>${end.length} + ${str.length}</b><span>utholdenhet + styrke${pi ? ` (mål ${pi.p.styrke} styrke)` : ""}</span></div>
-      <div class="kpi"><b>${nf(load)}</b><span>belastning (min × RPE)${jump > 1.3 ? ` · <span class="warn" style="color:var(--mid)">+${nf((jump-1)*100)} % fra forrige uke</span>` : ""}</span></div>
+      <div class="kpi"><b>${nf(tMin/60,1)} t</b><span>${target}</span></div>
+      <div class="kpi"><b>${nf(hs.sykkel || 0,1)} t</b><span>sykkel</span></div>
+      <div class="kpi"><b>${end.length} + ${str.length}</b><span>utholdenhet + styrke</span></div>
+      ${lopKm ? `<div class="kpi"><b>${nf(lopKm,1)} km</b><span>løping</span></div>` : ""}
+      <div class="kpi"><b>${nf(load)}</b><span>belastning (min × RPE)${jump > 1.3 ? ` · +${nf((jump-1)*100)} % fra uka før` : ""}</span></div>
       <div class="kpi"><b>${nf(kcal)}</b><span>kcal på trening (anslag)</span></div>
     </div>
     <div style="display:grid;gap:6px">
       <div class="bar3" aria-label="Fordeling rolig, moderat, hard">${INT.map(k => `<i style="width:${cnt[k]/nE*100}%;background:${ICOL[k]}"></i>`).join("")}</div>
       <p class="legend" style="margin:0">${INT.map(k => `<span><i style="display:inline-block;width:12px;height:8px;border-radius:2px;background:${ICOL[k]};margin-right:5px"></i>${INT_TXT[k]} ${cnt[k]} (${nf(cnt[k]/nE*100)} %)</span>`).join("")}<span>${tgtFord}</span></p>
     </div>`;
+  $("rules").innerHTML = rc.out.length ? `<div class="warnbox"><b>Bryter reglene dine:</b><ul>${rc.out.map(x => `<li>${x}</li>`).join("")}</ul></div>` : "";
 
-  // Dagene
-  $("days").innerHTML = days.map((dy, d) => {
-    const list = wp.okter.map((o, idx) => ({o, idx})).filter(x => x.o.d === d);
-    return `<div class="day">
+  $("days").innerHTML = days.map((dy, d) => `<div class="day${rc.bad.has(d) ? " flag" : ""}">
       <h3>${DAYS[d]} <span>${short(dy.dato)}</span></h3>
-      ${list.length ? list.map(({o, idx}) => `<div class="okt" data-i="${idx}">
-          <select class="inp" data-k="type" aria-label="Aktivitet">${Object.entries(ACT).map(([k,v]) => `<option value="${k}"${k===o.type?" selected":""}>${v[0]}</option>`).join("")}</select>
-          <input class="inp" type="number" min="5" max="600" step="5" data-k="min" value="${o.min}" aria-label="Minutter">
-          <select class="inp" data-k="int" aria-label="Intensitet">${INT.map(k => `<option value="${k}"${k===o.int?" selected":""}>${INT_TXT[k]}</option>`).join("")}</select>
-          <button class="btn x" data-rm="${idx}" aria-label="Fjern økta">×</button>
-          <div class="x2">
-            <select class="inp" data-k="tid" aria-label="Tid på dagen">${Object.entries(TID).map(([k,v]) => `<option value="${k}"${k===o.tid?" selected":""}>${v}</option>`).join("")}</select>
-            <input class="inp" type="number" min="0" max="8000" step="10" data-k="kcal" value="${o.kcal || ""}" placeholder="${kcalOf({...o, kcal:0})} kcal" aria-label="Kcal (valgfritt, for eksempel kJ fra wattmåler)">
-          </div>
-        </div>`).join("") : `<p class="small" style="margin:0">Hviledag</p>`}
-      <div class="row" style="justify-content:space-between">
-        <button class="btn s" data-add="${d}">+ Økt</button>
-        <p class="map">Til matplanen: ${TYPE_TXT[dy.trening]} dag, ${GOAL_TXT[dy.maal]}${dy.okter.length ? `, middag ${dy.middag === "for" ? "før" : "etter"} økta` : ""}</p>
+      ${okterHtml(wp.okter, d, "uke", dy.dato)}
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <button class="btn s" data-add="${d}" data-s="uke">+ Økt</button>
+        <p class="map">Til matplanen: ${TYPE_TXT[dy.trening]}, ${GOAL_TXT[dy.maal]}${dy.okter.length ? `, middag ${dy.middag === "for" ? "før" : "etter"} økta` : ""}</p>
       </div>
-    </div>`;
-  }).join("");
+    </div>`).join("");
 }
-$("days").addEventListener("change", e => {
-  const row = e.target.closest(".okt"); if (!row) return;
-  const w = ensureOwn(), o = w.okter[+row.dataset.i], k = e.target.dataset.k, v = e.target.value;
-  if (k === "min") o.min = Math.max(5, +v || 5);
-  else if (k === "kcal") o.kcal = Math.max(0, +v || 0);
-  else o[k] = v;
-  save(); renderWeek(); renderChart();
-});
-$("days").addEventListener("click", e => {
-  const add = e.target.dataset.add, rm = e.target.dataset.rm;
-  if (add === undefined && rm === undefined) return;
-  const w = ensureOwn();
-  if (add !== undefined) w.okter.push({d: +add, type: "sykkel", min: 60, int: "rolig", tid: +add >= 5 ? "morgen" : "ettermiddag"});
-  else w.okter.splice(+rm, 1);
-  w.okter.sort((a,b) => a.d - b.d);
-  save(); renderWeek(); renderChart();
-});
 $("wGoal").addEventListener("change", e => { ensureOwn().maal = e.target.value; save(); });
 $("regen").onclick = () => {
   if (S.uker[cur] && !confirm("Erstatte endringene dine i denne uka med forslaget fra perioden?")) return;
-  delete S.uker[cur]; save(); renderWeek(); renderChart();
+  delete S.uker[cur]; save(); renderWeek();
+};
+$("minWeek").onclick = () => {
+  const pi = periodAt(cur), base = pi ? proposal(pi.p, pi.i) : weekPlan(cur).okter;
+  if (S.uker[cur] && !confirm("Erstatte uka med en minimumsuke?")) return;
+  S.uker[cur] = {maal: "Minimumsuke", minimum: true, okter: minimal(base)}; save(); renderWeek();
+};
+$("saveMal").onclick = () => {
+  const navn = prompt("Navn på malen", "Min ukemal"); if (navn === null) return;
+  const m = {id: ++uid, navn: navn || "Min ukemal", okter: weekPlan(cur).okter.map(o => ({...o}))};
+  S.maler.push(m); save(); alert(`Malen «${m.navn}» er lagret. Velg den i en periode under Sesongplan.`);
 };
 $("prev").onclick = () => { cur = addD(cur, -7); renderWeek(); };
 $("next").onclick = () => { cur = addD(cur, 7); renderWeek(); };
-$("today").onclick = () => { cur = monday(iso(new Date())); renderWeek(); };
+$("today").onclick = () => { cur = monday(todayIso()); renderWeek(); };
 $("wk").addEventListener("change", e => { if (e.target.value) { cur = monday(e.target.value); renderWeek(); } });
+
+// ---- Mål og regler
+function renderGoals() {
+  const R = S.regler;
+  $("ruleForm").innerHTML = RULES.map(([k,t]) => `<label class="row" style="align-items:center;gap:10px;font-weight:600"><input type="checkbox" data-r="${k}"${R[k] ? " checked" : ""} style="width:20px;height:20px">${t}</label>`).join("")
+    + `<div class="row">
+      <label class="fld">Høyst løpeøkter per uke<input class="inp num" type="number" min="0" max="14" data-r="maksLop" value="${R.maksLop || ""}" placeholder="ingen"></label>
+      <label class="fld">Høyst harde dager per uke<input class="inp num" type="number" min="0" max="7" data-r="maksHard" value="${R.maksHard || ""}" placeholder="ingen"></label>
+      <label class="fld">Høyst økning i løpe-km (%)<input class="inp num" type="number" min="0" max="100" data-r="lopOkning" value="${R.lopOkning || ""}" placeholder="ingen"></label>
+    </div><p class="small" style="margin:0">Økningen i løping regnes fra km du skriver inn på løpeøktene, mot den største av de tre forrige ukene.</p>`;
+
+  const mon0 = monday(todayIso());
+  $("hoursTbl").innerHTML = S.timemaal.length ? `<thead><tr><th>År</th><th>Aktivitet</th><th class="n">Mål (t)</th><th class="n">Gjort før denne uka (t)</th><th class="n">Gjort + planlagt</th><th></th></tr></thead><tbody>` +
+    S.timemaal.map((g, i) => {
+      let plan = 0;
+      const from = g.gjort > 0 ? mon0 : monday(`${g.aar}-01-01`), to = `${g.aar}-12-31`;
+      for (let m = from; m <= to; m = addD(m, 7)) {
+        weekPlan(m).okter.forEach(o => { const dato = addD(m, o.d); if (dato.slice(0,4) != g.aar || dato > to) return;
+          if (g.sport === "alle" || g.sport === ACT[o.type].grp) plan += o.min/60; });
+      }
+      const sum = (+g.gjort || 0) + plan, okk = sum >= g.timer;
+      return `<tr data-h="${i}"><td><input class="inp num" type="number" min="2020" max="2100" data-k="aar" value="${g.aar}"></td>
+        <td><select class="inp" data-k="sport">${opt(SPORT, g.sport)}</select></td>
+        <td class="n"><input class="inp num" type="number" min="0" max="2000" data-k="timer" value="${g.timer}"></td>
+        <td class="n"><input class="inp num" type="number" min="0" max="2000" step="0.5" data-k="gjort" value="${g.gjort || ""}" placeholder="0"></td>
+        <td class="n"><span class="${okk ? "ok" : "warn"}">${nf(sum)} t</span></td>
+        <td><button class="btn x" data-hdel="${i}" aria-label="Fjern">×</button></td></tr>`;
+    }).join("") + `</tbody>` : `<tbody><tr><td class="small">Ingen timemål ennå.</td></tr></tbody>`;
+
+  S.vektmaal.sort((a,b) => a.dato < b.dato ? -1 : 1);
+  const W = S.vektmaal;
+  $("wtTbl").innerHTML = W.length ? `<thead><tr><th>Dato</th><th class="n">Kg</th><th class="n">Tempo fra forrige</th><th></th></tr></thead><tbody>` + W.map((v, i) => {
+    let t = "";
+    if (i > 0) { const wk = (parse(v.dato) - parse(W[i-1].dato))/(7*864e5), r = (W[i-1].kg - v.kg)/wk, pct = r / W[i-1].kg * 100;
+      t = wk > 0 ? `<span class="${pct > 1 ? "bad" : pct > 0.7 ? "warn" : ""}">${nf(r,2)} kg/uke (${nf(pct,1)} %)</span>` : ""; }
+    return `<tr data-w="${i}"><td><input class="inp" type="date" data-k="dato" value="${v.dato}"></td><td class="n"><input class="inp num" type="number" step="0.1" min="30" max="250" data-k="kg" value="${v.kg}"></td><td class="n">${t}</td><td><button class="btn x" data-wdel="${i}" aria-label="Fjern">×</button></td></tr>`;
+  }).join("") + `</tbody>` : `<tbody><tr><td class="small">Ingen vektmål ennå.</td></tr></tbody>`;
+  $("kg").value = S.kg;
+
+  S.hendelser.sort((a,b) => a.dato < b.dato ? -1 : 1);
+  const E = S.hendelser;
+  $("evTbl").innerHTML = E.length ? `<thead><tr><th>Fra</th><th>Til</th><th>Type</th><th>Navn</th><th></th></tr></thead><tbody>` + E.map((h, i) => `<tr data-e="${i}">
+    <td><input class="inp" type="date" data-k="dato" value="${h.dato}"></td><td><input class="inp" type="date" data-k="til" value="${h.til || ""}"></td>
+    <td><select class="inp" data-k="type">${opt(EVT, h.type)}</select></td><td><input class="inp" data-k="navn" value="${esc(h.navn)}"></td>
+    <td><button class="btn x" data-edel="${i}" aria-label="Fjern">×</button></td></tr>`).join("") + `</tbody>` : `<tbody><tr><td class="small">Ingen hendelser ennå.</td></tr></tbody>`;
+  $("notes").value = S.notater || "";
+}
+$("t-maal").addEventListener("change", e => {
+  const t = e.target, k = t.dataset.k;
+  if (t.dataset.r) { S.regler[t.dataset.r] = t.type === "checkbox" ? t.checked : Math.max(0, +t.value || 0); save(); return renderGoals(); }
+  const h = t.closest("[data-h]"), w = t.closest("[data-w]"), ev = t.closest("[data-e]");
+  if (h) { const g = S.timemaal[+h.dataset.h]; g[k] = k === "sport" ? t.value : Math.max(0, +t.value || 0); }
+  else if (w) { const v = S.vektmaal[+w.dataset.w]; v[k] = k === "kg" ? (+t.value || v.kg) : (t.value || v.dato); }
+  else if (ev) { const x = S.hendelser[+ev.dataset.e]; if (k === "dato" && !t.value) return; x[k] = t.value; }
+  else if (t.id === "kg") S.kg = Math.max(30, Math.min(200, +t.value || 75));
+  else if (t.id === "notes") { S.notater = t.value; save(); return; }
+  else return;
+  save(); renderGoals();
+});
+$("t-maal").addEventListener("click", e => {
+  const d = e.target.dataset;
+  if (d.hdel !== undefined) S.timemaal.splice(+d.hdel, 1);
+  else if (d.wdel !== undefined) S.vektmaal.splice(+d.wdel, 1);
+  else if (d.edel !== undefined) S.hendelser.splice(+d.edel, 1);
+  else return;
+  save(); renderGoals();
+});
+$("addHours").onclick = () => { S.timemaal.push({aar: new Date().getFullYear(), sport: "alle", timer: 400, gjort: 0}); save(); renderGoals(); };
+$("addWt").onclick = () => { S.vektmaal.push({dato: todayIso(), kg: S.kg || 75}); save(); renderGoals(); };
+$("addEv").onclick = () => { S.hendelser.push({dato: todayIso(), til: "", type: "test", navn: "FTP-test"}); save(); renderGoals(); };
 
 // ---- Eksport og import (bare lokalt)
 $("exp").onclick = () => {
   const blob = new Blob([JSON.stringify(S, null, 2)], {type: "application/json"});
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `treningsplan-${iso(new Date())}.json`; a.click();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `treningsplan-${todayIso()}.json`; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 $("imp").addEventListener("change", async e => {
@@ -539,25 +803,26 @@ $("imp").addEventListener("change", async e => {
   try {
     const d = JSON.parse(await f.text());
     if (!d || !Array.isArray(d.perioder)) throw 0;
-    if (!confirm("Erstatte planen i denne nettleseren med planen i filen?")) return;
-    S = {...defaults(), ...d}; save(); renderAll();
+    if ((S.perioder.length || Object.keys(S.uker).length) && !confirm("Erstatte planen i denne nettleseren med planen i filen?")) return;
+    S = load(d); save(); renderAll();
   } catch(err) { alert("Fant ingen treningsplan i filen."); }
   e.target.value = "";
 });
-$("wipe").onclick = () => { if (confirm("Slette hele treningsplanen i denne nettleseren?")) { S = defaults(); save(); renderAll(); } };
+$("wipe").onclick = () => { if (confirm("Slette hele treningsplanen i denne nettleseren?")) { S = load(null); save(); renderAll(); } };
 
 // ---- Faner
 function showTab(t) {
+  activeTab = t;
   document.querySelectorAll("[role=tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));
-  ["sesong","uke","kilder"].forEach(x => $("t-"+x).hidden = x !== t);
+  ["sesong","uke","maal","kilder"].forEach(x => $("t-"+x).hidden = x !== t);
   if (t === "uke") renderWeek();
   if (t === "sesong") renderSeason();
+  if (t === "maal") renderGoals();
   window.scrollTo(0, 0);
 }
 document.querySelectorAll("[role=tab]").forEach(b => b.onclick = () => showTab(b.dataset.tab));
-
-function renderAll() { renderSeason(); renderWeek(); }
-renderTypes(); renderAll();
+function renderAll() { showTab(activeTab); }
+renderAll(); writeMiddag();
 </script>
 </body>
 </html>
