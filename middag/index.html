@@ -32,7 +32,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .list{display:grid;gap:4px;margin:0;padding:0;list-style:none}
 .list li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);padding:6px 0;max-width:520px}
 .list.wide li{max-width:none}
-.sess{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 90px 110px minmax(0,1fr) auto;gap:8px;align-items:end}
+.sess{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 90px 110px 110px minmax(0,1fr) auto;gap:8px;align-items:end}
 @media(max-width:820px){.sess{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pref{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center}
 .pref .seg button{min-height:36px;padding:0 10px;font-size:14px}
@@ -175,7 +175,9 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
       <p>Energien i en økt er målt kcal hvis du skriver det inn. Ellers beregnes den som (MET − 1) × kroppsvekt × timer, med MET-verdier fra 2024 Adult Compendium of Physical Activities [9]. Vi trekker fra 1 MET fordi hvilen allerede er med i behovet. For sykling er kJ fra wattmåleren omtrent lik kcal brukt (tommelfingerregel). Intensiteten er en grov inndeling, så beregnet energi er usikker; målt energi er bedre.</p>
       <p>Hver dag får en dagtype: hviledag, rolig økt (også styrketrening), hard økt (hard eller intervaller) eller lang økt (minst 2 timer, eller minst 2,5 timer utholdenhet til sammen). Karbomålet for dagen følger dagtypen og hovedmålet [1]. Hovedmålet styrer også underskuddet: i off-season legges det mest på hviledager og rolige dager, og harde og lange dager får lite underskudd, i tråd med rådet om å tilpasse energi og karbo til treningen [1, 3]. Fordelingen mellom dagene (vekt 1,25 hvile, 1,1 rolig, 0,5 hard, 0,25 lang) er en antakelse; snittet over uka blir det underskuddet du har valgt. Proteinmål som foreslås for hovedmålene (2,0 g/kg i off-season, 1,6–1,8 g/kg ellers) ligger innenfor 1,4–2,0 g/kg [2], og høyere protein i underskudd hjelper å holde på muskelmasse [2, 7].</p>
       <p>Treningsuka lagres for seg i nettleseren, slik at en treningsplanlegger senere kan fylle den inn. Når planen gjelder utøveren, får familiens middager dagtype, mål og om middagen er før eller etter økta fra treningsuka.</p>
-      <h3>Næringsinnhold som brukes (per 100 g, Matvaretabellen)</h3>
+            <h3>Påfyll rundt øktene</h3>
+      <p>Under økta foreslås karbo etter varighet, slik de felles anbefalingene fra ACSM, Academy of Nutrition and Dietetics og Dietitians of Canada beskriver [1]: under 45 minutter trengs ingenting, 45–75 minutter bare små mengder (her bare ved harde økter), 1–2,5 timer 30–60 g per time, og over 2,5 timer opptil 90 g per time. Hvor i spennet en økt havner etter intensitet, er en antakelse. Drikke: 0,4–0,8 liter per time er et vanlig utgangspunkt, men behovet varierer mye med svette og varme [1]. Før harde eller lange økter: 1–4 g karbo per kg 1–4 timer før. Etter harde eller lange økter: rundt 1 g karbo per kg og 0,3 g protein per kg, som ofte dekkes av neste måltid [1, 2]. Karbo under øktene regnes med i dagens mat og energi. Vi oppgir bare gram og liter, ikke bestemte produkter.</p>
+<h3>Næringsinnhold som brukes (per 100 g, Matvaretabellen)</h3>
       <div class="scroll"><table id="foodTable"></table></div>
       <h3>Kilder</h3>
       <ol>
@@ -681,6 +683,40 @@ function defDay(i){
   return M.def*w[i]/mean;
 }
 const carbGoal = (i,p) => CARB_GKG[dayGoal(i)][TRAIN.indexOf(dayLoad(i).k)] * (+p.w);
+// ---------- Påfyll rundt øktene ----------
+// Under økta, g karbo per time [1]: under 45 min ingenting, 45–75 min lite (bare harde økter),
+// 1–2,5 t 30–60 g, over 2,5 t opptil 90 g. Fordelingen på intensitet er en antakelse. Styrke: ingenting.
+function fuelRate(x){
+  const h=(+x.min||0)/60; if(x.type==="styrke" || h<0.75) return 0;
+  if(h<1.25) return x.int>=2 ? 30 : 0;
+  if(h<=2.5) return [30,45,60,60][x.int];
+  return [60,75,90,90][x.int];
+}
+const fuelAuto = x => Math.round(fuelRate(x)*(+x.min||0)/60/5)*5;
+const fuelG = x => (x.cho!==undefined && x.cho!==null && x.cho!=="") ? +x.cho : fuelAuto(x);
+const dayFuelG = i => TW.days[i].reduce((a,x)=>a+fuelG(x),0);
+// Hele dagens inntak: måltidene + karbo under øktene + annet du har skrevet inn rundt øktene (kcal, regnes som karbo)
+function dayTot(i,p){
+  const t=sumOf(dayItems(i,p)), g=dayFuelG(i), extra=+M.days[i].fuel||0;
+  t.kcal += g*4 + extra; t.karbo += g + extra/4; t.under = g*4 + extra; return t;
+}
+// Råd før og etter en økt [1, 2]
+function sessAdvice(x, i, p){
+  const big = x.int>=2 || (+x.min)>=120, w=+p.w, out=[];
+  if(x.type==="styrke"){
+    out.push(`Etter: ${nf(Math.round(0.3*w/5)*5)} g protein innen et par timer [2]${x.when==="for"?", for eksempel i middagen":", for eksempel kveldsmat med melk, yoghurt eller cottage cheese"}.`);
+    return out;
+  }
+  out.push(big ? `Før: et karborikt måltid 1–4 timer før (1–4 g/kg, ${nf(Math.round(1*w/10)*10)}–${nf(Math.round(4*w/10)*10)} g karbo), med lite fett og fiber.` : `Før: et vanlig måltid noen timer før er nok.`);
+  const g=fuelG(x), r=(+x.min>0) ? Math.round(g/((+x.min)/60)/5)*5 : 0;
+  out.push(g>0 ? `Under: ${nf(g)} g karbo (${nf(r)} g per time)${x.cho!==undefined&&x.cho!==""&&x.cho!==null?", ditt eget tall":""}, og 0,4–0,8 liter drikke per time, mer i varme. Vanlig mat går fint, for eksempel banan, rosiner eller brødskive med syltetøy.`
+    : `Under: ingen karbo nødvendig${(+x.min)>=60?", drikk 0,4–0,8 liter per time":", drikk etter tørst"}.`);
+  if(big) out.push(x.when==="for"
+    ? `Etter: middagen dekker restitusjonen hvis den kommer innen 1–2 timer. Ellers et mellommåltid med ${nf(Math.round(1*w/5)*5)} g karbo og ${nf(Math.round(0.3*w/5)*5)} g protein.`
+    : `Etter: kveldsmat med ${nf(Math.round(1*w/5)*5)} g karbo og ${nf(Math.round(0.3*w/5)*5)} g protein, for eksempel grøt med melk eller brødskiver med pålegg og et glass melk.`);
+  else out.push(`Etter: vanlige måltider er nok.`);
+  return out;
+}
 // Familiens middager får trening og mål fra treningsuka når planen gjelder utøveren
 function syncFamily(){
   const p=who(), on = TW.days.some(d=>d.length) && p && p.role==="utover";
@@ -695,6 +731,7 @@ function sessEditor(i){
     <label>Intensitet<select data-sess="${i}:${j}" data-f="int">${INTS.map((t,n)=>`<option value="${n}"${n===x.int?" selected":""}>${t}</option>`).join("")}</select></label>
     <label>Minutter<input class="inp" type="number" inputmode="numeric" min="5" max="600" step="5" data-sess="${i}:${j}" data-f="min" value="${x.min}"></label>
     <label>Målt kcal<input class="inp" type="number" inputmode="numeric" min="0" max="8000" step="10" data-sess="${i}:${j}" data-f="kcal" value="${+x.kcal||""}" placeholder="valgfritt"></label>
+    <label>Karbo under (g)<input class="inp" type="number" inputmode="numeric" min="0" max="1000" step="5" data-sess="${i}:${j}" data-f="cho" value="${x.cho!==undefined&&x.cho!==null&&x.cho!==""?x.cho:""}" placeholder="${fuelAuto(x)}"></label>
     <label>Når<select data-sess="${i}:${j}" data-f="when"><option value="for"${x.when==="for"?" selected":""}>Før middag</option><option value="etter"${x.when!=="for"?" selected":""}>Etter middag</option></select></label>
     <button class="btn" type="button" data-sessrm="${i}:${j}">Fjern</button></div>`).join("")}
     <div class="row"><button class="btn" type="button" data-sessadd="${i}">Legg til økt</button></div></div>`;
@@ -735,6 +772,7 @@ function sessChange(el){
   if(f==="type"||f==="when") x[f]=el.value; else if(f==="int") x.int=+el.value;
   else if(f==="min") x.min=Math.max(5,Math.min(600,Math.round(+el.value||0)));
   else if(f==="kcal") x.kcal=Math.max(0,Math.min(8000,Math.round(+el.value||0)));
+  else if(f==="cho"){ if(el.value==="") delete x.cho; else x.cho=Math.max(0,Math.min(1000,Math.round(+el.value||0))); }
   saveTW(); renderMe();
 }
 
@@ -778,7 +816,7 @@ function autoItems(i, slot, p){
 function dayItems(i, p){
   const all=[]; SLOTS.forEach(([k])=>{ const a=autoItems(i,k,p); if(a) all.push(...a.items); all.push(...expand(M.days[i].slots[k])); }); return all;
 }
-function need(i, p){ const d=M.days[i]; const base=bmr(p)*M.pal; const tr=trainKcal(i,p); return {base, tren:tr, total: base+tr-(+d.fuel||0)}; }
+function need(i, p){ const d=M.days[i]; const base=bmr(p)*M.pal; const tr=trainKcal(i,p); return {base, tren:tr, total: base+tr}; }
 const goalKcal = (i,p) => need(i,p).total - defDay(i);
 
 // ---------- Faste måltider ----------
@@ -881,7 +919,7 @@ function renderDay(){
   const p=who(); const i=M.view, d=M.days[i];
   $("meTabs").innerHTML = DAYS.map((n,j)=>`<button type="button" data-v="${j}" aria-pressed="${j===i}">${n.slice(0,3)}</button>`).join("");
   if(!p||!DB){ $("meDay").innerHTML = DB?"":`<p>Laster Matvaretabellen …</p>`; return; }
-  const n=need(i,p), goal=goalKcal(i,p), items=dayItems(i,p), t=sumOf(items);
+  const n=need(i,p), goal=goalKcal(i,p), t=dayTot(i,p);
   const E=Math.max(1,t.kcal), pE=x=>nf(x/E*100);
   const slotHtml = SLOTS.map(([k,lab])=>{
     const a=autoItems(i,k,p), list=d.slots[k];
@@ -913,16 +951,19 @@ function renderDay(){
     </div>
     <details class="card" ${TW.days[i].length?"open":""}><summary style="cursor:pointer;font-weight:600">Trening ${DAYS[i].toLowerCase()}: ${TW.days[i].length?TW.days[i].map(x=>`${TTYPE[x.type][0].toLowerCase()} ${x.min} min`).join(", "):"ingen økter"}</summary>
       ${sessEditor(i)}
-      <label>Spist og drukket rundt øktene (kcal)<input class="inp" id="meFuel" type="number" inputmode="numeric" min="0" max="5000" step="50" value="${+d.fuel||0}" style="width:160px"></label>
-      <p class="small" style="margin:0">Det du spiser før, under og rett etter økta trekkes fra, så planen bare dekker resten. Treningen denne dagen: omtrent ${nf(Math.round(trainKcal(i,p)/10)*10)} kcal. Underskuddet i dag: ${nf(Math.round(defDay(i)/10)*10)} kcal.</p>
+      <label>Annet spist rundt øktene, som ikke står i måltidene (kcal)<input class="inp" id="meFuel" type="number" inputmode="numeric" min="0" max="5000" step="50" value="${+d.fuel||0}" style="width:160px"></label>
+      <p class="small" style="margin:0">Treningen denne dagen: omtrent ${nf(Math.round(trainKcal(i,p)/10)*10)} kcal. Karbo under øktene telles med i dagens mat. Underskuddet i dag: ${nf(Math.round(defDay(i)/10)*10)} kcal.</p>
     </details>
+    ${TW.days[i].length?`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="font-size:20px">Rundt øktene</h3><span class="small">${nf(Math.round(t.under))} kcal under øktene</span></div>
+      ${TW.days[i].map(x=>`<div><p style="margin:0 0 4px;font-weight:600">${esc(TTYPE[x.type][0])}, ${esc(INTS[x.int].toLowerCase())}, ${x.min} min${x.type==="styrke"?"":`, ${x.when==="for"?"før":"etter"} middag`}</p><ul class="small" style="margin:0;padding-left:18px">${sessAdvice(x,i,p).map(a=>`<li>${a}</li>`).join("")}</ul></div>`).join("")}
+      <p class="small" style="margin:0">Mengden under økta kan du endre i feltet «Karbo under (g)» i treningen over. Tallene er gram karbo og liter drikke, ikke anbefalinger om bestemte produkter.</p></div>`:""}
     ${slotHtml}`;
 }
 function renderWeek(){
   const p=who(); if(!p||!DB){ $("meWeek").innerHTML=""; return; }
   let sN=0,sG=0,sP=0, planned=0;
   const T=zero(), r10=x=>nf(Math.round(x/10)*10), gP=M.prot*p.w;
-  const rows = DAYS.map((n,i)=>{ const nd=need(i,p).total, g=goalKcal(i,p), t=sumOf(dayItems(i,p)); sN+=nd; sG+=g; sP+=t.kcal; ["prot","karbo","fett"].forEach(k=>T[k]+=t[k]);
+  const rows = DAYS.map((n,i)=>{ const nd=need(i,p).total, g=goalKcal(i,p), t=dayTot(i,p); sN+=nd; sG+=g; sP+=t.kcal; ["prot","karbo","fett"].forEach(k=>T[k]+=t[k]);
     const cg=carbGoal(i,p);
     return `<tr data-goday2="${i}" style="cursor:pointer"><td>${n}</td><td class="n">${r10(g)}</td><td class="n">${r10(t.kcal)}</td><td class="n">${nf(Math.round(t.prot))} <span class="small">/ ${nf(Math.round(gP))}</span></td><td class="n">${nf(Math.round(t.karbo))} <span class="small">/ ${nf(Math.round(cg))}</span></td><td class="n">${nf(Math.round(t.fett))}</td><td class="n">${r10(nd)}</td><td class="n">${r10(t.kcal-nd)}</td></tr>`; }).join("");
   const bal=sP-sN, kgc=bal/KCAL_PER_KG;
@@ -994,6 +1035,8 @@ const TPL = [
   ["s7","Brødskive med peanøttsmør","snacks",[["05.342",40],["06.559",15]]],
   ["s8","Valnøtter og rosiner","snacks",[["06.560",20],["06.549",20]]],
   ["s9","Et glass melk (3 dl)","snacks",[["01.291",300]],"prot"],
+  ["s10","Grønnsaksstaver: gulrot, paprika og agurk","snacks",[["06.036",70],["06.048",70],["06.010",60]],"gronn"],
+  ["s11","Pære","snacks",[["06.760",150]]],
 ];
 const FISH = ["laks","torsk","sei","reker"], VEG = ["linser","bhvit","bsvart","kidney","kikert","tofu","egg"], RED = ["deig","svin"], WHITE = ["kylling","kalkun"];
 const CARB_FOR = {tortilla:["deig","kylling","kalkun","bsvart","kidney"], pizza:["deig","kylling","kalkun","reker"]};
@@ -1059,6 +1102,14 @@ function applyProposal(){
     const lunchAuto = autoItems(i,"lunsj",p);
     SLOTS.forEach(([k])=>{ if(k!=="middag") md.slots[k]=[]; });
     ["frokost","lunsj","kveld","snacks"].forEach(k=>{ if(k==="lunsj" && lunchAuto) return; pr[k].forEach(key=>md.slots[k].push({m:tplMeal(key).id, x:1})); });
+    // Frukt og grønt: legg til mellommåltider med frukt eller grønnsaker til dagen har minst 500 g [8]
+    const fv = TPL.filter(t=>t[2]==="snacks" && t[3].every(([f])=>{ const r=food(f); const top=r && String(r[C.gruppe]).split(".")[0]; return top==="6"||top==="13"; }) && pref(t[0])>0)
+      .sort((a,b)=>wP(b[0])-wP(a[0]));
+    for(let n=0, k=0; n<3 && k<fv.length*2; k++){
+      const g=sumOf(dayItems(i,p)).gronn; if(g>=500) break;
+      const t=fv[(i+k)%fv.length]; if(md.slots.snacks.some(e=>{ const m=mealById(e.m); return m&&m.tpl===t[0]; }) && k<fv.length) continue;
+      md.slots.snacks.push({m:tplMeal(t[0]).id, x:1}); n++;
+    }
     const fixedK=["frokost","lunsj","kveld"].filter(k=>!(k==="lunsj"&&lunchAuto) && fixedFor(i,k));
     fixedK.forEach(k=>{ md.slots[k]=[{m:fixedFor(i,k).m, x:1}]; });
     const freeK=["frokost","lunsj","kveld"].filter(k=>!fixedK.includes(k));
@@ -1066,10 +1117,11 @@ function applyProposal(){
     const dinner=sumOf([...(autoItems(i,"middag",p)||{items:[]}).items, ...(lunchAuto?lunchAuto.items:[])]);
     const snack=sumOf(expand([...md.slots.snacks, ...fixedK.flatMap(k=>md.slots[k])]));   // faste måltider skaleres ikke
     const main=sumOf(expand(freeK.flatMap(k=>md.slots[k])));
-    let f = main.kcal>0 ? (goal-dinner.kcal-snack.kcal)/main.kcal : 1;
+    const under = dayFuelG(i)*4 + (+md.fuel||0);
+    let f = main.kcal>0 ? (goal-dinner.kcal-snack.kcal-under)/main.kcal : 1;
     f = Math.max(0.5, Math.min(2, Math.round(f*4)/4));
     freeK.forEach(k=>md.slots[k].forEach(e=>e.x=f));
-    const tot=sumOf(dayItems(i,p)), protGoal=M.prot*p.w;
+    const tot=dayTot(i,p), protGoal=M.prot*p.w;
     if(tot.prot < protGoal*0.95){   // for lite protein: bytt et mellommåltid til et proteinrikt
       const ps=TPL.filter(t=>t[4]==="prot" && pref(t[0])>0).sort((a,b)=>wP(b[0])-wP(a[0]))[0];
       if(ps){ const idx=md.slots.snacks.findIndex(e=>{ const m=mealById(e.m); return !m||!TPL.find(t=>t[0]===m.tpl&&t[4]==="prot"); });
