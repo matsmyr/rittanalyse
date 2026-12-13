@@ -621,8 +621,38 @@ const INTS = ["Rolig","Moderat","Hard","Intervaller eller konkurranse"];
 const PERIODS = {off:["Off-season: styrke og vektnedgang",400,2.0], grunn:["Grunntrening",250,1.8], sesong:["Sesong: prestasjon",0,1.6], vedl:["Vedlikehold",0,1.6]};
 if(!M.period){ M.period = "off"; if(M.sample){ M.def = PERIODS.off[1]; M.prot = PERIODS.off[2]; } }
 // Fra Treningsplanleggeren kommer også hovedmålet for uka (periode). Bytter det, følger underskudd og protein med.
-if(TW.kilde==="treningsplanlegger" && PERIODS[TW.periode] && TW.periode!==M.period){
-  M.period = TW.periode; M.def = PERIODS[M.period][1]; M.prot = PERIODS[M.period][2]; }
+// Treningsplanleggeren lagrer hele planen i «trening.v1» med økter per dato. Herfra hentes uka du velger
+// (denne eller neste), med hovedmålet for perioden. Den samme oversettelsen som Treningsplanleggeren selv bruker.
+const pad2 = n => String(n).padStart(2,"0");
+const isoD = d => `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+const parseD = t => { const [y,m,d]=t.split("-").map(Number); return new Date(y,m-1,d); };
+const addDays = (t,n) => { const d=parseD(t); d.setDate(d.getDate()+n); return isoD(d); };
+const thisMon = () => { const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-(d.getDay()+6)%7); return isoD(d); };
+const datoTxt = t => { const d=parseD(t); return `${d.getDate()}.${d.getMonth()+1}.`; };
+function readPlan(){ try { const P=JSON.parse(localStorage.getItem("trening.v1")); return P && P.dager ? P : null; } catch(e){ return null; } }
+if(M.tuke===undefined) M.tuke = 0;
+function pullPlan(force){
+  const P=readPlan(); if(!P) return;
+  const mon=addDays(thisMon(), 7*M.tuke), key=mon+"|"+(P.oppdatert||"");
+  if(!force && TW.kilde==="treningsplanlegger" && TW.nokkel===key) return;
+  const GRP={stake:"ski"}, INTN={rolig:0,moderat:1,hard:2};
+  const days=Array.from({length:7},(_,d)=>{ const x=P.dager[addDays(mon,d)]; return x && Array.isArray(x.okter) ? x.okter.map(o=>({
+    type: TTYPE[GRP[o.type]||o.type] ? (GRP[o.type]||o.type) : "annet", int: INTN[o.int]??0, min: +o.min||0, kcal: 0, when: o.tid==="kveld" ? "etter" : "for"})) : []; });
+  // Hovedmål for perioden som uka ligger i. Lette uker i vektnedgang regnes som vedlikehold.
+  let periode="vedl";
+  const per=(P.perioder||[]).filter(p=>p.start<=mon && addDays(p.start,7*p.uker)>mon).sort((a,b)=>a.start<b.start?-1:1)[0];
+  if(per){
+    const FAKT={"3:1":[0.9,1.0,1.1,0.65],"2:1":[0.95,1.05,0.65],"jevn":[1]}, f=FAKT[per.rytme]||[1];
+    const i=Math.round((parseD(mon)-parseD(per.start))/(7*864e5)), light=f[i%f.length]<0.8;
+    periode = per.maal==="vektned" ? (light?"vedl":"off") : per.maal==="prestasjon" ? (per.type==="grunn"||per.type==="off"?"grunn":"sesong") : "vedl";
+  }
+  TW = {days, uke:mon, periode, kilde:"treningsplanlegger", nokkel:key}; saveTW();
+}
+function applyPeriod(){
+  if(TW.kilde==="treningsplanlegger" && PERIODS[TW.periode] && TW.periode!==M.period){
+    M.period = TW.periode; M.def = PERIODS[M.period][1]; M.prot = PERIODS[M.period][2]; }
+}
+pullPlan(); applyPeriod();
 // Energi for én økt: målt hvis oppgitt, ellers (MET − 1) × kg × timer. Hvilen er allerede med i behovet.
 const sessKcal = (x,p) => +x.kcal>0 ? +x.kcal : (TTYPE[x.type][1][x.int]-1) * (+p.w) * (+x.min||0)/60;
 const trainKcal = (i,p) => TW.days[i].length ? TW.days[i].reduce((a,x)=>a+sessKcal(x,p),0) : (+M.days[i].tr||0);
@@ -672,6 +702,7 @@ function renderTrain(){
   const el=$("meTrain"), p=who(); if(!p){ el.innerHTML=""; return; }
   const per=PERIODS[M.period];
   el.innerHTML = `
+    ${readPlan()?`<label>Uke fra Treningsplanleggeren<select id="meTuke" style="max-width:420px">${[0,1].map(n=>`<option value="${n}"${n===M.tuke?" selected":""}>${n?"Neste uke":"Denne uka"} (fra ${datoTxt(addDays(thisMon(),7*n))})</option>`).join("")}</select></label>`:""}
     <label>Hovedmål nå<select id="mePeriod" style="max-width:420px">${Object.keys(PERIODS).map(k=>`<option value="${k}"${k===M.period?" selected":""}>${PERIODS[k][0]}</option>`).join("")}</select></label>
     <p class="small" style="margin:0">${{
       off:"Underskudd og høyt proteinmål. Underskuddet legges mest på hviledager og rolige dager, og harde eller lange økter får full karbo, så kvaliteten på treningen holdes oppe.",
@@ -682,9 +713,10 @@ function renderTrain(){
     ${DAYS.map((n,i)=>`<tr data-goday="${i}" style="cursor:pointer"><td>${n}</td><td style="white-space:normal">${TW.days[i].map(x=>`${TTYPE[x.type][0]}, ${INTS[x.int].toLowerCase()}, ${x.min} min`).join("<br>")||"–"}</td>
       <td class="n">${nf(Math.round(trainKcal(i,p)/10)*10)} kcal</td><td>${dayLoad(i).txt}</td><td>${GOAL_TXT[dayGoal(i)]}</td><td class="n">${nf(Math.round(defDay(i)/10)*10)} kcal</td></tr>`).join("")}
     </tbody></table></div>
-    <p class="small" style="margin:0">${TW.kilde==="treningsplanlegger"?`Uka${TW.uke?` som starter ${esc(String(TW.uke).split("-").reverse().join("."))}`:""} og hovedmålet er hentet fra <a href="../trening/">Treningsplanleggeren</a>. Endrer du øktene her, kan de bli skrevet over neste gang Treningsplanleggeren lagrer uka. `:""}Trykk på en dag for å legge inn økter. Energien beregnes fra aktivitet, intensitet, varighet og vekt, eller fra målt kcal. For sykling er kJ fra wattmåleren omtrent lik kcal brukt. ${window.TRAIN_SYNC?"Familiens middager får trening og mål fra denne uka.":""}</p>`;
+    <p class="small" style="margin:0">${TW.kilde==="treningsplanlegger"?`Uka${TW.uke?` som starter ${esc(datoTxt(String(TW.uke)))}`:""} og hovedmålet er hentet fra <a href="../trening/">Treningsplanleggeren</a>. Endrer du øktene her, kan de bli skrevet over neste gang Treningsplanleggeren lagrer uka. `:""}Trykk på en dag for å legge inn økter. Energien beregnes fra aktivitet, intensitet, varighet og vekt, eller fra målt kcal. For sykling er kJ fra wattmåleren omtrent lik kcal brukt. ${window.TRAIN_SYNC?"Familiens middager får trening og mål fra denne uka.":""}</p>`;
 }
 document.getElementById("meTrain").addEventListener("change", e=>{
+  if(e.target.id==="meTuke"){ M.tuke=+e.target.value; pullPlan(true); applyPeriod(); save(); renderMe(); return; }
   if(e.target.id!=="mePeriod") return; M.period=e.target.value; M.def=PERIODS[M.period][1]; M.prot=PERIODS[M.period][2]; save(); renderMe(); });
 document.getElementById("meTrain").addEventListener("click", e=>{ const r=e.target.closest("[data-goday]"); if(!r) return; M.view=+r.dataset.goday; save(); renderMe();
   const d=document.querySelector("#meDay details"); if(d){ d.open=true; d.scrollIntoView({behavior:"smooth", block:"start"}); } });
