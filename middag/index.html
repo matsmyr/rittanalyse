@@ -32,6 +32,9 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .list{display:grid;gap:4px;margin:0;padding:0;list-style:none}
 .list li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);padding:6px 0;max-width:520px}
 .list.wide li{max-width:none}
+.pref{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center}
+.pref .seg button{min-height:36px;padding:0 10px;font-size:14px}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
 .list li b{font-variant-numeric:tabular-nums}
 .src summary{display:flex;align-items:baseline;gap:8px;list-style:none}
 .src summary::-webkit-details-marker{display:none}
@@ -105,6 +108,10 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     <div class="card" id="meNeed"></div>
   </section>
   <section class="band" style="padding-top:0">
+    <h2 class="sech">Forslag til uka</h2>
+    <div class="card" id="meQuiz"></div>
+  </section>
+  <section class="band" style="padding-top:0">
     <h2 class="sech">Uka</h2>
     <div class="days seg" id="meTabs" role="group" aria-label="Velg dag"></div>
     <div id="meDay" style="margin-top:12px;display:grid;gap:12px"></div>
@@ -147,6 +154,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
       <p>Underskudd over tid gir risiko for for lite energi i forhold til treningen (REDs) [3]. Garthe og medarbeidere fant at toppidrettsutøvere som gikk ned rundt 0,7 % av kroppsvekten per uke, beholdt mer muskelmasse og prestasjon enn de som gikk ned 1,4 % [7]. Planleggeren varsler derfor ved mange underskuddsdager, og ved underskudd på harde eller lange dager. Barn og voksne uten mål får aldri underskudd. Planleggeren er ikke medisinsk råd.</p>
       <h3>Tilbehør til middagen</h3>
       <p>Hver middag får et vanlig norsk tilbehør ut fra proteinkilden, for eksempel kjøttdeigsaus med tomat og løk, eller stekt i rapsolje med brokkoli og paprika. Mengdene er per voksen porsjon og skaleres etter hvor mye proteinkilde personen får (antakelse). Tilbehøret er ikke med i handlelista ennå.</p>
+      <h3>Forslag til uka</h3>
+      <p>Svarene i quizen styrer hvor ofte hver råvare og hvert måltid blir foreslått: «Liker godt» teller tre ganger så mye som «Greit», og «Ikke» foreslås aldri. Antall fiskemiddager velges selv, og minst én av dem blir laks hvis du ikke har sagt nei til laks, fordi kostrådene anbefaler fet fisk. Rødt kjøtt foreslås høyst to dager i uka (kostrådene: inntil 350 g per uke). Fullkornsvarianter foreslås litt oftere. Middagen er fast, og frokost, lunsj og kveldsmat skaleres slik at dagen treffer kalorimålet. Rekker ikke proteinet, byttes et mellommåltid ut med et proteinrikt. Måltidsmalene er vanlige norske måltider med mengder for én voksen, og mengdene er antakelser.</p>
       <h3>Min ukeplan</h3>
       <p>Energibehovet er hvilestoffskiftet fra Mifflin-St Jeor [5] ganget med et aktivitetsnivå for hverdagen (1,4, 1,6 eller 1,8, som i de nordiske anbefalingene [4]). Energien brukt på trening legges til, og det du spiser rundt økta trekkes fra. For sykling er arbeidet i kJ fra en wattmåler omtrent lik kcal brukt, fordi kroppen utnytter rundt en firedel av energien og 1 kcal er 4,18 kJ (tommelfingerregel). Underskuddet trekkes fra behovet. Omregningen til kroppsvekt bruker 7 700 kcal per kg, som er en forenkling.</p>
       <p>Proteinmålet velges mellom 0,8 og 2,4 g per kg. De nordiske anbefalingene har 0,83 g/kg som anbefalt inntak for voksne [4], og ISSN anbefaler 1,4–2,0 g/kg for folk som trener [2].</p>
@@ -746,14 +755,14 @@ function renderKost(){
     ["Kostfiber", `${nf(per(t.fiber))} g per dag`, per(t.fiber)>=fib, `minst ${fib} g`],
     ["Salt", `${nf(per(t.salt),1)} g per dag`, per(t.salt)<=5.75, "høyst 5,75 g (2,3 g natrium)"],
     ["Grønnsaker, frukt og bær", `${nf(Math.round(per(t.gronn)))} g per dag`, per(t.gronn)>=500, "500–800 g"],
-    ["Fisk", `${nf(Math.round(wk(t.fisk)))} g per uke`, wk(t.fisk)>=300, "300–450 g"],
+    ["Fisk", `${nf(Math.round(wk(t.fisk)))} g per uke`, wk(t.fisk)>=300 && wk(t.fisk)<=450, "300–450 g"],
     ["Rødt og bearbeidet kjøtt", `${nf(Math.round(wk(t.rodt)))} g per uke`, wk(t.rodt)<=350, "inntil 350 g"],
     ["Alkohol", `${nf(Math.round(wk(t.alko)))} g per uke`, t.alko<0.5, "anbefales unngått"],
   ];
   $("meKost").innerHTML = `<p class="small" style="margin:0">Snitt for ${nd} dag${nd>1?"er":""} med mat lagt inn, sammenlignet med de nordiske næringsanbefalingene (NNR 2023) og Helsedirektoratets kostråd.</p>
     <div class="scroll"><table><thead><tr><th>Hva</th><th class="n">Din plan</th><th>Anbefalt</th><th>Vurdering</th></tr></thead><tbody>
     ${chk.map(c=>`<tr><td>${c[0]}</td><td class="n">${c[1]}</td><td>${c[3]}</td><td>${c[2]?"I tråd med rådet":"<b>Avviker</b>"}</td></tr>`).join("")}</tbody></table></div>
-    <p class="small" style="margin:0">Kostrådene gjelder befolkningen. Med mye trening kan karboandelen ligge over 60 %, og det er ikke feil. Grønnsaker telles bare når de er lagt inn, og poteter regnes ikke med.</p>`;
+    <p class="small" style="margin:0">Kostrådene gjelder befolkningen. Med mye trening kan karboandelen ligge over 60 %, og med høyt proteinmål og underskudd blir proteinandelen ofte over 20 %. Det er ikke feil, men det står som avvik. Grønnsaker telles bare når de er lagt inn, og poteter regnes ikke med.</p>`;
 }
 function renderMeals(){
   if(!DB){ $("meMeals").innerHTML=""; return; }
@@ -761,7 +770,164 @@ function renderMeals(){
     return `<li><span><b>${esc(m.name)}</b><br><span class="small">${m.items.map(it=>`${esc(foodName(it.f))} ${nf(Math.round(it.g))} g`).join(", ")}</span></span><span class="n">${nf(Math.round(t.kcal))} kcal <button class="btn" style="min-height:32px;padding:0 8px" data-delmeal="${m.id}">Slett</button></span></li>`; }).join("")}</ul>`
     : `<p>Ingen lagrede måltider. Legg inn mat i et måltid og trykk «Lagre som måltid».</p>`;
 }
-function renderMe(){ renderNeed(); renderDay(); renderWeek(); renderKost(); renderMeals(); }
+
+// ---------- Forslag ut fra en enkel quiz ----------
+// Måltidsmaler: [nøkkel, navn, måltid, [[matvare-id, gram]]]. Vanlige norske måltider, mengder er en antakelse for én voksen porsjon.
+const TPL = [
+  ["b1","Havregrøt med melk og blåbær","frokost",[["05.003",60],["01.291",250],["06.502",75]]],
+  ["b2","Brødskiver med kokt egg, gulost og paprika","frokost",[["05.342",80],["08.005",5],["02.026",60],["01.185",20],["06.048",50]]],
+  ["b3","Gresk yoghurt med kornblanding og banan","frokost",[["01.334",200],["05.238",40],["06.525",100]]],
+  ["b4","Brødskiver med makrell i tomat og agurk","frokost",[["05.342",80],["04.378",50],["06.010",50]]],
+  ["b5","Grovt rundstykke med cottage cheese og tomat","frokost",[["05.271",70],["01.028",100],["06.069",75]]],
+  ["l1","Brødskiver med kokt skinke, gulost og paprika","lunsj",[["05.342",120],["08.005",10],["03.106",30],["01.185",20],["06.048",60]]],
+  ["l2","Brødskiver med røkt laks, egg og agurk","lunsj",[["05.342",80],["04.018",50],["02.026",60],["06.010",50]]],
+  ["l3","Brødskiver med leverpostei og agurk","lunsj",[["05.342",120],["03.157",40],["06.010",50]]],
+  ["l4","Salat med tunfisk, egg og kidneybønner","lunsj",[["06.059",80],["06.069",100],["06.010",80],["04.108",100],["02.026",60],["06.133",100],["08.235",8],["05.342",40]]],
+  ["l5","Wrap med kylling, salat og paprika","lunsj",[["05.381",60],["03.418",100],["06.059",40],["06.048",50],["01.088",20]]],
+  ["k1","Brødskiver med brunost og syltetøy","kveld",[["05.342",80],["08.005",10],["01.186",20],["06.591",15]]],
+  ["k2","Yoghurt med blåbær og valnøtter","kveld",[["01.011",200],["06.502",100],["06.560",15]]],
+  ["k3","Grovt rundstykke med cottage cheese og paprika","kveld",[["05.271",70],["01.028",100],["06.048",50]]],
+  ["k4","Havregrøt med melk og blåbær","kveld",[["05.003",50],["01.291",200],["06.502",75]]],
+  ["k5","Omelett med paprika og tomat, og en brødskive","kveld",[["02.001",120],["06.048",50],["06.069",50],["08.235",5],["05.342",40]]],
+  ["s1","Eple","snacks",[["06.529",150]]],
+  ["s2","Banan","snacks",[["06.525",120]]],
+  ["s3","Appelsin","snacks",[["06.520",150]]],
+  ["s4","Gulrot","snacks",[["06.036",100]]],
+  ["s5","Cottage cheese","snacks",[["01.028",150]],"prot"],
+  ["s6","Gresk yoghurt","snacks",[["01.334",170]],"prot"],
+  ["s7","Brødskive med peanøttsmør","snacks",[["05.342",40],["06.559",15]]],
+  ["s8","Valnøtter og rosiner","snacks",[["06.560",20],["06.549",20]]],
+  ["s9","Et glass melk (3 dl)","snacks",[["01.291",300]],"prot"],
+];
+const FISH = ["laks","torsk","sei","reker"], VEG = ["linser","bhvit","bsvart","kidney","kikert","tofu","egg"], RED = ["deig","svin"], WHITE = ["kylling","kalkun"];
+const CARB_FOR = {tortilla:["deig","kylling","kalkun","bsvart","kidney"], pizza:["deig","kylling","kalkun","reker"]};
+if(!M.quiz) M.quiz = {pref:{}, fish:2, veg:1, snacks:2, seed:1, open:true};
+const Q = M.quiz;
+const pref = k => Q.pref[k]===undefined ? 1 : Q.pref[k];   // 2 = liker godt, 1 = greit, 0 = ikke
+let proposal = null, undo = null;
+
+// Enkel tallgenerator med frø, så «Nytt forslag» gir et annet forslag, men samme frø gir samme forslag
+function rng(seed){ let x=seed*2654435761%4294967296||1; return ()=>{ x^=x<<13; x>>>=0; x^=x>>17; x^=x<<5; x>>>=0; return x/4294967296; }; }
+function pickW(keys, w, r, avoid){
+  const c=keys.filter(k=>w(k)>0 && !(avoid||[]).includes(k)); const pool=c.length?c:keys.filter(k=>w(k)>0); if(!pool.length) return null;
+  const tot=pool.reduce((a,k)=>a+w(k),0); let x=r()*tot; for(const k of pool){ x-=w(k); if(x<=0) return k; } return pool.at(-1);
+}
+const wP = k => [0,1,3][pref(k)];
+function propose(){
+  const r=rng(Q.seed), p=who(); if(!p) return null;
+  const on=S.days.map((d,i)=>d.on?i:-1).filter(i=>i>=0);
+  // Hvilke dager får fisk, vegetar og rødt kjøtt
+  const kinds = on.map(()=>"hvitt");
+  const slots=[...on.keys()].sort(()=>r()-0.5);
+  const nf_ = Math.min(Q.fish, on.length), nv = Math.min(Q.veg, on.length-nf_);
+  slots.slice(0,nf_).forEach(j=>kinds[j]="fisk"); slots.slice(nf_,nf_+nv).forEach(j=>kinds[j]="veg");
+  let red=0, prev=null, fattyFish=false;
+  const dinners = on.map((i,j)=>{
+    let k;
+    if(kinds[j]==="fisk"){ k = (!fattyFish && pref("laks")>0) ? "laks" : pickW(FISH,wP,r,[prev]); if(k==="laks") fattyFish=true; }
+    else if(kinds[j]==="veg") k = pickW(VEG,wP,r,[prev]);
+    else { k = pickW(red<2 ? [...WHITE,...RED] : WHITE, wP, r, [prev]); if(RED.includes(k)) red++; }   // inntil to dager med rødt kjøtt (ca. 350 g per uke)
+    k = k || pickW(PROTS,wP,r,[prev]) || "kylling"; prev=k;
+    const carbs = CARBS.filter(c=>c!=="brod" && (!CARB_FOR[c] || CARB_FOR[c].includes(k)));   // brød foreslås ikke til middag
+    const wc = c => wP(c) * (["pastaf","risn","brod","bulgur","quinoa"].includes(c) ? 1.5 : 1);   // litt oftere fullkorn (kostrådene)
+    const c = pickW(carbs, wc, r) || "pasta";
+    return {i, carb:c, prot:k};
+  });
+  // Frokost, lunsj, kveldsmat og mellommåltider
+  const wT = t => wP(t[0]);
+  const byMeal = m => TPL.filter(t=>t[2]===m);
+  const last = {};
+  const days = DAYS.map((_,i)=>{
+    const o={};
+    ["frokost","lunsj","kveld"].forEach(m=>{ const t=pickW(byMeal(m), wT, r, [last[m]]); last[m]=t; o[m]=t?[t[0]]:[]; });
+    o.snacks=[]; for(let n=0;n<Q.snacks;n++){ const t=pickW(byMeal("snacks"),wT,r,o.snacks.map(k=>TPL.find(x=>x[0]===k))); if(t) o.snacks.push(t[0]); }
+    return o;
+  });
+  return {dinners, days};
+}
+// Gjør malene om til lagrede måltider (gjenbrukes hvis de finnes)
+function tplMeal(key){
+  let m=M.meals.find(x=>x.tpl===key); if(m) return m;
+  const t=TPL.find(x=>x[0]===key); m={id:M.nextMeal++, name:t[1], tpl:key, items:t[3].map(([f,g])=>({f,g}))}; M.meals.push(m); return m;
+}
+function applyProposal(){
+  const p=who(); if(!p||!proposal) return;
+  undo = JSON.stringify({days:S.days, me:M.days, meals:M.meals, nextMeal:M.nextMeal});
+  proposal.dinners.forEach(d=>{ S.days[d.i].carb=d.carb; S.days[d.i].prot=d.prot; });
+  // Middagen er fast. Resten skaleres slik at dagen treffer kalorimålet, og protein legges til hvis det mangler.
+  M.days.forEach((md,i)=>{
+    const pr=proposal.days[i];
+    const lunchAuto = autoItems(i,"lunsj",p);
+    SLOTS.forEach(([k])=>{ if(k!=="middag") md.slots[k]=[]; });
+    ["frokost","lunsj","kveld","snacks"].forEach(k=>{ if(k==="lunsj" && lunchAuto) return; pr[k].forEach(key=>md.slots[k].push({m:tplMeal(key).id, x:1})); });
+    const goal=need(i,p).total-M.def;
+    const dinner=sumOf([...(autoItems(i,"middag",p)||{items:[]}).items, ...(lunchAuto?lunchAuto.items:[])]);
+    const snack=sumOf(expand(md.slots.snacks));
+    const main=sumOf(expand([...md.slots.frokost,...md.slots.lunsj,...md.slots.kveld]));
+    let f = main.kcal>0 ? (goal-dinner.kcal-snack.kcal)/main.kcal : 1;
+    f = Math.max(0.5, Math.min(2, Math.round(f*4)/4));
+    ["frokost","lunsj","kveld"].forEach(k=>md.slots[k].forEach(e=>e.x=f));
+    const tot=sumOf(dayItems(i,p)), protGoal=M.prot*p.w;
+    if(tot.prot < protGoal*0.95){   // for lite protein: bytt et mellommåltid til et proteinrikt
+      const ps=TPL.filter(t=>t[4]==="prot" && pref(t[0])>0).sort((a,b)=>wP(b[0])-wP(a[0]))[0];
+      if(ps){ const idx=md.slots.snacks.findIndex(e=>{ const m=mealById(e.m); return !m||!TPL.find(t=>t[0]===m.tpl&&t[4]==="prot"); });
+        const e={m:tplMeal(ps[0]).id,x:1}; if(idx>=0) md.slots.snacks[idx]=e; else md.slots.snacks.push(e); }
+    }
+  });
+  M.sample=false; proposal=null; save(); renderAll(); renderMe();
+}
+function prefRow(k, label){
+  const v=pref(k);
+  return `<span>${esc(label)}</span><span class="seg" role="group" aria-label="${esc(label)}">${[[2,"Liker godt"],[1,"Greit"],[0,"Ikke"]].map(([n,t])=>`<button type="button" data-pref="${k}" data-v="${n}" aria-pressed="${v===n}">${t}</button>`).join("")}</span>`;
+}
+function renderQuiz(){
+  const el=$("meQuiz"); if(!DB||!who()){ el.innerHTML=""; return; }
+  const name = k => FOOD[k][0].replace(/ \(.*\)/,"");
+  const grp = (title, rows) => `<div><h3 style="font-size:18px;margin-bottom:6px">${title}</h3><div class="pref">${rows.join("")}</div></div>`;
+  const num = (id,label,v,max,help) => `<label>${label}<select id="${id}" style="width:auto">${Array.from({length:max+1},(_,n)=>`<option value="${n}"${n===v?" selected":""}>${n}</option>`).join("")}</select>${help?`<span class="small" style="font-weight:400">${help}</span>`:""}</label>`;
+  let prev="";
+  if(proposal){
+    prev = `<div class="board"><p class="verdict">Forslag til <em>middager</em></p>
+      <div class="scroll"><table><tbody>${proposal.dinners.map(d=>`<tr><td>${DAYS[d.i]}</td><td>${esc(name(d.carb))} og ${esc(name(d.prot).toLowerCase())}</td><td class="small">${esc(tilbFor(d)[0])}</td></tr>`).join("")}</tbody></table></div>
+      <p class="verdict" style="font-size:18px">Resten av dagen</p>
+      <div class="scroll"><table><thead><tr><th>Dag</th><th>Frokost</th><th>Lunsj</th><th>Kveldsmat</th><th>Mellommåltider</th></tr></thead><tbody>
+      ${proposal.days.map((d,i)=>`<tr><td>${DAYS[i].slice(0,3)}</td>${["frokost","lunsj","kveld","snacks"].map(k=>`<td style="white-space:normal">${d[k].map(x=>esc(TPL.find(t=>t[0]===x)[1])).join(", ")||"–"}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+      <p class="note">Når du bruker forslaget, byttes middagene i familieplanen og måltidene i ukeplanen ut. Mengdene justeres slik at hver dag treffer kalorimålet, og et proteinrikt mellommåltid legges inn hvis proteinet ikke rekker. Restelunsj fra middagen beholdes.</p>
+      <div class="row"><button class="btn pri" type="button" id="qApply">Bruk forslaget</button><button class="btn" type="button" id="qNew">Nytt forslag</button><button class="btn" type="button" id="qCancel">Avbryt</button></div></div>`;
+  }
+  el.innerHTML = `
+    <details ${Q.open?"open":""} id="qDet"><summary style="cursor:pointer;font-weight:600">Hva liker du? Svar på noen spørsmål, så foreslår planleggeren en uke.</summary>
+      <div class="qgrid" style="margin-top:12px">
+        ${grp("Proteinkilder til middag", PROTS.map(k=>prefRow(k,name(k))))}
+        ${grp("Karbokilder til middag", CARBS.map(k=>prefRow(k,name(k))))}
+        ${grp("Frokost", TPL.filter(t=>t[2]==="frokost").map(t=>prefRow(t[0],t[1])))}
+        ${grp("Lunsj", TPL.filter(t=>t[2]==="lunsj").map(t=>prefRow(t[0],t[1])))}
+        ${grp("Kveldsmat", TPL.filter(t=>t[2]==="kveld").map(t=>prefRow(t[0],t[1])))}
+        ${grp("Mellommåltider", TPL.filter(t=>t[2]==="snacks").map(t=>prefRow(t[0],t[1])))}
+      </div>
+      <div class="row" style="margin-top:12px;align-items:end">
+        ${num("qFish","Middager med fisk per uke",Q.fish,4,"Kostrådene: 300–450 g fisk per uke, det vil si to–tre middager.")}
+        ${num("qVeg","Middager uten kjøtt og fisk",Q.veg,4,"")}
+        ${num("qSn","Mellommåltider per dag",Q.snacks,3,"")}
+      </div>
+    </details>
+    <div class="row"><button class="btn pri" type="button" id="qMake">Lag forslag</button>${undo?`<button class="btn" type="button" id="qUndo">Angre siste forslag</button>`:""}</div>
+    ${prev}`;
+}
+$("meQuiz").addEventListener("click", e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  if(b.dataset.pref){ Q.pref[b.dataset.pref]=+b.dataset.v; save(); b.parentElement.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed", String(x===b))); return; }
+  if(b.id==="qMake"){ Q.open=false; proposal=propose(); save(); renderQuiz(); return; }
+  if(b.id==="qNew"){ Q.seed++; proposal=propose(); save(); renderQuiz(); return; }
+  if(b.id==="qCancel"){ proposal=null; renderQuiz(); return; }
+  if(b.id==="qApply"){ applyProposal(); return; }
+  if(b.id==="qUndo" && undo){ const u=JSON.parse(undo); S.days=u.days; M.days=u.me; M.meals=u.meals; M.nextMeal=u.nextMeal; undo=null; save(); renderAll(); renderMe(); return; }
+});
+$("meQuiz").addEventListener("change", e=>{
+  if(e.target.id==="qFish") Q.fish=+e.target.value; if(e.target.id==="qVeg") Q.veg=+e.target.value; if(e.target.id==="qSn") Q.snacks=+e.target.value; save();
+});
+$("meQuiz").addEventListener("toggle", e=>{ if(e.target.id==="qDet"){ Q.open=e.target.open; save(); } }, true);
+function renderMe(){ renderNeed(); renderQuiz(); renderDay(); renderWeek(); renderKost(); renderMeals(); }
 window.renderMe = renderMe;
 
 // ---------- Hendelser ----------
