@@ -363,7 +363,7 @@ const TILB = {
 TILB.sei = TILB.torsk;
 const TILB_CARB = {
   pizza:["Pizza med tomat, revet ost og paprika", [["06.070",40],["01.185",40],["06.048",30]]],
-  tortilla:["Taco med lettrømme, salat, tomat og agurk", [["01.088",30],["06.059",40],["06.069",40],["06.010",30]]],
+  tortilla:["Taco med lettrømme, avokado, tacosaus, salat, tomat og agurk", [["01.088",30],["06.524",30],["06.149",30],["06.059",40],["06.069",40],["06.010",30]]],
 };
 // Korte navn på tilbehøret (fullt navn i Matvaretabellen står i kildelista)
 const TNAME = {"08.235":"rapsolje","06.748":"brokkoli","06.048":"paprika","06.042":"løk","06.070":"hermetiske tomater","06.036":"gulrot",
@@ -912,7 +912,12 @@ function cleanLunch(){
 }
 // Fra en privat forhåndsvisning kan faste måltider følge med (window.STARTFAST). De legges inn én gang.
 if(window.STARTFAST && M.startfast!==window.STARTFAST.id){
-  window.STARTFAST.meals.forEach(sm=>{ const m={id:M.nextMeal++, name:sm.name, items:sm.items.map(([f,g])=>({f,g}))}; M.meals.push(m);
+  const SF=window.STARTFAST;
+  if(SF.custom) M.custom = SF.custom;
+  if(SF.quiz) M.quizPatch = SF.quiz;
+  SF.meals.forEach(sm=>{ let m=M.meals.find(x=>x.name===sm.name && !x.tpl);
+    if(m) m.items=sm.items.map(([f,g])=>({f,g})); else { m={id:M.nextMeal++, name:sm.name, items:sm.items.map(([f,g])=>({f,g}))}; M.meals.push(m); }
+    M.fixed=M.fixed.filter(x=>x.m!==m.id);
     const fx={id:"f"+m.id, slot:sm.slot, m:m.id, days:sm.days.slice(), only:!!sm.only}; M.fixed=M.fixed.filter(x=>!(x.slot===fx.slot && x.days.some((d,i)=>d&&fx.days[i]))); M.fixed.push(fx); });
   M.startfast = window.STARTFAST.id; M.sample=false; M.fixedPending = true;
 }
@@ -1133,6 +1138,8 @@ const FISH = ["laks","torsk","sei","reker"], VEG = ["linser","bhvit","bsvart","k
 const CARB_FOR = {tortilla:["deig","kylling","kalkun","bsvart","kidney"], pizza:["deig","kylling","kalkun","reker"]};
 if(!M.quiz) M.quiz = {pref:{}, fish:2, veg:1, snacks:2, seed:1, open:true};
 const Q = M.quiz;
+if(M.quizPatch){ Object.assign(Q, M.quizPatch); delete M.quizPatch; }
+if(!Q.dinFix) Q.dinFix = {};   // faste middager per ukedag: {dag: [karbo, protein]}
 const pref = k => Q.pref[k]===undefined ? 1 : Q.pref[k];   // 2 = liker godt, 1 = greit, 0 = ikke
 let proposal = null, undo = null;
 
@@ -1147,12 +1154,14 @@ function propose(){
   const r=rng(Q.seed), p=who(); if(!p) return null;
   const on=S.days.map((d,i)=>d.on?i:-1).filter(i=>i>=0);
   // Hvilke dager får fisk, vegetar og rødt kjøtt
-  const kinds = on.map(()=>"hvitt");
-  const slots=[...on.keys()].sort(()=>r()-0.5);
-  const nf_ = Math.min(Q.fish, on.length), nv = Math.min(Q.veg, on.length-nf_);
+  const kinds = on.map(()=>"hvitt"), fx = i => Q.dinFix[i] && FOOD[Q.dinFix[i][0]] && FOOD[Q.dinFix[i][1]] ? Q.dinFix[i] : null;
+  const fixedFish = on.filter(i=>fx(i) && FISH.includes(fx(i)[1])).length;
+  const slots=[...on.keys()].filter(j=>!fx(on[j])).sort(()=>r()-0.5);
+  const nf_ = Math.max(0, Math.min(Q.fish-fixedFish, slots.length)), nv = Math.min(Q.veg, slots.length-nf_);
   slots.slice(0,nf_).forEach(j=>kinds[j]="fisk"); slots.slice(nf_,nf_+nv).forEach(j=>kinds[j]="veg");
-  let red=0, prev=null, fattyFish=false;
+  let red=on.filter(i=>fx(i) && RED.includes(fx(i)[1])).length, prev=null, fattyFish=on.some(i=>fx(i) && fx(i)[1]==="laks");
   const dinners = on.map((i,j)=>{
+    if(fx(i)){ prev=fx(i)[1]; return {i, carb:fx(i)[0], prot:fx(i)[1], fast:true}; }
     let k;
     if(kinds[j]==="fisk"){ k = (!fattyFish && pref("laks")>0) ? "laks" : pickW(FISH,wP,r,[prev]); if(k==="laks") fattyFish=true; }
     else if(kinds[j]==="veg") k = pickW(VEG,wP,r,[prev]);
@@ -1200,7 +1209,7 @@ function applyProposal(){
     // Frukt og grønt: legg til mellommåltider med frukt eller grønnsaker til dagen har minst 500 g [8]
     const fv = TPL.filter(t=>t[2]==="snacks" && t[3].every(([f])=>{ const r=food(f); const top=r && String(r[C.gruppe]).split(".")[0]; return top==="6"||top==="13"; }) && pref(t[0])>0)
       .sort((a,b)=>wP(b[0])-wP(a[0]));
-    for(let n=0, k=0; n<3 && k<fv.length*2; k++){
+    for(let n=0, k=0; Q.snacks>0 && n<3 && k<fv.length*2; k++){
       const g=sumOf(dayItems(i,p)).gronn; if(g>=500) break;
       const t=fv[(i+k)%fv.length]; if(md.slots.snacks.some(e=>{ const m=mealById(e.m); return m&&m.tpl===t[0]; }) && k<fv.length) continue;
       md.slots.snacks.push({m:tplMeal(t[0]).id, x:1}); n++;
@@ -1230,11 +1239,12 @@ function applyProposal(){
       const gapNow=()=>carbGoal(i,p)-dayTot(i,p).karbo;
       if(gapNow()>20){
         if(md.slots.okt.length){ md.slots.okt.forEach(e=>{ if(e.m) e.x=Math.min(2, (e.x||1)*1.5); }); }
-        const hasOats=expand(md.slots.frokost).some(it=>it.f==="05.003");
-        const add=TPL.filter(t=>["s2","s13"].includes(t[0]) && pref(t[0])>0).sort((a,b)=>wP(b[0])-wP(a[0]));
-        if(!hasOats && pref("b1")>0) add.push(["oats"]);
-        for(let n=0; n<2 && gapNow()>20 && add.length; n++){
-          const t=add[n%add.length];
+        // Rekker ikke mellommåltidet før økta, legges havregryn til frokosten. Banan og rosiner bare hvis du vil ha mellommåltider.
+        const add = [];
+        if(gapNow()>20 && pref("b1")>0) add.push(["oats"]);
+        if(Q.snacks>0) add.push(...TPL.filter(t=>["s2","s13"].includes(t[0]) && pref(t[0])>0).sort((a,b)=>wP(b[0])-wP(a[0])));
+        for(let n=0; n<add.length && gapNow()>20; n++){
+          const t=add[n];
           if(t[0]==="oats") md.slots.frokost.push({f:"05.003", g:Math.min(80, Math.round(gapNow()/0.57/10)*10), extra:"karbo"});
           else md.slots.snacks.push({m:tplMeal(t[0]).id, x:1});
         }
@@ -1244,8 +1254,15 @@ function applyProposal(){
         freeK.forEach(k=>md.slots[k].forEach(e=>{ if(e.m) e.x=f2; }));
       }
     }
+    // Treningsdager der faste måltider ikke rekker kalorimålet: mat rundt økta fyller resten (høyst 3 porsjoner) [1]
+    const kGap = goal - dayTot(i,p).kcal;
+    if(kGap>250 && TW.days[i].some(x=>x.type!=="styrke")){
+      if(!md.slots.okt.some(e=>e.m)){ const t=preTpl(p); if(t) md.slots.okt.push({m:tplMeal(t).id, x:0}); }
+      const e=md.slots.okt.find(e=>e.m), one=e?sumOf(mealById(e.m).items).kcal:0;
+      if(e && one>0) e.x = Math.min(3, Math.round(((e.x||0) + kGap/one)*2)/2);
+    }
     const tot=dayTot(i,p), protGoal=M.prot*protW(+p.w);
-    if(tot.prot < protGoal*0.95){   // for lite protein: bytt et mellommåltid til et proteinrikt
+    if(Q.snacks>0 && tot.prot < protGoal*0.95){   // for lite protein: bytt et mellommåltid til et proteinrikt
       const ps=TPL.filter(t=>t[4]==="prot" && pref(t[0])>0).sort((a,b)=>wP(b[0])-wP(a[0]))[0];
       if(ps){ const idx=md.slots.snacks.findIndex(e=>{ const m=mealById(e.m); return !m||!TPL.find(t=>t[0]===m.tpl&&t[4]==="prot"); });
         const e={m:tplMeal(ps[0]).id,x:1}; if(idx>=0) md.slots.snacks[idx]=e; else md.slots.snacks.push(e); }
@@ -1265,7 +1282,7 @@ function renderQuiz(){
   let prev="";
   if(proposal){
     prev = `<div class="board"><p class="verdict">Forslag til <em>middager</em></p>
-      <div class="scroll"><table><tbody>${proposal.dinners.map(d=>`<tr><td>${DAYS[d.i]}</td><td>${esc(name(d.carb))} og ${esc(name(d.prot).toLowerCase())}</td><td class="small">${esc(tilbFor(d)[0])}</td></tr>`).join("")}</tbody></table></div>
+      <div class="scroll"><table><tbody>${proposal.dinners.map(d=>`<tr><td>${DAYS[d.i]}</td><td>${esc(name(d.carb))} og ${esc(name(d.prot).toLowerCase())}${d.fast?" <i>(fast)</i>":""}</td><td class="small">${esc(tilbFor(d)[0])}</td></tr>`).join("")}</tbody></table></div>
       <p class="verdict" style="font-size:18px">Resten av dagen</p>
       <div class="scroll"><table><thead><tr><th>Dag</th><th>Frokost</th><th>Lunsj</th><th>Før økta</th><th>Kveldsmat</th><th>Mellommåltider</th></tr></thead><tbody>
       ${proposal.days.map((d,i)=>`<tr><td>${DAYS[i].slice(0,3)}</td>${["frokost","lunsj","okt","kveld","snacks"].map(k=>`<td style="white-space:normal">${k==="lunsj"&&d.rest?"<i>Rester fra middagen i går</i>":d["fast_"+k]?`<i>Fast: ${esc(mealById(fixedFor(i,k).m).name)}</i>`:((d[k]||[]).map(x=>esc(TPL.find(t=>t[0]===x)[1])).join(", ")||(k==="kveld"&&M.kveld==="behov"?"ved behov":"–"))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
@@ -1283,10 +1300,16 @@ function renderQuiz(){
         ${grp("Før harde økter", TPL.filter(t=>t[2]==="okt").map(t=>prefRow(t[0],t[1])))}
         ${grp("Mellommåltider", TPL.filter(t=>t[2]==="snacks").map(t=>prefRow(t[0],t[1])))}
       </div>
+      <div style="margin-top:12px"><h3 style="font-size:18px;margin-bottom:6px">Faste middager</h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px">${DAYS.map((n,i)=>{ const v=Q.dinFix[i]||["",""];
+          return `<div class="row" style="align-items:center;gap:6px"><span style="width:64px">${n.slice(0,3)}</span>
+            <select data-dfix="${i}:0" style="width:auto"><option value="">Fritt forslag</option>${CARBS.map(c=>`<option value="${c}"${v[0]===c?" selected":""}>${esc(name(c))}</option>`).join("")}</select>
+            <select data-dfix="${i}:1" style="width:auto"><option value="">–</option>${PROTS.map(c=>`<option value="${c}"${v[1]===c?" selected":""}>${esc(name(c).toLowerCase())}</option>`).join("")}</select></div>`; }).join("")}</div>
+        <p class="small" style="margin:4px 0 0">For eksempel taco på fredag (tortilla og kjøttdeig) eller pasta med kjøttdeigsaus på søndag. Teller med i fisk og rødt kjøtt for uka.</p></div>
       <div class="row" style="margin-top:12px;align-items:end">
         ${num("qFish","Middager med fisk per uke",Q.fish,4,"Kostrådene: 300–450 g fisk per uke, det vil si to–tre middager.")}
         ${num("qVeg","Middager uten kjøtt og fisk",Q.veg,4,"")}
-        ${num("qSn","Mellommåltider per dag",Q.snacks,3,"")}
+        ${num("qSn","Mellommåltider per dag utenom trening",Q.snacks,3,"0: bare mat rundt øktene.")}
       </div>
     </details>
     <div class="row"><button class="btn pri" type="button" id="qMake">Lag forslag for hele uka</button><button class="btn" type="button" id="qReset">Tøm uka</button>${undo?`<button class="btn" type="button" id="qUndo">Angre</button>`:""}</div>
@@ -1305,6 +1328,8 @@ $("meQuiz").addEventListener("click", e=>{
   if(b.id==="qUndo" && undo){ const u=JSON.parse(undo); S.days=u.days; M.days=u.me; M.meals=u.meals; M.nextMeal=u.nextMeal; undo=null; save(); renderAll(); renderMe(); return; }
 });
 $("meQuiz").addEventListener("change", e=>{
+  if(e.target.dataset.dfix){ const [i,j]=e.target.dataset.dfix.split(":").map(Number); const v=Q.dinFix[i]||["",""]; v[j]=e.target.value;
+    if(v[0]&&!v[1]) v[1]=CARB_FOR[v[0]]?CARB_FOR[v[0]][0]:"kylling"; if(!v[0]) delete Q.dinFix[i]; else Q.dinFix[i]=v; save(); renderQuiz(); return; }
   if(e.target.id==="qFish") Q.fish=+e.target.value; if(e.target.id==="qVeg") Q.veg=+e.target.value; if(e.target.id==="qSn") Q.snacks=+e.target.value; save();
 });
 $("meQuiz").addEventListener("toggle", e=>{ if(e.target.id==="qDet"){ Q.open=e.target.open; save(); } }, true);
@@ -1414,6 +1439,8 @@ $("meMeals").addEventListener("click", e=>{
 // ---------- Last Matvaretabellen ----------
 fetch("matvarer.json").then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).then(j=>{
   DB = {rows:j.matvarer, byId:Object.fromEntries(j.matvarer.map(r=>[r[0],r])), ptypes:j.porsjonstyper, groups:j.grupper};
+  // Egne matvarer (for eksempel proteinpulver, som ikke finnes i Matvaretabellen). Verdiene er brukerens egne.
+  (M.custom||[]).forEach(r=>{ if(!DB.byId[r[0]]){ DB.rows.push(r); DB.byId[r[0]]=r; } });
   renderBoard(); if(S.tab==="me") renderMe();
 }).catch(()=>{ $("meDay").innerHTML = "<p class='warn'>Fant ikke Matvaretabellen-fila (matvarer.json). Ukeplanen virker ikke uten den.</p>"; });
 showTab();
