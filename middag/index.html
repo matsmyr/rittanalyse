@@ -51,6 +51,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   <p class="kick"><i aria-hidden="true"></i><a href="../">Utholden</a><span class="sl" aria-hidden="true">/</span>Middagsplanlegger <span class="tag">prøveversjon</span></p>
   <h1>Middager og matplan for <em>uka</em></h1>
   <p>«Familiens middager» gir porsjoner per person og handleliste for hele husstanden. «Min ukeplan» bruker de samme middagene og legger til resten av dagens mat, med kalorier, underskudd og kostrådene.</p>
+  <p><a class="btn" href="../trening/">Åpne Treningsplanleggeren</a> <span class="small">Treningsplanen du lager der, styrer «Min ukeplan».</span></p>
   <p class="small">Alt regnes ut på denne enheten. Ingenting sendes noe sted.</p>
 </header>
 <nav class="band noprint" style="padding-top:0;padding-bottom:0"><div class="tabs" role="tablist" id="mainTabs">
@@ -702,6 +703,10 @@ function renderTrain(){
   const el=$("meTrain"), p=who(); if(!p){ el.innerHTML=""; return; }
   const per=PERIODS[M.period];
   el.innerHTML = `
+    ${readPlan()?"":`<details class="note"><summary style="cursor:pointer">Ingen treningsplan funnet på denne siden</summary>
+      <p class="small">Lag planen i <a href="../trening/">Treningsplanleggeren</a> via knappen øverst, så hentes den hit. Har du laget den et annet sted, åpne den der, trykk «Kopier planen som tekst» under «Lagre, flytte eller hente planen», og lim den inn her.</p>
+      <textarea class="inp" id="planPaste" rows="3" style="width:100%;min-height:70px;padding:8px" placeholder="Lim inn planen her"></textarea>
+      <div class="row"><button class="btn pri" type="button" id="planPasteOk">Hent planen</button><span class="small" id="planPasteMsg" aria-live="polite"></span></div></details>`}
     ${readPlan()?`<label>Uke fra Treningsplanleggeren<select id="meTuke" style="max-width:420px">${[0,1].map(n=>`<option value="${n}"${n===M.tuke?" selected":""}>${n?"Neste uke":"Denne uka"} (fra ${datoTxt(addDays(thisMon(),7*n))})</option>`).join("")}</select></label>`:""}
     <label>Hovedmål nå<select id="mePeriod" style="max-width:420px">${Object.keys(PERIODS).map(k=>`<option value="${k}"${k===M.period?" selected":""}>${PERIODS[k][0]}</option>`).join("")}</select></label>
     <p class="small" style="margin:0">${{
@@ -718,7 +723,12 @@ function renderTrain(){
 document.getElementById("meTrain").addEventListener("change", e=>{
   if(e.target.id==="meTuke"){ M.tuke=+e.target.value; pullPlan(true); applyPeriod(); save(); renderMe(); return; }
   if(e.target.id!=="mePeriod") return; M.period=e.target.value; M.def=PERIODS[M.period][1]; M.prot=PERIODS[M.period][2]; save(); renderMe(); });
-document.getElementById("meTrain").addEventListener("click", e=>{ const r=e.target.closest("[data-goday]"); if(!r) return; M.view=+r.dataset.goday; save(); renderMe();
+document.getElementById("meTrain").addEventListener("click", e=>{
+  if(e.target.id==="planPasteOk"){
+    let d=null; try { d=JSON.parse(document.getElementById("planPaste").value); } catch(err){}
+    if(!d || !Array.isArray(d.perioder) || !d.dager || !Object.keys(d.dager).length){ document.getElementById("planPasteMsg").textContent="Fant ingen treningsplan i teksten."; return; }
+    try { localStorage.setItem("trening.v1", JSON.stringify(d)); } catch(err){}
+    M.tuke = 1; pullPlan(true); applyPeriod(); save(); renderMe(); return; } const r=e.target.closest("[data-goday]"); if(!r) return; M.view=+r.dataset.goday; save(); renderMe();
   const d=document.querySelector("#meDay details"); if(d){ d.open=true; d.scrollIntoView({behavior:"smooth", block:"start"}); } });
 function sessChange(el){
   const [i,j]=el.dataset.sess.split(":").map(Number), x=TW.days[i][j], f=el.dataset.f;
