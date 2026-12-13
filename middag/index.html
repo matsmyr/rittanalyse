@@ -178,7 +178,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
             <h3>Påfyll rundt øktene</h3>
       <p>Under økta foreslås karbo etter varighet, slik de felles anbefalingene fra ACSM, Academy of Nutrition and Dietetics og Dietitians of Canada beskriver [1]: under 45 minutter trengs ingenting, 45–75 minutter bare små mengder (her bare ved harde økter), 1–2,5 timer 30–60 g per time, og over 2,5 timer opptil 90 g per time. Hvor i spennet en økt havner etter intensitet, er en antakelse. Drikke: 0,4–0,8 liter per time er et vanlig utgangspunkt, men behovet varierer mye med svette og varme [1]. Før økter over 90 minutter: 1–4 g karbo per kg 1–4 timer før, omtrent 1 g/kg per time før økta. Før kortere harde økter holder et mellommåltid med rundt 1 g/kg 1–2 timer før hvis det er lenge siden forrige måltid, og forslaget legger inn et slikt mellommåltid på dager med hard økt før middag. Etter harde eller lange økter: rundt 1 g karbo per kg og 0,3 g protein per kg, som ofte dekkes av neste måltid [1, 2]. Karbo under øktene regnes med i dagens mat og energi. Vi oppgir bare gram og liter, ikke bestemte produkter.</p>
       <h3>Karbo på harde dager og planlagte utskeielser</h3>
-      <p>Underskuddet legges på hviledager og rolige dager. Harde dager får lite underskudd, og lange dager ingen, slik at karboen kan dekke økta («fuel for the work required») [1, 10]. Mangler forslaget karbo på en hard eller lang dag, legges havregryn til frokosten. Proteinet holdes høyt hver dag. En dag kan merkes som planlagt utskeielse. Med «fordel litt» tas overskuddet igjen på hviledager og rolige dager samme uke, høyst 300 kcal ekstra per dag (antakelse), men ikke på restitusjonsdager, og resten aksepteres. Med «aksepter» planlegges resten av uka som vanlig. Alkohol etter trening svekker muskelproteinsyntesen [11]. Vektmålet settes i kg per uke og gjøres om til et snittunderskudd per dag (7 700 kcal per kg, antakelse). Dagen før en lang økt og selve den lange dagen har ikke underskudd, slik at glykogenet er fylt opp før økta [1, 10], og restitusjonsdager får mindre. Underskuddet hentes derfor fra de andre dagene. Med måltidstider og starttid for økta regner planleggeren ut hvor lenge det er siden siste måltid, og foreslår et mellommåltid 1–2 timer før harde økter når det har gått mer enn 3 timer. Kveldsmat kan settes til «bare når det trengs», og da tas den bare med når resten av dagen ikke rekker kalorimålet.</p>
+      <p>Underskuddet legges på hviledager og rolige dager. Harde dager får lite underskudd, og lange dager ingen, slik at karboen kan dekke økta («fuel for the work required») [1, 10]. Mangler forslaget karbo på en hard eller lang dag, blir mellommåltidet før økta større, og det legges til banan eller rosiner. Havregryn legges bare til hvis frokosten ikke allerede har havregryn. Proteinet holdes høyt hver dag. En dag kan merkes som planlagt utskeielse. Med «fordel litt» tas overskuddet igjen på hviledager og rolige dager samme uke, høyst 300 kcal ekstra per dag (antakelse), men ikke på restitusjonsdager, og resten aksepteres. Med «aksepter» planlegges resten av uka som vanlig. Alkohol etter trening svekker muskelproteinsyntesen [11]. Vektmålet settes i kg per uke og gjøres om til et snittunderskudd per dag (7 700 kcal per kg, antakelse). Dagen før en lang økt og selve den lange dagen har ikke underskudd, slik at glykogenet er fylt opp før økta [1, 10], og restitusjonsdager får mindre. Underskuddet hentes derfor fra de andre dagene. Med måltidstider og starttid for økta regner planleggeren ut hvor lenge det er siden siste måltid, og foreslår et mellommåltid 1–2 timer før harde økter når det har gått mer enn 3 timer. Kveldsmat kan settes til «bare når det trengs», og da tas den bare med når resten av dagen ikke rekker kalorimålet.</p>
 <h3>Næringsinnhold som brukes (per 100 g, Matvaretabellen)</h3>
       <div class="scroll"><table id="foodTable"></table></div>
       <h3>Kilder</h3>
@@ -1123,6 +1123,7 @@ const TPL = [
   ["s9","Et glass melk (3 dl)","snacks",[["01.291",300]],"prot"],
   ["s10","Grønnsaksstaver: gulrot, paprika og agurk","snacks",[["06.036",70],["06.048",70],["06.010",60]],"gronn"],
   ["s11","Pære","snacks",[["06.760",150]]],
+  ["s13","Rosiner (50 g)","snacks",[["06.549",50]]],
   ["o1","Havregryn og rosiner","okt",[["05.003",50],["06.549",30]]],
   ["o2","Havregryn, rosiner og en banan","okt",[["05.003",50],["06.549",30],["06.525",120]]],
   ["o3","En banan","okt",[["06.525",120]]],
@@ -1222,14 +1223,22 @@ function applyProposal(){
     let f = main.kcal>0 ? (goal-dinner.kcal-snack.kcal-under)/main.kcal : 1;
     f = Math.max(0.5, Math.min(2, Math.round(f*4)/4));
     freeK.forEach(k=>md.slots[k].forEach(e=>e.x=f));
-    // Harde og lange dager: karbo prioriteres [1, 10]. Mangler det karbo, legges havregryn til frokosten, og resten skaleres ned igjen.
+    // Harde og lange dager: karbo prioriteres [1, 10]. Mangler det karbo, gjøres mellommåltidet før økta større
+    // og det legges til karborike mellommåltider (banan, rosiner) du liker. Havregryn bare hvis frokosten ikke allerede har det.
     const lk=dayLoad(i).k;
-    if((lk==="hard"||lk==="lang"||dayGoal(i)==="restitusjon"||beforeLong(i)) && pref("b1")>0){
-      const gap=carbGoal(i,p)-dayTot(i,p).karbo;
-      if(gap>20){
-        const g=Math.min(120, Math.round(gap/0.57/10)*10);
-        md.slots.frokost.push({f:"05.003", g, extra:"karbo"});
-        const fixed2=sumOf(expand([...md.slots.snacks, ...md.slots.okt, ...fixedK.flatMap(k=>md.slots[k]), {f:"05.003",g}]));
+    if(lk==="hard"||lk==="lang"||dayGoal(i)==="restitusjon"||beforeLong(i)){
+      const gapNow=()=>carbGoal(i,p)-dayTot(i,p).karbo;
+      if(gapNow()>20){
+        if(md.slots.okt.length){ md.slots.okt.forEach(e=>{ if(e.m) e.x=Math.min(2, (e.x||1)*1.5); }); }
+        const hasOats=expand(md.slots.frokost).some(it=>it.f==="05.003");
+        const add=TPL.filter(t=>["s2","s13"].includes(t[0]) && pref(t[0])>0).sort((a,b)=>wP(b[0])-wP(a[0]));
+        if(!hasOats && pref("b1")>0) add.push(["oats"]);
+        for(let n=0; n<2 && gapNow()>20 && add.length; n++){
+          const t=add[n%add.length];
+          if(t[0]==="oats") md.slots.frokost.push({f:"05.003", g:Math.min(80, Math.round(gapNow()/0.57/10)*10), extra:"karbo"});
+          else md.slots.snacks.push({m:tplMeal(t[0]).id, x:1});
+        }
+        const fixed2=sumOf(expand([...md.slots.snacks, ...md.slots.okt, ...fixedK.flatMap(k=>md.slots[k]), ...md.slots.frokost.filter(e=>e.f)]));
         let f2 = main.kcal>0 ? (goal-dinner.kcal-fixed2.kcal-under)/main.kcal : 1;
         f2 = Math.max(0.5, Math.min(2, Math.round(f2*4)/4));
         freeK.forEach(k=>md.slots[k].forEach(e=>{ if(e.m) e.x=f2; }));
@@ -1281,6 +1290,7 @@ function renderQuiz(){
       </div>
     </details>
     <div class="row"><button class="btn pri" type="button" id="qMake">Lag forslag for hele uka</button><button class="btn" type="button" id="qReset">Tøm uka</button>${undo?`<button class="btn" type="button" id="qUndo">Angre</button>`:""}</div>
+    <p class="small" style="margin:0">«Tøm uka» tar bort all mat i ukeplanen unntatt middagene, også de faste måltidene. Middagene hentes fra «Familiens middager» og endres der. De faste måltidene kommer tilbake når du lager et forslag.</p>
     ${prev}`;
 }
 $("meQuiz").addEventListener("click", e=>{
@@ -1291,7 +1301,7 @@ $("meQuiz").addEventListener("click", e=>{
   if(b.id==="qCancel"){ proposal=null; renderQuiz(); return; }
   if(b.id==="qApply"){ applyProposal(); return; }
   if(b.id==="qReset"){ undo = JSON.stringify({days:S.days, me:M.days, meals:M.meals, nextMeal:M.nextMeal});
-    M.days.forEach(md=>SLOTS.forEach(([k])=>{ if(k!=="middag") md.slots[k]=[]; })); applyFixed(); M.sample=false; proposal=null; save(); renderMe(); return; }
+    M.days.forEach(md=>SLOTS.forEach(([k])=>{ if(k!=="middag") md.slots[k]=[]; })); M.sample=false; proposal=null; save(); renderMe(); return; }
   if(b.id==="qUndo" && undo){ const u=JSON.parse(undo); S.days=u.days; M.days=u.me; M.meals=u.meals; M.nextMeal=u.nextMeal; undo=null; save(); renderAll(); renderMe(); return; }
 });
 $("meQuiz").addEventListener("change", e=>{
