@@ -76,6 +76,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     <h2 class="sech">2. Uka</h2>
     <div class="card">
       <p class="small" style="margin:0" id="ukeHjelp">Utøveren velger mål og trening for hver dag. Middag før eller etter økta styrer hvor mye karbo middagen får.</p>
+      <label class="small noprint" style="display:inline-flex;gap:8px;align-items:center;margin-top:8px">Restelunsj: middag og lunsj deles
+        <select id="lunchSplit"><option value="50">50/50 (like stor lunsj)</option><option value="60">60/40</option><option value="67">2/3 og 1/3 (halv lunsj)</option><option value="75">75/25</option></select></label>
       <div class="week" id="week"></div>
       <p class="warn" id="warn" hidden></p>
     </div>
@@ -485,6 +487,8 @@ function renderWeek(){
   }
   $("warn").hidden = !w.length; $("warn").innerHTML = w.map(esc).join("<br>");
 }
+$("lunchSplit").value = String(S.lunchSplit||67);
+$("lunchSplit").addEventListener("change", e=>{ S.lunchSplit=+e.target.value; save(); renderAll(); if(window.renderMe) window.renderMe(); });
 $("week").addEventListener("change", e=>{
   const el=e.target, i=+el.dataset.d, k=el.dataset.k; if(k===undefined) return;
   S.days[i][k] = k==="on" ? el.value==="1" : el.value; save(); renderWeek(); renderBoard(); renderShop();
@@ -509,14 +513,20 @@ function unitShare(all, k, f, sign){
   const half = all.filter(r=>r[f+"n"]%1).length ? " (barn kan få en halv)" : "";
   return {S:Sg, scale:1, n:nn, left:(nn-n)*u, txt:`${nf(nn)} ${p.uname[nn===1?0:1]} (ca. ${kg(nn*u)})${half}${nn>n?`, ca. ${nf(Math.round((nn-n)*u/10)*10)} g til overs`:""}`};
 }
+const lunchSh = () => (S.lunchSplit||67)/100;
+const splitTxt = () => { const v=S.lunchSplit||67; return v===67 ? "2/3 og 1/3" : `${v}/${100-v}`; };
 function dayPortions(d){
   const rows = S.people.map((p,i)=>{
     const t = dinnerTarget(p,d), g = grams(t,d.carb,d.prot);
     return {p, t, name:pname(p,i), rx:g.x, ry:g.y};
   });
   // Restelunsj: samme porsjon som personens middag samme dag (antakelse)
+  // Restelunsj: middagen er en vanlig porsjon, lunsjen en andel av den etter valget (Mats 13.12: 400 g til middag + 200 g til lunsj av en 600 g-pakke)
+  const sh = lunchSh();
   const lunch = rows.filter(r=>r.p.role!=="barn" && (d.lunch==="alle" || String(d.lunch)===String(r.p.id)))
-    .map(r=>({...r, lunch:true, name:"Restelunsj: "+r.name}));
+    .map(r=>({...r, f:(1-sh)/sh, lunch:true, name:"Restelunsj: "+r.name}));
+  rows.forEach(r=>{ if(!r.f) r.f=1; });
+  rows.concat(lunch).forEach(r=>{ r.rx*=r.f; r.ry*=r.f; });
   const all = rows.concat(lunch);
   const adults = all.filter(r=>r.p.role!=="barn");
   // Proteinkilden
@@ -537,7 +547,7 @@ function dayPortions(d){
     if(ath && main.length>=2){
       const floor = main.reduce((a,r)=>a+r.rys,0)/(main.length+1);
       main.forEach(r=>{ if(r!==ath && r.rys<floor){ const g=Math.min(floor-r.rys, ath.rys-floor); if(g>0){ r.rys+=g; r.ryb+=g; ath.rys-=g; ath.ryb-=g; } } });
-      all.forEach(r=>{ if(r.lunch){ const m=main.find(x=>x.p===r.p); if(m){ r.rys=m.rys; r.ryb=m.ryb; } } });
+      all.forEach(r=>{ if(r.lunch){ const m=main.find(x=>x.p===r.p); if(m){ r.rys=m.rys/m.f*r.f; r.ryb=m.ryb/m.f*r.f; } } });
     }
   }
   // Energien jevnes ut med karbokilden: mindre protein enn behovet gir mer karbo, og omvendt
@@ -572,7 +582,7 @@ function renderBoard(){
     ${aNote}
     ${(()=>{ const t=tilbFor(d); const fx=rows.reduce((a,r)=>a+tilbFactor(r,d),0);
       return `<p class="note"><b>${esc(t[0])}.</b> Til hele gryta omtrent: ${t[1].map(([id,g])=>`${esc(foodName(id))} ${nf(Math.round(g*fx/5)*5)} g`).join(", ")}.</p>`; })()}
-    ${rows.some(r=>r.lunch)?`<p class="note">Restelunsj lages av samme gryte og pakkes til neste dag. Den er regnet som samme porsjon som middagen.</p>`:""}
+    ${rows.some(r=>r.lunch)?`<p class="note">Restelunsj lages av samme gryte og pakkes til neste dag. Middagen er en vanlig porsjon, og gryta deles ${splitTxt()} mellom middag og lunsj (kan endres under «Uka»).</p>`:""}
     <p class="note">Mengdene er rå eller tørr vekt. Grønnsaker, saus og tilbehør kommer i tillegg, etter smak.</p>`;
 }
 $("dayTabs").addEventListener("click", e=>{ const b=e.target.closest("[data-v]"); if(!b) return; S.view=+b.dataset.v; save(); renderBoard(); });
@@ -920,9 +930,9 @@ function expand(entries){   // til {f,g}
 const sumOf = items => items.reduce((t,it)=>addFood(t,it.f,it.g), zero());
 
 // Middag og restelunsj fra familieplanen for personen
-function famDinner(i, p){
+function famDinner(i, p, asLunch){
   const d=S.days[i]; if(!d.on || !p) return null;
-  const rows=dayPortions(d), r=rows.find(x=>!x.lunch && x.p.id===p.id); if(!r) return null;
+  const rows=dayPortions(d), r=rows.find(x=>!!x.lunch===!!asLunch && x.p.id===p.id); if(!r) return null;
   const t=tilbFor(d), fx=tilbFactor(r,d);
   return {title:`${FOOD[d.carb][0].replace(/ \(.*\)/,"")} og ${FOOD[d.prot][0].replace(/ \(.*\)/,"").toLowerCase()}: ${t[0].toLowerCase()}`,
     items:[{f:MVT_ID[d.carb],g:r.x},{f:MVT_ID[d.prot],g:r.y}, ...t[1].map(([id,g])=>({f:id,g:Math.round(g*fx/5)*5}))],
@@ -930,7 +940,7 @@ function famDinner(i, p){
 }
 function autoItems(i, slot, p){
   if(slot==="middag"){ const fd=famDinner(i,p); return fd ? {title:"Fra familiens middag: "+fd.title, items:fd.items} : null; }
-  if(slot==="lunsj"){ const j=(i+6)%7, fd=famDinner(j,p); return fd && fd.lunch ? {title:"Restelunsj fra middagen i går: "+fd.title, items:fd.items} : null; }
+  if(slot==="lunsj"){ const j=(i+6)%7, fd=famDinner(j,p,true); return fd ? {title:"Restelunsj fra middagen i går: "+fd.title, items:fd.items} : null; }
   return null;
 }
 function dayItems(i, p){
@@ -1084,7 +1094,7 @@ function renderDay(){
     return `<div class="card">
       <div class="row" style="justify-content:space-between"><h3 style="font-size:20px">${lab}</h3><span class="small">${nf(Math.round(st.kcal))} kcal · ${nf(Math.round(st.prot))} g protein</span></div>
       ${(()=>{ const fx=fixedFor(i,k); return fx && !(k==="lunsj"&&a) ? `<p class="small" style="margin:0">Fast måltid ${daysTxt(fx.days)}: ${esc(mealById(fx.m).name)}.</p>` : ""; })()}
-      ${a?`<p class="small" style="margin:0"><b>${esc(a.title)}.</b> ${a.items.map(it=>`${esc(foodName(it.f).replace(/,.*$/,"").toLowerCase())} ${nf(it.g)} g`).join(", ")}. Endres under «Familiens middager».</p>${(k==="middag"||k==="lunsj")&&!isAth()?`<p class="small" style="margin:0">Slik regnes porsjonen: middagen skal gi omtrent ${nf(DINNER_E*100)} % av energibehovet for dagen (${nf(Math.round(energyKcal(p)/10)*10)} kcal etter alder, kjønn og vekt [4]), med ${nf(E_CARB*100)} % av energien fra karbo. Protein regnes fra vekta: ${nf(adultProtGkg(p),1)} g per kg per dag (valget under «Protein» i ukeplanen), og middagen gir ${nf(DINNER_P*100)} % av det. Det gir ${nf(Math.round(energyKcal(p)*DINNER_E*E_CARB/4))} g karbo og ${nf(Math.round(adultProtDinner(p)))} g protein. Proteinkilden dekker proteinet, og karbokilden dekker ${nf(COVER*100)} % av karboen. Resten kommer fra tilbehøret.${k==="lunsj"?" Restelunsj er samme porsjon som middagen.":""}</p>`:""}`:""}
+      ${a?`<p class="small" style="margin:0"><b>${esc(a.title)}.</b> ${a.items.map(it=>`${esc(foodName(it.f).replace(/,.*$/,"").toLowerCase())} ${nf(it.g)} g`).join(", ")}. Endres under «Familiens middager».</p>${(k==="middag"||k==="lunsj")&&!isAth()?`<p class="small" style="margin:0">Slik regnes porsjonen: middagen skal gi omtrent ${nf(DINNER_E*100)} % av energibehovet for dagen (${nf(Math.round(energyKcal(p)/10)*10)} kcal etter alder, kjønn og vekt [4]), med ${nf(E_CARB*100)} % av energien fra karbo. Protein regnes fra vekta: ${nf(adultProtGkg(p),1)} g per kg per dag (valget under «Protein» i ukeplanen), og middagen gir ${nf(DINNER_P*100)} % av det. Det gir ${nf(Math.round(energyKcal(p)*DINNER_E*E_CARB/4))} g karbo og ${nf(Math.round(adultProtDinner(p)))} g protein. Proteinkilden dekker proteinet, og karbokilden dekker ${nf(COVER*100)} % av karboen. Resten kommer fra tilbehøret.${k==="lunsj"?` Restelunsjen er en andel av middagsporsjonen: gryta deles ${splitTxt()} mellom middag og lunsj.`:""}</p>`:""}`:""}
       ${k==="okt"&&sess(i).length?`${sess(i).map(x=>`<div><p style="margin:0 0 4px;font-weight:600">${esc(TTYPE[x.type][0])}, ${esc(INTS[x.int].toLowerCase())}, ${x.min} min${x.kl?`, kl. ${esc(x.kl)}`:x.type==="styrke"?"":`, ${x.when==="for"?"før":"etter"} middag`}</p><ul class="small" style="margin:0;padding-left:18px">${sessAdvice(x,i,p).map(a=>`<li>${a}</li>`).join("")}</ul></div>`).join("")}
         <p class="small" style="margin:0">${dayFuelG(i)>0?`Karbo under øktene (${nf(dayFuelG(i))} g, ${nf(Math.round(dayFuelG(i)*4))} kcal) telles med i dagen. `:""}Mengden under økta endres i feltet «Karbo under (g)» i treningen over. Bare gram og liter, ingen bestemte produkter.${list.length?" Maten under står i planen.":""}</p>`:""}
       ${k==="middag"&&!a&&!S.days[i].on?`<p class="small" style="margin:0">Ute eller take away denne dagen. Legg inn det du spiser.</p>`:""}
