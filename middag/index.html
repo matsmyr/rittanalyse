@@ -119,13 +119,13 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     <div class="card" id="meQuiz"></div>
   </section>
   <section class="band" style="padding-top:0">
-    <h2 class="sech">Uka</h2>
+    <h2 class="sech">Uka samlet: kcal og makro per dag</h2>
+    <div class="board" id="meWeek" aria-live="polite"></div>
+  </section>
+  <section class="band" style="padding-top:0">
+    <h2 class="sech">Dag for dag</h2>
     <div class="days seg" id="meTabs" role="group" aria-label="Velg dag"></div>
     <div id="meDay" style="margin-top:12px;display:grid;gap:12px"></div>
-  </section>
-  <section class="band split">
-    <h2 class="sech">Uka samlet</h2>
-    <div class="board" id="meWeek" aria-live="polite"></div>
   </section>
   <section class="band" style="padding-top:0">
     <h2 class="sech">Kostrådene</h2>
@@ -166,7 +166,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
       <h3>Tilbehør til middagen</h3>
       <p>Hver middag får et vanlig norsk tilbehør ut fra proteinkilden, for eksempel kjøttdeigsaus med tomat og løk, eller stekt i rapsolje med brokkoli og paprika. Mengdene er per voksen porsjon og skaleres etter hvor mye proteinkilde personen får (antakelse). Tilbehøret er ikke med i handlelista ennå.</p>
       <h3>Forslag til uka</h3>
-      <p>Svarene i quizen styrer hvor ofte hver råvare og hvert måltid blir foreslått: «Liker godt» teller tre ganger så mye som «Greit», og «Ikke» foreslås aldri. Antall fiskemiddager velges selv, og minst én av dem blir laks hvis du ikke har sagt nei til laks, fordi kostrådene anbefaler fet fisk. Rødt kjøtt foreslås høyst to dager i uka (kostrådene: inntil 350 g per uke). Fullkornsvarianter foreslås litt oftere. Middagen er fast, og frokost, lunsj og kveldsmat skaleres slik at dagen treffer kalorimålet. Rekker ikke proteinet, byttes et mellommåltid ut med et proteinrikt. Måltidsmalene er vanlige norske måltider med mengder for én voksen, og mengdene er antakelser.</p>
+      <p>Svarene i quizen styrer hvor ofte hver råvare og hvert måltid blir foreslått: «Liker godt» teller tre ganger så mye som «Greit», og «Ikke» foreslås aldri. Antall fiskemiddager velges selv, og minst én av dem blir laks hvis du ikke har sagt nei til laks, fordi kostrådene anbefaler fet fisk. Rødt kjøtt foreslås høyst to dager i uka (kostrådene: inntil 350 g per uke). Fullkornsvarianter foreslås litt oftere. Middagen er fast, og frokost, lunsj og kveldsmat skaleres slik at dagen treffer kalorimålet. Rekker ikke proteinet, byttes et mellommåltid ut med et proteinrikt. Måltidsmalene er vanlige norske måltider med mengder for én voksen, og mengdene er antakelser. Faste måltider (for eksempel samme frokost hver hverdag) legges inn som de er og skaleres ikke. Resten av dagen tilpasses dem. Er et fast måltid merket «bare disse dagene», foreslås ikke hovedingrediensen andre dager. Dager med restelunsj fra middagen får ikke noe annet foreslått til lunsj.</p>
       <h3>Min ukeplan</h3>
       <p>Energibehovet er hvilestoffskiftet fra Mifflin-St Jeor [5] ganget med et aktivitetsnivå for hverdagen (1,4, 1,6 eller 1,8, som i de nordiske anbefalingene [4]). Energien brukt på trening legges til, og det du spiser rundt økta trekkes fra. For sykling er arbeidet i kJ fra en wattmåler omtrent lik kcal brukt, fordi kroppen utnytter rundt en firedel av energien og 1 kcal er 4,18 kJ (tommelfingerregel). Underskuddet trekkes fra behovet. Omregningen til kroppsvekt bruker 7 700 kcal per kg, som er en forenkling.</p>
       <p>Proteinmålet velges mellom 0,8 og 2,4 g per kg. De nordiske anbefalingene har 0,83 g/kg som anbefalt inntak for voksne [4], og ISSN anbefaler 1,4–2,0 g/kg for folk som trener [2].</p>
@@ -781,6 +781,40 @@ function dayItems(i, p){
 function need(i, p){ const d=M.days[i]; const base=bmr(p)*M.pal; const tr=trainKcal(i,p); return {base, tren:tr, total: base+tr-(+d.fuel||0)}; }
 const goalKcal = (i,p) => need(i,p).total - defDay(i);
 
+// ---------- Faste måltider ----------
+// M.fixed = [{id, slot, m (måltid), days:[7 × true/false], only (foreslås ikke andre dager)}]
+if(!Array.isArray(M.fixed)) M.fixed = [];
+const fixedFor = (i,k) => M.fixed.find(x=>x.slot===k && x.days[i] && mealById(x.m));
+// Legger de faste måltidene inn på dagene sine. Restelunsj fra middagen går foran fast lunsj.
+function applyFixed(onlyId){
+  const p=who();
+  M.fixed.forEach(fx=>{ if(onlyId && fx.id!==onlyId) return; if(!mealById(fx.m)) return;
+    M.days.forEach((md,i)=>{ if(!fx.days[i]) return;
+      md.slots[fx.slot] = (fx.slot==="lunsj" && p && autoItems(i,"lunsj",p)) ? [] : [{m:fx.m, x:1}]; }); });
+}
+// Matvarer i faste måltider merket «bare disse dagene» foreslås ikke andre dager
+// Bare hovedingrediensen (mest energi) teller, og like matvarer med samme navn før komma (for eksempel «Makrell i tomat»)
+const stem = id => (foodName(id)||"").split(",")[0].trim().toLowerCase();
+function bannedOn(i){
+  const out=new Set();
+  M.fixed.filter(x=>x.only && !x.days[i] && mealById(x.m)).forEach(x=>{
+    const main=[...mealById(x.m).items].sort((a,b)=>(food(b.f)?food(b.f)[C.kcal]*b.g:0)-(food(a.f)?food(a.f)[C.kcal]*a.g:0))[0];
+    if(main) out.add(stem(main.f)); });
+  return out;
+}
+// Dager med restelunsj: forslag og faste måltider tas bort fra lunsjen. Det du har lagt inn selv, blir stående.
+function cleanLunch(){
+  const p=who(); if(!p) return;
+  M.days.forEach((md,i)=>{ if(!autoItems(i,"lunsj",p)) return;
+    md.slots.lunsj = md.slots.lunsj.filter(e=>{ const m=e.m&&mealById(e.m); return !(m && (m.tpl || M.fixed.some(x=>x.m===m.id))); }); });
+}
+// Fra en privat forhåndsvisning kan faste måltider følge med (window.STARTFAST). De legges inn én gang.
+if(window.STARTFAST && M.startfast!==window.STARTFAST.id){
+  window.STARTFAST.meals.forEach(sm=>{ const m={id:M.nextMeal++, name:sm.name, items:sm.items.map(([f,g])=>({f,g}))}; M.meals.push(m);
+    const fx={id:"f"+m.id, slot:sm.slot, m:m.id, days:sm.days.slice(), only:!!sm.only}; M.fixed=M.fixed.filter(x=>!(x.slot===fx.slot && x.days.some((d,i)=>d&&fx.days[i]))); M.fixed.push(fx); });
+  M.startfast = window.STARTFAST.id; M.sample=false; M.fixedPending = true;
+}
+
 // ---------- Visning ----------
 const $ = id => document.getElementById(id);
 function renderNeed(){
@@ -839,7 +873,10 @@ function addPanel(k){
     ${res.length?`<div style="display:grid;gap:4px">${res.map(x=>`<button class="btn" style="text-align:left;font-weight:400" type="button" data-pick="${x.f?"f:"+x.f:"m:"+x.m}">${esc(x.name)}</button>`).join("")}</div>`:(o.pick?"":`<p class="small" style="margin:0">Skriv minst to bokstaver.</p>`)}
     ${pick}</div>`;
 }
-let saveOpen=null;
+let saveOpen=null, fixOpen=null;
+const daysTxt = dd => { const on=dd.map((x,j)=>x?j:-1).filter(j=>j>=0);
+  if(on.length===7) return "alle dager"; if(on.join()==="0,1,2,3,4") return "på hverdager"; if(on.join()==="5,6") return "i helgene";
+  return on.map(j=>DAYS[j].toLowerCase()+"er").join(", ").replace(/, ([^,]*)$/," og $1"); };
 function renderDay(){
   const p=who(); const i=M.view, d=M.days[i];
   $("meTabs").innerHTML = DAYS.map((n,j)=>`<button type="button" data-v="${j}" aria-pressed="${j===i}">${n.slice(0,3)}</button>`).join("");
@@ -851,13 +888,19 @@ function renderDay(){
     const st=sumOf((a?a.items:[]).concat(expand(list)));
     return `<div class="card">
       <div class="row" style="justify-content:space-between"><h3 style="font-size:20px">${lab}</h3><span class="small">${nf(Math.round(st.kcal))} kcal · ${nf(Math.round(st.prot))} g protein</span></div>
+      ${(()=>{ const fx=fixedFor(i,k); return fx && !(k==="lunsj"&&a) ? `<p class="small" style="margin:0">Fast måltid ${daysTxt(fx.days)}: ${esc(mealById(fx.m).name)}.</p>` : ""; })()}
       ${a?`<p class="small" style="margin:0"><b>${esc(a.title)}.</b> ${a.items.map(it=>`${esc(foodName(it.f).replace(/,.*$/,"").toLowerCase())} ${nf(it.g)} g`).join(", ")}. Endres under «Familiens middager».</p>`:""}
       ${k==="middag"&&!a&&!S.days[i].on?`<p class="small" style="margin:0">Ute eller take away denne dagen. Legg inn det du spiser.</p>`:""}
       ${list.length?`<ul class="list wide">${list.map((e,j)=>entryRow(e,i,k,j)).join("")}</ul>`:""}
       <div class="row noprint">
         <button class="btn" type="button" data-add="${k}">${addOpen&&addOpen.slot===k?"Lukk":"Legg til"}</button>
-        ${list.length?`<button class="btn" type="button" data-save="${k}">Lagre som måltid</button><button class="btn" type="button" data-copy="${k}">Kopier til alle dager</button>`:""}
+        ${list.length?`<button class="btn" type="button" data-save="${k}">Lagre som måltid</button><button class="btn" type="button" data-copy="${k}">Kopier til alle dager</button><button class="btn" type="button" data-fix="${k}">${fixOpen===k?"Lukk":"Gjør fast"}</button>`:""}
       </div>
+      ${fixOpen===k?`<div style="display:grid;gap:8px"><p class="small" style="margin:0">Måltidet lagres og legges inn de dagene du velger. Forslagene for uka beholder det.</p>
+        <label>Navn<input class="inp" id="fixName" maxlength="60" value="${esc((list.length===1&&list[0].m&&mealById(list[0].m))?mealById(list[0].m).name:(lab+" "+DAYS[i].toLowerCase()))}"></label>
+        <div class="row">${DAYS.map((n,j)=>`<label style="flex-direction:row;align-items:center;gap:4px;font-weight:400"><input type="checkbox" data-fixday="${j}" ${(j<5)?"checked":""}>${n.slice(0,3)}</label>`).join("")}</div>
+        <label style="flex-direction:row;align-items:center;gap:6px;font-weight:400"><input type="checkbox" id="fixOnly"> Bare disse dagene: matvarene i måltidet foreslås ikke andre dager</label>
+        <div class="row"><button class="btn pri" type="button" id="fixOk">Lagre som fast måltid</button></div></div>`:""}
       ${saveOpen===k?`<div class="row"><label style="flex:1">Navn på måltidet<input class="inp" id="saveName" maxlength="60"></label><button class="btn pri" type="button" id="saveOk">Lagre</button></div>`:""}
       ${addPanel(k)}
     </div>`; }).join("");
@@ -878,14 +921,16 @@ function renderDay(){
 function renderWeek(){
   const p=who(); if(!p||!DB){ $("meWeek").innerHTML=""; return; }
   let sN=0,sG=0,sP=0, planned=0;
-  const rows = DAYS.map((n,i)=>{ const nd=need(i,p).total, g=goalKcal(i,p), t=sumOf(dayItems(i,p)); sN+=nd; sG+=g; sP+=t.kcal;
-    return `<tr><td>${n}</td><td class="n">${nf(Math.round(nd/10)*10)}</td><td class="n">${nf(Math.round(g/10)*10)}</td><td class="n">${nf(Math.round(t.kcal/10)*10)}</td><td class="n">${nf(Math.round((t.kcal-nd)/10)*10)}</td></tr>`; }).join("");
+  const T=zero(), r10=x=>nf(Math.round(x/10)*10), gP=M.prot*p.w;
+  const rows = DAYS.map((n,i)=>{ const nd=need(i,p).total, g=goalKcal(i,p), t=sumOf(dayItems(i,p)); sN+=nd; sG+=g; sP+=t.kcal; ["prot","karbo","fett"].forEach(k=>T[k]+=t[k]);
+    const cg=carbGoal(i,p);
+    return `<tr data-goday2="${i}" style="cursor:pointer"><td>${n}</td><td class="n">${r10(g)}</td><td class="n">${r10(t.kcal)}</td><td class="n">${nf(Math.round(t.prot))} <span class="small">/ ${nf(Math.round(gP))}</span></td><td class="n">${nf(Math.round(t.karbo))} <span class="small">/ ${nf(Math.round(cg))}</span></td><td class="n">${nf(Math.round(t.fett))}</td><td class="n">${r10(nd)}</td><td class="n">${r10(t.kcal-nd)}</td></tr>`; }).join("");
   const bal=sP-sN, kgc=bal/KCAL_PER_KG;
   $("meWeek").innerHTML = `
     <p class="verdict">Over uka er planen <em>${nf(Math.abs(Math.round(bal/10)*10))} kcal ${bal<0?"under":"over"}</em> behovet, omtrent ${nf(Math.abs(kgc),1)} kg ${bal<0?"ned":"opp"}.</p>
-    <div class="scroll"><table><thead><tr><th>Dag</th><th class="n">Behov</th><th class="n">Mål</th><th class="n">Planlagt</th><th class="n">Mot behov</th></tr></thead>
-    <tbody>${rows}</tbody><tfoot><tr><th>Uka</th><th class="n">${nf(Math.round(sN/10)*10)}</th><th class="n">${nf(Math.round(sG/10)*10)}</th><th class="n">${nf(Math.round(sP/10)*10)}</th><th class="n">${nf(Math.round(bal/10)*10)}</th></tr></tfoot></table></div>
-    <p class="note">Alle tall i kcal. Et lite underskudd på hverdager kan spises opp av en helgekveld, og tabellen viser hvordan det slår ut. Dager der ikke alt er lagt inn, ser ut som store underskudd.</p>
+    <div class="scroll"><table><thead><tr><th>Dag</th><th class="n">Mål kcal</th><th class="n">Planlagt kcal</th><th class="n">Protein g</th><th class="n">Karbo g</th><th class="n">Fett g</th><th class="n">Behov kcal</th><th class="n">Mot behov</th></tr></thead>
+    <tbody>${rows}</tbody><tfoot><tr><th>Uka</th><th class="n">${r10(sG)}</th><th class="n">${r10(sP)}</th><th class="n">${nf(Math.round(T.prot))}</th><th class="n">${nf(Math.round(T.karbo))}</th><th class="n">${nf(Math.round(T.fett))}</th><th class="n">${r10(sN)}</th><th class="n">${r10(bal)}</th></tr></tfoot></table></div>
+    <p class="note">Planlagt mat per dag. Etter skråstreken står dagens mål for protein og karbo. «Behov» er det du bruker uten underskudd, og «Mot behov» er differansen. Trykk på en dag for å se den. Et lite underskudd på hverdager kan spises opp av en helgekveld, og tabellen viser hvordan det slår ut. Dager der ikke alt er lagt inn, ser ut som store underskudd.</p>
     ${M.sample?`<p class="note">Måltidene som står der fra start er eksempler. Bytt dem ut med det du faktisk spiser.</p>`:""}`;
 }
 function renderKost(){
@@ -915,9 +960,11 @@ function renderKost(){
 }
 function renderMeals(){
   if(!DB){ $("meMeals").innerHTML=""; return; }
-  $("meMeals").innerHTML = M.meals.length ? `<ul class="list wide">${M.meals.map(m=>{ const t=sumOf(m.items);
+  const SL=Object.fromEntries(SLOTS);
+  const fixHtml = M.fixed.filter(x=>mealById(x.m)).length ? `<h3 style="font-size:18px">Faste måltider</h3><ul class="list wide">${M.fixed.filter(x=>mealById(x.m)).map(x=>`<li><span><b>${esc(SL[x.slot])} ${daysTxt(x.days)}:</b> ${esc(mealById(x.m).name)}${x.only?`<br><span class="small">Matvarene foreslås ikke andre dager.</span>`:""}</span><span><button class="btn" style="min-height:32px;padding:0 8px" data-unfix="${x.id}">Ikke fast</button></span></li>`).join("")}</ul><h3 style="font-size:18px">Alle lagrede måltider</h3>` : "";
+  $("meMeals").innerHTML = fixHtml + (M.meals.length ? `<ul class="list wide">${M.meals.map(m=>{ const t=sumOf(m.items);
     return `<li><span><b>${esc(m.name)}</b><br><span class="small">${m.items.map(it=>`${esc(foodName(it.f))} ${nf(Math.round(it.g))} g`).join(", ")}</span></span><span class="n">${nf(Math.round(t.kcal))} kcal <button class="btn" style="min-height:32px;padding:0 8px" data-delmeal="${m.id}">Slett</button></span></li>`; }).join("")}</ul>`
-    : `<p>Ingen lagrede måltider. Legg inn mat i et måltid og trykk «Lagre som måltid».</p>`;
+    : `<p>Ingen lagrede måltider. Legg inn mat i et måltid og trykk «Lagre som måltid».</p>`);
 }
 
 // ---------- Forslag ut fra en enkel quiz ----------
@@ -987,9 +1034,12 @@ function propose(){
   const byMeal = m => TPL.filter(t=>t[2]===m);
   const last = {};
   const days = DAYS.map((_,i)=>{
-    const o={};
-    ["frokost","lunsj","kveld"].forEach(m=>{ const t=pickW(byMeal(m), wT, r, [last[m]]); last[m]=t; o[m]=t?[t[0]]:[]; });
-    o.snacks=[]; for(let n=0;n<Q.snacks;n++){ const t=pickW(byMeal("snacks"),wT,r,o.snacks.map(k=>TPL.find(x=>x[0]===k))); if(t) o.snacks.push(t[0]); }
+    const o={}, ban=bannedOn(i), okT = t => !t[3].some(([f])=>ban.has(stem(f))), left=!!autoItems(i,"lunsj",p);
+    ["frokost","lunsj","kveld"].forEach(m=>{
+      if(m==="lunsj" && left){ o[m]=[]; o.rest=true; return; }          // restelunsj: ikke noe annet til lunsj
+      if(fixedFor(i,m)){ o[m]=[]; o["fast_"+m]=true; return; }
+      const t=pickW(byMeal(m).filter(okT), wT, r, [last[m]]); last[m]=t; o[m]=t?[t[0]]:[]; });
+    o.snacks=[]; for(let n=0;n<Q.snacks;n++){ const t=pickW(byMeal("snacks").filter(okT),wT,r,o.snacks.map(k=>TPL.find(x=>x[0]===k))); if(t) o.snacks.push(t[0]); }
     return o;
   });
   return {dinners, days};
@@ -1009,13 +1059,16 @@ function applyProposal(){
     const lunchAuto = autoItems(i,"lunsj",p);
     SLOTS.forEach(([k])=>{ if(k!=="middag") md.slots[k]=[]; });
     ["frokost","lunsj","kveld","snacks"].forEach(k=>{ if(k==="lunsj" && lunchAuto) return; pr[k].forEach(key=>md.slots[k].push({m:tplMeal(key).id, x:1})); });
+    const fixedK=["frokost","lunsj","kveld"].filter(k=>!(k==="lunsj"&&lunchAuto) && fixedFor(i,k));
+    fixedK.forEach(k=>{ md.slots[k]=[{m:fixedFor(i,k).m, x:1}]; });
+    const freeK=["frokost","lunsj","kveld"].filter(k=>!fixedK.includes(k));
     const goal=goalKcal(i,p);
     const dinner=sumOf([...(autoItems(i,"middag",p)||{items:[]}).items, ...(lunchAuto?lunchAuto.items:[])]);
-    const snack=sumOf(expand(md.slots.snacks));
-    const main=sumOf(expand([...md.slots.frokost,...md.slots.lunsj,...md.slots.kveld]));
+    const snack=sumOf(expand([...md.slots.snacks, ...fixedK.flatMap(k=>md.slots[k])]));   // faste måltider skaleres ikke
+    const main=sumOf(expand(freeK.flatMap(k=>md.slots[k])));
     let f = main.kcal>0 ? (goal-dinner.kcal-snack.kcal)/main.kcal : 1;
     f = Math.max(0.5, Math.min(2, Math.round(f*4)/4));
-    ["frokost","lunsj","kveld"].forEach(k=>md.slots[k].forEach(e=>e.x=f));
+    freeK.forEach(k=>md.slots[k].forEach(e=>e.x=f));
     const tot=sumOf(dayItems(i,p)), protGoal=M.prot*p.w;
     if(tot.prot < protGoal*0.95){   // for lite protein: bytt et mellommåltid til et proteinrikt
       const ps=TPL.filter(t=>t[4]==="prot" && pref(t[0])>0).sort((a,b)=>wP(b[0])-wP(a[0]))[0];
@@ -1040,8 +1093,8 @@ function renderQuiz(){
       <div class="scroll"><table><tbody>${proposal.dinners.map(d=>`<tr><td>${DAYS[d.i]}</td><td>${esc(name(d.carb))} og ${esc(name(d.prot).toLowerCase())}</td><td class="small">${esc(tilbFor(d)[0])}</td></tr>`).join("")}</tbody></table></div>
       <p class="verdict" style="font-size:18px">Resten av dagen</p>
       <div class="scroll"><table><thead><tr><th>Dag</th><th>Frokost</th><th>Lunsj</th><th>Kveldsmat</th><th>Mellommåltider</th></tr></thead><tbody>
-      ${proposal.days.map((d,i)=>`<tr><td>${DAYS[i].slice(0,3)}</td>${["frokost","lunsj","kveld","snacks"].map(k=>`<td style="white-space:normal">${d[k].map(x=>esc(TPL.find(t=>t[0]===x)[1])).join(", ")||"–"}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
-      <p class="note">Når du bruker forslaget, byttes middagene i familieplanen og måltidene i ukeplanen ut. Mengdene justeres slik at hver dag treffer kalorimålet, og et proteinrikt mellommåltid legges inn hvis proteinet ikke rekker. Restelunsj fra middagen beholdes.</p>
+      ${proposal.days.map((d,i)=>`<tr><td>${DAYS[i].slice(0,3)}</td>${["frokost","lunsj","kveld","snacks"].map(k=>`<td style="white-space:normal">${k==="lunsj"&&d.rest?"<i>Rester fra middagen i går</i>":d["fast_"+k]?`<i>Fast: ${esc(mealById(fixedFor(i,k).m).name)}</i>`:(d[k].map(x=>esc(TPL.find(t=>t[0]===x)[1])).join(", ")||"–")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+      <p class="note">Når du bruker forslaget, byttes middagene i familieplanen og måltidene i ukeplanen ut. Mengdene justeres slik at hver dag treffer kalorimålet, og et proteinrikt mellommåltid legges inn hvis proteinet ikke rekker. Faste måltider og restelunsj fra middagen beholdes, og dager med restelunsj får ikke noe annet til lunsj.</p>
       <div class="row"><button class="btn pri" type="button" id="qApply">Bruk forslaget</button><button class="btn" type="button" id="qNew">Nytt forslag</button><button class="btn" type="button" id="qCancel">Avbryt</button></div></div>`;
   }
   el.innerHTML = `
@@ -1060,7 +1113,7 @@ function renderQuiz(){
         ${num("qSn","Mellommåltider per dag",Q.snacks,3,"")}
       </div>
     </details>
-    <div class="row"><button class="btn pri" type="button" id="qMake">Lag forslag</button>${undo?`<button class="btn" type="button" id="qUndo">Angre siste forslag</button>`:""}</div>
+    <div class="row"><button class="btn pri" type="button" id="qMake">Lag forslag for hele uka</button><button class="btn" type="button" id="qReset">Tøm uka</button>${undo?`<button class="btn" type="button" id="qUndo">Angre</button>`:""}</div>
     ${prev}`;
 }
 $("meQuiz").addEventListener("click", e=>{
@@ -1070,6 +1123,8 @@ $("meQuiz").addEventListener("click", e=>{
   if(b.id==="qNew"){ Q.seed++; proposal=propose(); save(); renderQuiz(); return; }
   if(b.id==="qCancel"){ proposal=null; renderQuiz(); return; }
   if(b.id==="qApply"){ applyProposal(); return; }
+  if(b.id==="qReset"){ undo = JSON.stringify({days:S.days, me:M.days, meals:M.meals, nextMeal:M.nextMeal});
+    M.days.forEach(md=>SLOTS.forEach(([k])=>{ if(k!=="middag") md.slots[k]=[]; })); applyFixed(); M.sample=false; proposal=null; save(); renderMe(); return; }
   if(b.id==="qUndo" && undo){ const u=JSON.parse(undo); S.days=u.days; M.days=u.me; M.meals=u.meals; M.nextMeal=u.nextMeal; undo=null; save(); renderAll(); renderMe(); return; }
 });
 $("meQuiz").addEventListener("change", e=>{
@@ -1110,7 +1165,7 @@ $("meShop").addEventListener("click", async e=>{
     l.href=u; l.download="handleliste.txt"; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u),1000); return; }
   try { await navigator.clipboard.writeText(txt); $("meCopied").textContent="Kopiert."; } catch(err){ $("meCopied").textContent="Kunne ikke kopiere."; }
 });
-function renderMe(){ syncFamily(); renderAll(); renderNeed(); renderTrain(); renderQuiz(); renderDay(); renderWeek(); renderKost(); renderShopMe(); renderMeals(); }
+function renderMe(){ syncFamily(); if(M.fixedPending && who()){ applyFixed(); M.fixedPending=false; save(); } cleanLunch(); renderAll(); renderNeed(); renderTrain(); renderQuiz(); renderDay(); renderWeek(); renderKost(); renderShopMe(); renderMeals(); }
 window.renderMe = renderMe;
 
 // ---------- Hendelser ----------
@@ -1131,7 +1186,7 @@ $("meNeed").addEventListener("change", e=>{
   if(e.target.id==="mePal") M.pal=+e.target.value;
   save(); renderMe();
 });
-$("meTabs").addEventListener("click", e=>{ const b=e.target.closest("[data-v]"); if(!b) return; M.view=+b.dataset.v; addOpen=null; saveOpen=null; save(); renderMe(); });
+$("meTabs").addEventListener("click", e=>{ const b=e.target.closest("[data-v]"); if(!b) return; M.view=+b.dataset.v; addOpen=null; saveOpen=null; fixOpen=null; save(); renderMe(); });
 $("meDay").addEventListener("change", e=>{
   if(e.target.dataset.sess){ sessChange(e.target); return; }
   const d=M.days[M.view];
@@ -1154,11 +1209,23 @@ $("meDay").addEventListener("click", e=>{
   if(b.dataset.save){ saveOpen = saveOpen===b.dataset.save?null:b.dataset.save; addOpen=null; renderDay(); if(saveOpen) $("saveName").focus(); return; }
   if(b.id==="saveOk"){ const name=$("saveName").value.trim(); if(!name) return;
     M.meals.push({id:M.nextMeal++, name, items:expand(d.slots[saveOpen]).map(it=>({f:it.f,g:Math.round(it.g*10)/10}))}); saveOpen=null; save(); renderMe(); return; }
+  if(b.dataset.fix){ fixOpen = fixOpen===b.dataset.fix?null:b.dataset.fix; addOpen=null; saveOpen=null; renderDay(); return; }
+  if(b.id==="fixOk"){ const k=fixOpen, list=d.slots[k], name=$("fixName").value.trim()||"Fast måltid";
+    const days=DAYS.map((_,j)=>!!document.querySelector(`[data-fixday="${j}"]`).checked); if(!days.some(Boolean)) return;
+    let mid; if(list.length===1 && list[0].m && (list[0].x||1)===1 && mealById(list[0].m)){ mid=list[0].m; mealById(mid).name=name; }
+    else { mid=M.nextMeal++; M.meals.push({id:mid, name, items:expand(list).map(it=>({f:it.f,g:Math.round(it.g*10)/10}))}); }
+    M.fixed = M.fixed.filter(x=>!(x.slot===k && x.days.some((v,j)=>v&&days[j])));   // ett fast måltid per måltid og dag
+    const fx={id:"f"+mid+"_"+Date.now(), slot:k, m:mid, days, only:$("fixOnly").checked}; M.fixed.push(fx); applyFixed(fx.id);
+    fixOpen=null; M.sample=false; save(); renderMe(); return; }
   if(b.dataset.copy){ const k=b.dataset.copy; M.days.forEach((x,j)=>{ if(j!==M.view) x.slots[k]=JSON.parse(JSON.stringify(d.slots[k])); }); M.sample=false; save(); renderMe(); return; }
 });
 $("meDay").addEventListener("keydown", e=>{ if(e.key==="Enter" && (e.target.id==="addAmt")) { e.preventDefault(); $("addOk").click(); } if(e.key==="Enter" && e.target.id==="saveName"){ e.preventDefault(); $("saveOk").click(); } });
-$("meMeals").addEventListener("click", e=>{ const b=e.target.closest("[data-delmeal]"); if(!b) return; const id=+b.dataset.delmeal;
-  M.meals=M.meals.filter(m=>m.id!==id); M.days.forEach(d=>SLOTS.forEach(([k])=>{ d.slots[k]=d.slots[k].filter(x=>x.m!==id); })); save(); renderMe(); });
+$("meWeek").addEventListener("click", e=>{ const r=e.target.closest("[data-goday2]"); if(!r) return; M.view=+r.dataset.goday2; save(); renderMe();
+  $("meTabs").scrollIntoView({behavior:"smooth", block:"start"}); });
+$("meMeals").addEventListener("click", e=>{
+  const u=e.target.closest("[data-unfix]"); if(u){ M.fixed=M.fixed.filter(x=>x.id!==u.dataset.unfix); save(); renderMe(); return; }
+  const b=e.target.closest("[data-delmeal]"); if(!b) return; const id=+b.dataset.delmeal;
+  M.meals=M.meals.filter(m=>m.id!==id); M.fixed=M.fixed.filter(x=>x.m!==id); M.days.forEach(d=>SLOTS.forEach(([k])=>{ d.slots[k]=d.slots[k].filter(x=>x.m!==id); })); save(); renderMe(); });
 
 // ---------- Last Matvaretabellen ----------
 fetch("matvarer.json").then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).then(j=>{
