@@ -18,7 +18,7 @@ select{font:16px Barlow,system-ui,sans-serif;min-height:42px;padding:0 8px;borde
 @media(max-width:820px){.person{grid-template-columns:repeat(3,minmax(0,1fr))}.person .rm{grid-column:3}}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .week{display:grid;gap:8px}
-.day{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px}
+.day{display:grid;grid-template-columns:150px repeat(6,minmax(0,1fr));gap:8px;align-items:end;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px}
 .day.off>*:not(.dn){opacity:.35}
 .dn{font-weight:700;display:grid;gap:4px;align-self:center}
 .dn select{font-weight:400;font-size:14px;min-height:38px}
@@ -30,7 +30,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .note{margin:0;font-size:14px;color:#dfe3e5}
 .warn{border-left:4px solid var(--mid);padding:8px 12px;background:var(--card);border-radius:8px;margin:0}
 .list{display:grid;gap:4px;margin:0;padding:0;list-style:none}
-.list li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:6px 0;max-width:420px}
+.list li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);padding:6px 0;max-width:520px}
 .list li b{font-variant-numeric:tabular-nums}
 .src summary{display:flex;align-items:baseline;gap:8px;list-style:none}
 .src summary::-webkit-details-marker{display:none}
@@ -80,6 +80,10 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     <div class="card">
       <ul class="list" id="shop"></ul>
       <p class="small" style="margin:0" id="shopNote"></p>
+      <details class="noprint"><summary style="cursor:pointer;font-weight:600">Pakkestørrelser</summary>
+        <p class="small">Sett størrelsen på pakkene i butikken du bruker, i gram. Tallene som står der fra før, er bare eksempler. 0 betyr løsvekt.</p>
+        <div id="packs" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px"></div>
+      </details>
       <div class="row noprint">
         <button class="btn pri" type="button" id="copy">Kopier handlelista</button>
         <button class="btn" type="button" onclick="window.print()">Skriv ut</button>
@@ -103,8 +107,10 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
       <p>Protein til middag: 0,4 g per kg, eller 0,5 g per kg på underskuddsdager. ISSN anbefaler 0,25–0,40 g/kg per måltid [2]. Litt mer ved underskudd skal ta vare på muskelmassen (antakelse).</p>
       <h3>Fra mål til gram</h3>
       <p>Karbokilden antas å gi 80 % av middagens karbo, og for voksne uten mål og barn gir proteinkilden 80 % av proteinet. For utøveren gir proteinkilden hele middagens protein. Resten kommer fra grønnsaker, saus og tilbehør (antakelse). Proteinkilden dekker proteinmålet alene. Protein i pasta, ris og brød regnes som en del av tilbehøret. Karbo i bønner og linser trekkes fra karbokilden. Næringsinnholdet er fra Matvaretabellen [6]. Mengdene er rå eller tørr vekt, rundet til nærmeste 5 g (poteter 10 g).</p>
+      <h3>Restelunsj</h3>
+      <p>Velges restelunsj, lages én porsjon ekstra i samme gryte og pakkes til neste dag. Porsjonen er den samme som personens middag den dagen (antakelse).</p>
       <h3>Handlelista</h3>
-      <p>Summen for alle middager i uka, rundet opp til nærmeste 50 g. Med barn i huset legges det på 10 %, fordi behovet varierer fra dag til dag (antakelse). Pakningsstørrelser er ikke med ennå.</p>
+      <p>Summen for alle middager og restelunsjer i uka. Der pakkestørrelse er satt, rundes det opp til hele pakker, og det som blir til overs vises. Er behovet bare litt over en hel pakke (inntil 25 g), kjøpes det ikke en pakke til. Ellers rundes det opp til nærmeste 50 g. Med barn i huset legges det på 10 %, fordi behovet varierer fra dag til dag (antakelse).</p>
       <h3>Grenser</h3>
       <p>Underskudd over tid gir risiko for for lite energi i forhold til treningen (REDs) [3]. Garthe og medarbeidere fant at toppidrettsutøvere som gikk ned rundt 0,7 % av kroppsvekten per uke, beholdt mer muskelmasse og prestasjon enn de som gikk ned 1,4 % [7]. Planleggeren varsler derfor ved mange underskuddsdager, og ved underskudd på harde eller lange dager. Barn og voksne uten mål får aldri underskudd. Planleggeren er ikke medisinsk råd.</p>
       <h3>Næringsinnhold som brukes (per 100 g, Matvaretabellen)</h3>
@@ -175,6 +181,13 @@ const MEAL_C_AFTER = 0.2;                                     // tillegg når mi
 const MEAL_P = {prestasjon:0.4, restitusjon:0.4, underskudd:0.5}; // middagen, g/kg
 const PAL = 1.6, DINNER_E = 0.30, E_CARB = 0.50, E_PROT = 0.18, COVER = 0.80;
 const KIDS_MARGIN = 1.10;
+// Pakkestørrelser i gram (eksempler, brukeren endrer dem). 0 = løsvekt eller ikke satt.
+const PACK_DEF = {kylling:400, kalkun:400, laks:250, torsk:400, sei:400, deig:400, svin:500, egg:720, reker:500, tofu:300,
+  linser:400, bhvit:230, bsvart:230, kidney:230, kikert:230, pasta:500, pastaf:500, ris:1000, risn:1000, cous:500, bulgur:500,
+  nudler:250, quinoa:400, brod:750, tortilla:320, pizza:400, potet:0, sotpot:0};
+// Tørrvarer som holder seg lenge: rester gir ikke svinn, så de varsles ikke
+const KEEPS = new Set(["pasta","pastaf","ris","risn","cous","bulgur","nudler","quinoa","linser"]);
+const PACK_TIP = {egg:"12 egg à ca. 60 g", bhvit:"én boks, avrent", bsvart:"én boks, avrent", kidney:"én boks, avrent", kikert:"én boks, avrent", tortilla:"8 lefser", brod:"ett brød", potet:"0 = løsvekt", sotpot:"0 = løsvekt"};
 const DAYS = ["Mandag","Tirsdag","Onsdag","Torsdag","Fredag","Lørdag","Søndag"];
 const KEY = "middag.v1";
 
@@ -194,6 +207,10 @@ function defaults(){
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)) || defaults(); } catch(e){ S = defaults(); }
 if(!S.people || !S.days || S.days.length!==7) S = defaults();
+S.nextId = S.nextId || 1;
+S.people.forEach(p=>{ if(!p.id) p.id = S.nextId++; });
+S.days.forEach(d=>{ if(d.lunch===undefined) d.lunch = ""; });
+S.pack = Object.assign({}, PACK_DEF, S.pack||{});
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} };
 
 // ---- Hjelpere
@@ -202,6 +219,7 @@ const nf = (x,d=0) => x.toLocaleString("nb-NO",{minimumFractionDigits:d,maximumF
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const kg = g => g>=1000 ? nf(g/1000, g%1000===0?0:(g%100===0?1:2))+" kg" : nf(g)+" g";
 const opts = (keys, sel) => keys.map(k=>`<option value="${k}"${k===sel?" selected":""}>${esc(FOOD[k][0])}</option>`).join("");
+const pname = (p,i) => p.name || (p.role==="barn" ? `Barn ${p.age} år` : p.role==="utover" ? "Utøver" : `Voksen ${i+1}`);
 const athlete = () => S.people.find(p=>p.role==="utover");
 
 // ---- Utregning
@@ -271,10 +289,12 @@ $("people").addEventListener("change", e=>{
 });
 $("people").addEventListener("click", e=>{
   const b=e.target.closest("[data-rm]"); if(!b) return;
-  S.people.splice(+b.dataset.rm,1); save(); renderPeople(); renderAll();
+  const gone = S.people.splice(+b.dataset.rm,1)[0];
+  const fewAdults = S.people.filter(p=>p.role!=="barn").length<2;
+  S.days.forEach(d=>{ if(String(d.lunch)===String(gone.id) || (fewAdults && d.lunch==="alle")) d.lunch=""; }); save(); renderPeople(); renderAll();
 });
-$("addAdult").onclick = ()=>{ S.people.push({role:"voksen", name:"", sex:"k", age:40, h:170, w:70}); save(); renderPeople(); renderAll(); };
-$("addChild").onclick = ()=>{ S.people.push({role:"barn", name:"", sex:"", age:8}); save(); renderPeople(); renderAll(); };
+$("addAdult").onclick = ()=>{ S.people.push({id:S.nextId++, role:"voksen", name:"", sex:"k", age:40, h:170, w:70}); save(); renderPeople(); renderAll(); };
+$("addChild").onclick = ()=>{ S.people.push({id:S.nextId++, role:"barn", name:"", sex:"", age:8}); save(); renderPeople(); renderAll(); };
 
 // ---- Uka
 function renderWeek(){
@@ -285,6 +305,7 @@ function renderWeek(){
     <div class="dn">${DAYS[i]}<label class="sr" for="on${i}">Middag ${DAYS[i]}</label><select id="on${i}" data-d="${i}" data-k="on"><option value="1"${d.on?" selected":""}>Middag hjemme</option><option value="0"${d.on?"":" selected"}>Ute eller take away</option></select></div>
     <label>Karbokilde<select data-d="${i}" data-k="carb">${opts(CARBS,d.carb)}</select></label>
     <label>Proteinkilde<select data-d="${i}" data-k="prot">${opts(PROTS,d.prot)}</select></label>
+    <label>Restelunsj til neste dag<select data-d="${i}" data-k="lunch"><option value="">Ingen</option>${S.people.filter(p=>p.role!=="barn").map((p,j)=>`<option value="${p.id}"${String(d.lunch)===String(p.id)?" selected":""}>${esc(pname(p,j))}</option>`).join("")}${S.people.filter(p=>p.role!=="barn").length>1?`<option value="alle"${d.lunch==="alle"?" selected":""}>Alle voksne</option>`:""}</select></label>
     ${a ? `<label>Utøverens mål<select data-d="${i}" data-k="goal">${Object.keys(GOAL_TXT).map(g=>`<option value="${g}"${g===d.goal?" selected":""}>${GOAL_TXT[g]}</option>`).join("")}</select></label>
     <label>Trening<select data-d="${i}" data-k="train">${TRAIN.map(t=>`<option value="${t}"${t===d.train?" selected":""}>${TRAIN_TXT[t]}</option>`).join("")}</select></label>
     <label>Middagen<select data-d="${i}" data-k="when" ${d.train==="hvile"?"disabled":""}><option value="for"${d.when==="for"?" selected":""}>Før økta</option><option value="etter"${d.when==="etter"?" selected":""}>Etter økta</option></select></label>` : ""}
@@ -306,10 +327,14 @@ $("week").addEventListener("change", e=>{
 
 // ---- Dagens middag
 function dayPortions(d){
-  return S.people.map(p=>{
+  const rows = S.people.map((p,i)=>{
     const t = dinnerTarget(p,d), g = grams(t,d.carb,d.prot);
-    return {p, t, x:roundTo(g.x,d.carb), y:roundTo(g.y,d.prot)};
+    return {p, t, name:pname(p,i), x:roundTo(g.x,d.carb), y:roundTo(g.y,d.prot), rx:g.x, ry:g.y};
   });
+  // Restelunsj: samme porsjon som personens middag samme dag (antakelse)
+  const lunch = rows.filter(r=>r.p.role!=="barn" && (d.lunch==="alle" || String(d.lunch)===String(r.p.id)))
+    .map(r=>({...r, lunch:true, name:"Restelunsj: "+r.name}));
+  return rows.concat(lunch);
 }
 function renderBoard(){
   $("dayTabs").innerHTML = DAYS.map((n,i)=>`<button type="button" data-v="${i}" aria-pressed="${i===S.view}">${n.slice(0,3)}</button>`).join("");
@@ -317,8 +342,7 @@ function renderBoard(){
   if(!d.on){ $("board").innerHTML = `<p class="verdict">${DAYS[S.view]}: ute eller take away. Ingenting å kjøpe inn.</p>`; return; }
   const rows = dayPortions(d);
   const sx = rows.reduce((s,r)=>s+r.x,0), sy = rows.reduce((s,r)=>s+r.y,0);
-  const nm = (r,i) => esc(r.p.name || (r.p.role==="barn" ? `Barn ${r.p.age} år` : r.p.role==="utover" ? "Utøver" : `Voksen ${i+1}`));
-  const a = rows.find(r=>r.p.role==="utover");
+  const a = rows.find(r=>r.p.role==="utover" && !r.lunch);
   let aNote = "";
   if(a){
     aNote = `<p class="note">Utøveren: ${GOAL_TXT[d.goal].toLowerCase()}, ${TRAIN_TXT[d.train].toLowerCase()}${d.train!=="hvile"?`, middag ${d.when==="etter"?"etter":"før"} økta`:""}. Dagens mål er ${nf(a.t.dayC)} g karbo og ${nf(a.t.dayP)} g protein. Middagen gir omtrent ${nf(a.t.C)} g karbo og ${nf(a.t.Pshow)} g protein med tilbehør. Resten av dagen (frokost, lunsj, mellommåltider og mat under trening) må dekke omtrent ${nf(Math.max(0,a.t.dayC-a.t.C))} g karbo og ${nf(Math.max(0,a.t.dayP-a.t.Pshow))} g protein.</p>`;
@@ -327,32 +351,52 @@ function renderBoard(){
     <p class="verdict">${DAYS[S.view]}: <em>${esc(FOOD[d.carb][0].replace(/ \(.*\)/,"").toLowerCase())}</em> og <em>${esc(FOOD[d.prot][0].replace(/ \(.*\)/,"").toLowerCase())}</em></p>
     <div class="scroll"><table>
       <thead><tr><th>Person</th><th class="n">${esc(FOOD[d.carb][0])}</th><th class="n">${esc(FOOD[d.prot][0])}</th></tr></thead>
-      <tbody>${rows.map((r,i)=>`<tr><td>${nm(r,i)}</td><td class="n">${nf(r.x)} g</td><td class="n">${nf(r.y)} g</td></tr>`).join("")}</tbody>
+      <tbody>${rows.map(r=>`<tr${r.lunch?' style="color:#c9cfd2"':""}><td>${esc(r.name)}</td><td class="n">${nf(r.x)} g</td><td class="n">${nf(r.y)} g</td></tr>`).join("")}</tbody>
       <tfoot><tr><th>Til sammen</th><th class="n"><span class="big">${kg(sx)}</span></th><th class="n"><span class="big">${kg(sy)}</span></th></tr></tfoot>
     </table></div>
     ${aNote}
+    ${rows.some(r=>r.lunch)?`<p class="note">Restelunsj lages av samme gryte og pakkes til neste dag. Den er regnet som samme porsjon som middagen.</p>`:""}
     <p class="note">Mengdene er rå eller tørr vekt. Grønnsaker, saus og tilbehør kommer i tillegg, etter smak.</p>`;
 }
 $("dayTabs").addEventListener("click", e=>{ const b=e.target.closest("[data-v]"); if(!b) return; S.view=+b.dataset.v; save(); renderBoard(); });
 
 // ---- Handleliste
 function shopping(){
-  const sum = {};
-  S.days.forEach(d=>{ if(!d.on) return; dayPortions(d).forEach(r=>{ sum[d.carb]=(sum[d.carb]||0)+r.x; sum[d.prot]=(sum[d.prot]||0)+r.y; }); });
+  const sum = {}, por = {};
+  S.days.forEach(d=>{ if(!d.on) return; dayPortions(d).forEach(r=>{
+    sum[d.carb]=(sum[d.carb]||0)+r.rx; sum[d.prot]=(sum[d.prot]||0)+r.ry;
+    (por[d.carb]=por[d.carb]||[]).push(r.rx); (por[d.prot]=por[d.prot]||[]).push(r.ry);
+  }); });
   const kids = S.people.some(p=>p.role==="barn");
-  const items = Object.keys(sum).filter(k=>sum[k]>0).map(k=>({k, g: Math.ceil(sum[k]*(kids?KIDS_MARGIN:1)/50)*50}));
+  const items = Object.keys(sum).filter(k=>sum[k]>0).map(k=>{
+    const need = sum[k]*(kids?KIDS_MARGIN:1), pk = +S.pack[k]||0;
+    const avg = por[k].reduce((a,b)=>a+b,0)/por[k].length;
+    if(!pk) return {k, need, g: Math.ceil(need/50)*50};
+    const n = Math.max(1, Math.ceil((need-25)/pk));   // tåler 25 g under, så én pakke ikke kjøpes for en liten rest
+    const left = Math.max(0, n*pk - need);
+    return {k, need, pk, n, g:n*pk, left: KEEPS.has(k) ? 0 : left, extra: KEEPS.has(k) ? 0 : Math.floor(left/avg)};
+  });
   const ord = k => (CARBS.includes(k) ? 0 : 100) + [...CARBS,...PROTS].indexOf(k);
   return {items: items.sort((a,b)=>ord(a.k)-ord(b.k)), kids};
 }
+const packTxt = it => it.pk ? `${it.n} × ${kg(it.pk)}` : kg(it.g);
 function renderShop(){
   const {items, kids} = shopping();
-  $("shop").innerHTML = items.length ? items.map(it=>`<li><span>${esc(FOOD[it.k][0])}</span><b>${kg(it.g)}</b></li>`).join("") : "<li>Ingen middager planlagt.</li>";
+  $("shop").innerHTML = items.length ? items.map(it=>`<li><span>${esc(FOOD[it.k][0])}${it.pk && it.left>=25 ? `<br><span class="small">ca. ${nf(Math.round(it.left/10)*10)} g til overs${it.extra>=1?`, nok til ${it.extra} porsjon${it.extra>1?"er":""} restelunsj`:""}</span>`:""}</span><b>${packTxt(it)}</b></li>`).join("") : "<li>Ingen middager planlagt.</li>";
   const n = S.days.filter(d=>d.on).length;
-  $("shopNote").textContent = `Karbo- og proteinkilder til ${n} middag${n===1?"":"er"}, rundet opp til nærmeste 50 g${kids?", med 10 % ekstra fordi det er barn i huset":""}. Grønnsaker og tilbehør kommer i tillegg.`;
+  const rest = items.filter(it=>it.pk && it.extra>=1);
+  $("shopNote").textContent = `Karbo- og proteinkilder til ${n} middag${n===1?"":"er"}${kids?", med 10 % ekstra fordi det er barn i huset":""}. Hele pakker der pakkestørrelse er satt, ellers rundet opp til nærmeste 50 g. Rester vises ikke for tørrvarer som holder seg. Grønnsaker og tilbehør kommer i tillegg.` +
+    (rest.length ? ` For å unngå svinn: velg restelunsj en dag med ${rest.map(it=>FOOD[it.k][0].replace(/ \(.*\)/,"").toLowerCase()).join(" eller ")}, eller bruk resten i en annen middag samme uke.` : "");
+  // Pakkestørrelser for det som er på lista
+  $("packs").innerHTML = items.map(it=>`<label>${esc(FOOD[it.k][0])}${PACK_TIP[it.k]?` <span class="small" style="font-weight:400">(${esc(PACK_TIP[it.k])})</span>`:""}<input class="inp" type="number" inputmode="numeric" min="0" max="5000" step="10" data-pack="${it.k}" value="${+S.pack[it.k]||0}"></label>`).join("");
 }
+$("packs").addEventListener("change", e=>{
+  const el=e.target, k=el.dataset.pack; if(!k) return;
+  let v = Math.round(+el.value); if(!isFinite(v)||v<0) v=0; S.pack[k]=Math.min(5000,v); save(); renderShop();
+});
 $("copy").onclick = async ()=>{
   const {items} = shopping();
-  const txt = "Handleliste, middager denne uka\n" + items.map(it=>`- ${FOOD[it.k][0]}: ${kg(it.g)}`).join("\n") + "\n+ grønnsaker og tilbehør";
+  const txt = "Handleliste, middager denne uka\n" + items.map(it=>`- ${FOOD[it.k][0]}: ${packTxt(it)}`).join("\n") + "\n+ grønnsaker og tilbehør";
   try { await navigator.clipboard.writeText(txt); $("copied").textContent = "Kopiert."; }
   catch(e){ $("copied").textContent = "Kunne ikke kopiere. Marker lista og kopier manuelt."; }
 };
