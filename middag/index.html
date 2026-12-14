@@ -194,7 +194,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
             <h3>Påfyll rundt øktene</h3>
       <p>Under økta foreslås karbo etter varighet, slik de felles anbefalingene fra ACSM, Academy of Nutrition and Dietetics og Dietitians of Canada beskriver [1]: under 45 minutter trengs ingenting, 45–75 minutter bare små mengder (her bare ved harde økter), 1–2,5 timer 30–60 g per time, og over 2,5 timer opptil 90 g per time. Økter på 2 timer eller mer (ikke gåturer) får 90 g per time, fordi lange dager alltid skal fueles godt (brukerens valg, i øvre del av anbefalingen). Hvor i spennet en økt havner etter intensitet, er en antakelse. Drikke: 0,4–0,8 liter per time er et vanlig utgangspunkt, men behovet varierer mye med svette og varme [1]. Før økter over 90 minutter: 1–4 g karbo per kg 1–4 timer før, omtrent 1 g/kg per time før økta. Før kortere harde økter holder et mellommåltid 1–2 timer før. Planen foreslår én vanlig porsjon, rundt 0,6 g/kg og høyst 60 g (antakelse), og legger resten av karboen i måltidene. Forslaget legger det inn når det er mer enn 3 timer siden forrige måltid. Etter harde eller lange økter: rundt 1 g karbo per kg og 0,3 g protein per kg, som ofte dekkes av neste måltid [1, 2]. Karbo under øktene regnes med i dagens mat og energi. Vi oppgir bare gram og liter, ikke bestemte produkter.</p>
       <h3>Karbo på harde dager og planlagte utskeielser</h3>
-      <p>Underskuddet legges på hviledager og rolige dager. Harde og lange dager får mindre underskudd, og karboen følger økta («fuel for the work required») [1, 10]. Treningen trenger ikke erstattes helt, men ingen dag anbefales under 30 kcal per kg fettfri masse etter at treningen er trukket fra (energitilgjengelighet) [3, 13]. Det er en veiledende grense fra forskningen, ikke en eksakt terskel. Fettfri masse regnes fra fettprosenten hvis du har oppgitt den, ellers anslås den fra vekt, høyde og kjønn [12]. Mangler forslaget karbo på en hard eller lang dag, blir mellommåltidet før økta større, og det legges til banan eller rosiner. Havregryn legges bare til hvis frokosten ikke allerede har havregryn. Proteinet holdes høyt hver dag. En dag kan merkes som planlagt utskeielse. Med «fordel litt» tas overskuddet igjen på hviledager og rolige dager samme uke, høyst 300 kcal ekstra per dag (antakelse), men ikke på restitusjonsdager, og resten aksepteres. Med «aksepter» planlegges resten av uka som vanlig. Alkohol etter trening svekker muskelproteinsyntesen [11]. Vektmålet settes i kg per uke og gjøres om til et snittunderskudd per dag (7 700 kcal per kg, antakelse). Ingen dag får mer enn 25 % av behovet sitt i underskudd, og høyst 30 % med utjevning etter en utskeielse (antakelse). Dagen før en lang økt har ikke underskudd, slik at glykogenet er fylt opp før økta [1, 10], og restitusjonsdager får mindre. Underskuddet hentes derfor fra de andre dagene. Med måltidstider og starttid for økta regner planleggeren ut hvor lenge det er siden siste måltid, og foreslår et mellommåltid 1–2 timer før harde økter når det har gått mer enn 3 timer. Kveldsmat kan settes til «bare når det trengs», og da tas den bare med når resten av dagen ikke rekker kalorimålet.</p>
+      <p>Underskuddet legges på hviledager og rolige dager. Harde og lange dager får mindre underskudd, og karboen følger økta («fuel for the work required») [1, 10]. Treningen trenger ikke erstattes helt, men uka planlegges ikke under 30 kcal per kg fettfri masse i snitt etter at treningen er trukket fra (energitilgjengelighet) [3, 13]. Enkeltdager kan ligge lavere, så lenge maten rundt øktene er på plass. Det er en veiledende grense fra forskningen, ikke en eksakt terskel. Fettfri masse regnes fra fettprosenten hvis du har oppgitt den, ellers anslås den fra vekt, høyde og kjønn [12]. Mangler forslaget karbo på en hard eller lang dag, blir mellommåltidet før økta større, og det legges til banan eller rosiner. Havregryn legges bare til hvis frokosten ikke allerede har havregryn. Proteinet holdes høyt hver dag. En dag kan merkes som planlagt utskeielse. Med «fordel litt» tas overskuddet igjen på hviledager og rolige dager samme uke, høyst 300 kcal ekstra per dag (antakelse), men ikke på restitusjonsdager, og resten aksepteres. Med «aksepter» planlegges resten av uka som vanlig. Alkohol etter trening svekker muskelproteinsyntesen [11]. Vektmålet settes i kg per uke og gjøres om til et snittunderskudd per dag (7 700 kcal per kg, antakelse). Ingen dag får mer enn 25 % av behovet sitt i underskudd, og høyst 30 % med utjevning etter en utskeielse (antakelse). Dagen før en lang økt har ikke underskudd, slik at glykogenet er fylt opp før økta [1, 10], og restitusjonsdager får mindre. Underskuddet hentes derfor fra de andre dagene. Med måltidstider og starttid for økta regner planleggeren ut hvor lenge det er siden siste måltid, og foreslår et mellommåltid 1–2 timer før harde økter når det har gått mer enn 3 timer. Kveldsmat kan settes til «bare når det trengs», og da tas den bare med når resten av dagen ikke rekker kalorimålet.</p>
 <h3>Næringsinnhold som brukes (per 100 g, Matvaretabellen)</h3>
       <div class="scroll"><table id="foodTable"></table></div>
       <h3>Kilder</h3>
@@ -724,16 +724,21 @@ function mealBefore(t){
 // ---------- Treningsuka og mål for perioden ----------
 // Treningsuka lagres for seg, slik at en treningsplanlegger senere kan skrive den samme uka:
 // localStorage «utholden.treningsuke.v1» = {days:[ [ {type, int, min, kcal, when} ], … 7 dager, mandag først ]}
-// type: sykkel|lop|ski|styrke|svom|ga|annet. int: 0 rolig, 1 moderat, 2 hard, 3 intervaller/konkurranse.
+// type: sykkel|lop|ski|styrke|svom|ga|annet. int: 0 rolig, 2 intervaller, 3 konkurranse (1 = gammel «moderat», leses som rolig).
 // min: minutter. kcal: målt energi (0 = beregn). when: "for" eller "etter" middag.
 const TKEY = "utholden.treningsuke.v1";
 let TW = null; try { TW = JSON.parse(localStorage.getItem(TKEY)); } catch(e){}
 if(!TW || !Array.isArray(TW.days) || TW.days.length!==7) TW = {days:Array.from({length:7},()=>[])};
 const saveTW = () => { try { localStorage.setItem(TKEY, JSON.stringify(TW)); } catch(e){} };
-// MET-verdier fra 2024 Adult Compendium of Physical Activities: [rolig, moderat, hard, intervaller]
-const TTYPE = {sykkel:["Sykkel",[6.8,8.0,10.0,12.0]], lop:["Løping",[8.5,9.3,11.0,12.0]], ski:["Langrenn og rulleski",[6.8,8.5,11.3,14.0]],
-  styrke:["Styrketrening",[3.5,5.0,6.0,7.5]], svom:["Svømming",[5.8,8.0,9.8,9.8]], ga:["Gåtur og fjelltur",[4.8,5.3,6.0,6.0]], annet:["Annet",[4,6,8,10]]};
-const INTS = ["Rolig","Moderat","Hard","Intervaller eller konkurranse"];
+// MET-verdier fra 2024 Adult Compendium of Physical Activities: [rolig, (moderat, ikke i bruk), intervaller som snitt, konkurranse]
+// Intervaller (indeks 2) er et snitt for hele økta: omtrent 15–30 min harde drag og resten rolig (antakelse, Mats 14.12).
+// Konkurranse (indeks 3) er hardt hele tiden. Indeks 1 brukes ikke lenger.
+const TTYPE = {sykkel:["Sykkel",[6.8,8.0,8.5,12.0]], lop:["Løping",[8.5,9.3,9.8,12.0]], ski:["Langrenn og rulleski",[6.8,8.5,9.2,14.0]],
+  styrke:["Styrketrening",[3.5,5.0,6.0,7.5]], svom:["Svømming",[5.8,8.0,8.5,9.8]], ga:["Gåtur og fjelltur",[4.8,5.3,6.0,6.0]], annet:["Annet",[4,6,7,10]]};
+// Tre valg (Mats 14.12), like i Treningsplanleggeren: 0 rolig, 2 intervaller, 3 konkurranse. 1 (gammel «moderat») leses som rolig.
+const INTS = ["Rolig","Rolig","Intervaller","Konkurranse"], INT_OPT = [0,2,3], INT_STYRKE = [[0,"Lett"],[2,"Tung"]];
+const intTxt = x => x.type==="styrke" ? (x.int>=2?"tung":"lett") : INTS[x.int].toLowerCase();
+TW.days.forEach(d=>d.forEach(x=>{ if(x.int===1) x.int=0; }));
 const PERIODS = {off:["Off-season: styrke og vektnedgang",400,2.0], grunn:["Grunntrening",250,1.8], sesong:["Sesong: prestasjon",0,1.6], vedl:["Vedlikehold",0,1.6]};
 if(!M.period){ M.period = "off"; if(M.sample){ M.def = PERIODS.off[1]; M.prot = PERIODS.off[2]; } }
 // Fra Treningsplanleggeren kommer også hovedmålet for uka (periode). Bytter det, følger underskudd og protein med.
@@ -751,7 +756,7 @@ function pullPlan(force){
   const P=readPlan(); if(!P) return;
   const mon=addDays(thisMon(), 7*M.tuke), key=mon+"|"+(P.oppdatert||"");
   if(!force && TW.kilde==="treningsplanlegger" && TW.nokkel===key) return;
-  const GRP={stake:"ski"}, INTN={rolig:0,moderat:1,hard:2};
+  const GRP={stake:"ski"}, INTN={rolig:0,moderat:0,hard:2,intervaller:2,konkurranse:3};
   const days=Array.from({length:7},(_,d)=>{ const x=P.dager[addDays(mon,d)]; return x && Array.isArray(x.okter) ? x.okter.map(o=>({
     type: TTYPE[GRP[o.type]||o.type] ? (GRP[o.type]||o.type) : "annet", int: INTN[o.int]??0, min: +o.min||0, kcal: 0, when: o.tid==="kveld" ? "etter" : "for", ...(o.tid?{tid:o.tid}:{})})) : []; });
   // Hovedmål for perioden som uka ligger i. Lette uker i vektnedgang regnes som vedlikehold.
@@ -813,8 +818,10 @@ function defDay(i){
 const DEF_CAP = 0.25, DAY_CAP = 0.30;   // 0,30 = tak for underskudd + utjevning etter utskeielse
 function defSplit(){
   const p=who(); const w=DAYS.map((_,j)=>beforeLong(j) ? 0 : (dayGoal(j)==="restitusjon" ? Math.min(0.6, DEF_W[dayLoad(j).k]) : DEF_W[dayLoad(j).k]));
-  const cap=DAYS.map((_,j)=>p ? Math.min(DEF_CAP*need(j,p).total, Math.max(0, need(j,p).total-eaFloor(j,p))) : Infinity), out=DAYS.map(()=>0);
-  let rem=M.def*7, act=DAYS.map((_,j)=>j).filter(j=>w[j]>0);
+  const cap=DAYS.map((_,j)=>p ? DEF_CAP*need(j,p).total : Infinity), out=DAYS.map(()=>0);
+  // Grensen for energitilgjengelighet gjelder snittet for uka (Mats 14.12): enkeltdager kan ligge lavere
+  const room = p ? Math.max(0, DAYS.reduce((a,_,j)=>a+need(j,p).total-eaFloor(j,p),0)) : Infinity;
+  let rem=Math.min(M.def*7, room), act=DAYS.map((_,j)=>j).filter(j=>w[j]>0);
   for(let k=0;k<8 && rem>1 && act.length;k++){
     const sw=act.reduce((a,j)=>a+w[j],0), full=act.filter(j=>out[j]+rem*w[j]/sw>=cap[j]);
     if(!full.length){ act.forEach(j=>out[j]+=rem*w[j]/sw); rem=0; break; }
@@ -921,7 +928,7 @@ function sessEditor(i){
   const L=TW.days[i], B=blocks(i), first=j=>B.find(b=>b.js[0]===j), joined=j=>B.some(b=>b.js.indexOf(j)>0);
   return `<div style="display:grid;gap:8px">${L.map((x,j)=>`<div class="sess">
     <label>Aktivitet<select data-sess="${i}:${j}" data-f="type">${Object.keys(TTYPE).map(k=>`<option value="${k}"${k===x.type?" selected":""}>${TTYPE[k][0]}</option>`).join("")}</select></label>
-    <label>Intensitet<select data-sess="${i}:${j}" data-f="int">${INTS.map((t,n)=>`<option value="${n}"${n===x.int?" selected":""}>${t}</option>`).join("")}</select></label>
+    <label>Intensitet<select data-sess="${i}:${j}" data-f="int">${(x.type==="styrke"?INT_STYRKE:INT_OPT.map(n=>[n,INTS[n]])).map(([n,t])=>`<option value="${n}"${n===(x.type==="styrke"&&x.int===3?2:x.int)?" selected":""}>${t}</option>`).join("")}</select></label>
     <label>Minutter<input class="inp" type="number" inputmode="numeric" min="5" max="600" step="5" data-sess="${i}:${j}" data-f="min" value="${x.min}"></label>
     <label>Starter kl.<input class="inp" type="time" step="900" data-sess="${i}:${j}" data-f="kl" value="${x.kl||""}"></label>
     <label>Målt kcal<input class="inp" type="number" inputmode="numeric" min="0" max="8000" step="10" data-sess="${i}:${j}" data-f="kcal" value="${+x.kcal||""}" placeholder="valgfritt"></label>
@@ -948,7 +955,7 @@ function renderTrain(){
       sesong:"Ingen underskudd. Karbo etter treningsmengden, og restitusjon dagen etter harde og lange økter.",
       vedl:"Ingen underskudd. Vanlig karbo etter treningsmengden."}[M.period]} Når du bytter periode, settes underskudd og protein til ${nf(per[1])} kcal og ${nf(per[2],1)} g/kg. Begge kan justeres under «Oppsett».</p>
     <div class="scroll"><table><thead><tr><th>Dag</th><th>Økter</th><th class="n">Trening</th><th>Dagtype</th><th>Fokus</th><th class="n">Underskudd</th></tr></thead><tbody>
-    ${DAYS.map((n,i)=>`<tr data-goday="${i}" style="cursor:pointer"><td>${n}</td><td style="white-space:normal">${TW.days[i].map(x=>`${TTYPE[x.type][0]}, ${INTS[x.int].toLowerCase()}, ${x.min} min`).join("<br>")||"–"}</td>
+    ${DAYS.map((n,i)=>`<tr data-goday="${i}" style="cursor:pointer"><td>${n}</td><td style="white-space:normal">${TW.days[i].map(x=>`${TTYPE[x.type][0]}, ${intTxt(x)}, ${x.min} min`).join("<br>")||"–"}</td>
       <td class="n">${nf(Math.round(trainKcal(i,p)/10)*10)} kcal</td><td>${dayLoad(i).txt}</td><td>${GOAL_TXT[dayGoal(i)]}</td><td class="n">${nf(Math.round(defDay(i)/10)*10)} kcal</td></tr>`).join("")}
     </tbody></table></div>
     <p class="small" style="margin:0">${TW.kilde==="treningsplanlegger"?`Uka${TW.uke?` som starter ${esc(datoTxt(String(TW.uke)))}`:""} og perioden er hentet fra <a href="../trening/">Treningsplanleggeren</a>. Endrer du øktene her, kan de bli skrevet over neste gang Treningsplanleggeren lagrer uka. `:""}Trykk på en dag for å legge inn økter. Energien beregnes fra aktivitet, intensitet, varighet og vekt, eller fra målt kcal. For sykling er kJ fra wattmåleren omtrent lik kcal brukt. ${window.TRAIN_SYNC?"Familiens middager får trening og mål fra denne uka.":""}</p>`;
@@ -1033,7 +1040,7 @@ function kompDays(){ return M.days.map((d,j)=>!d.fest && ["hvile","rolig"].inclu
 function extraDef(i,p){
   if(M.komp!=="fordel" || M.days[i].fest) return 0;
   const ds=kompDays(); if(!ds.includes(i)) return 0;
-  return Math.max(0, Math.min(KOMP_MAX, festOver(p)/ds.length, DAY_CAP*need(i,p).total - defDay(i), need(i,p).total - defDay(i) - eaFloor(i,p)));
+  return Math.max(0, Math.min(KOMP_MAX, festOver(p)/ds.length, DAY_CAP*need(i,p).total - defDay(i)));
 }
 const goalKcal = (i,p) => M.days[i].fest ? baseGoal(i,p) : baseGoal(i,p) - extraDef(i,p);
 
@@ -1123,7 +1130,7 @@ function renderNeed(){
       <input type="range" id="meProt" min="0.8" max="2.4" step="0.1" value="${M.prot}" style="width:100%;accent-color:var(--acc)"></label>
     <label>Målvekt (kg), valgfritt<input class="inp" id="meMal" type="number" inputmode="decimal" min="30" max="250" step="0.5" value="${+M.mal||""}" placeholder="${nf(w)}" style="width:140px"></label>
     <label>Fettprosent, valgfritt<input class="inp" id="meFat" type="number" inputmode="decimal" min="3" max="60" step="0.5" value="${+M.fat||""}" placeholder="vet ikke" style="width:140px"></label>
-    <p class="small" style="margin:0">Fettfri masse: ${+M.fat>0?"":"omtrent "}${nf(Math.round(ffm(p)))} kg${+M.fat>0?"":" (anslått fra vekt, høyde og kjønn)"}. Ingen dag anbefales under ${nf(EA_MIN)} kcal per kg fettfri masse etter treningen, altså ${nf(Math.round(EA_MIN*ffm(p)/10)*10)} kcal pluss det treningen bruker.</p>
+    <p class="small" style="margin:0">Fettfri masse: ${+M.fat>0?"":"omtrent "}${nf(Math.round(ffm(p)))} kg${+M.fat>0?"":" (anslått fra vekt, høyde og kjønn)"}. Uka planlegges ikke under ${nf(EA_MIN)} kcal per kg fettfri masse i snitt etter treningen, altså ${nf(Math.round(EA_MIN*ffm(p)/10)*10)} kcal per dag pluss det treningen bruker. Enkeltdager kan ligge lavere.</p>
     ${+M.mal>0 && +M.mal<w ? (()=>{ const tw=+M.mal, q={...p, w:tw}, trAvg=DAYS.reduce((a,_,j)=>a+trainKcal(j,p),0)/7*tw/w, keep=bmr(q)*M.pal+trAvg;
       return `<p class="small" style="margin:0">Proteinet regnes ut fra målvekta. For å holde ${nf(tw)} kg med samme trening trenger du omtrent ${nf(Math.round(keep/50)*50)} kcal per dag i snitt, rundt ${nf(Math.round((n.base+trAvg*w/tw-keep)/10)*10)} kcal mindre enn behovet ditt nå. Når du er framme, oppdater vekta i husstanden og sett vektmålet til «hold vekta».</p>`; })() : ""}
     <p class="small" style="margin:0">De nordiske anbefalingene sier minst 0,83 g/kg for voksne. ISSN anbefaler 1,4–2,0 g/kg for folk som trener, og noen studier bruker opptil 2,4 g/kg ved underskudd.</p>
@@ -1183,7 +1190,7 @@ function renderDay(){
       <div class="row" style="justify-content:space-between"><h3 style="font-size:20px">${lab}</h3><span class="small">${nf(Math.round(st.kcal))} kcal · ${nf(Math.round(st.prot))} g protein</span></div>
       ${(()=>{ const fx=fixedFor(i,k); return fx && !(k==="lunsj"&&a) ? `<p class="small" style="margin:0">Fast måltid ${daysTxt(fx.days)}: ${esc(mealById(fx.m).name)}.</p>` : ""; })()}
       ${a?`<p class="small" style="margin:0"><b>${esc(a.title)}.</b> ${a.items.map((it,n)=>`${esc(foodName(it.f).replace(/,.*$/,"").toLowerCase())} ${nf(it.g+(n===0?exG:0))} g`).join(", ")}.${exG?` Karbokilden er ${nf(exG)} g mer enn familiens vanlige porsjon${k==="lunsj"?", og kokes sammen med middagen i går":", for å nå dagens karbo"}.`:""} Endres under «Uka».</p>${(k==="middag"||k==="lunsj")&&!isAth()?`<p class="small" style="margin:0">Slik regnes porsjonen: middagen skal gi omtrent ${nf(DINNER_E*100)} % av energibehovet for dagen (${nf(Math.round(energyKcal(p)/10)*10)} kcal etter alder, kjønn og vekt [4]), med ${nf(E_CARB*100)} % av energien fra karbo. Protein regnes fra vekta: ${nf(adultProtGkg(p),1)} g per kg per dag (valget under «Protein» i ukeplanen), og middagen gir ${nf(DINNER_P*100)} % av det. Det gir ${nf(Math.round(energyKcal(p)*DINNER_E*E_CARB/4))} g karbo og ${nf(Math.round(adultProtDinner(p)))} g protein. Proteinkilden dekker proteinet, og karbokilden dekker ${nf(COVER*100)} % av karboen. Resten kommer fra tilbehøret.${k==="lunsj"?` Restelunsjen er en andel av middagsporsjonen: gryta deles ${splitTxt()} mellom middag og lunsj.`:""}</p>`:""}`:""}
-      ${k==="okt"&&sess(i).length?`${blocks(i).map(x=>`<div><p style="margin:0 0 4px;font-weight:600">${x.xs.map(y=>`${esc(TTYPE[y.type][0])}, ${esc(INTS[y.int].toLowerCase())}, ${y.min} min`).join(" + rett etter: ")}${x.xs.length>1?` (${x.min} min i alt, regnes som én økt)`:""}${x.kl?`, kl. ${esc(x.kl)}`:x.type==="styrke"?"":`, ${x.when==="for"?"før":"etter"} middag`}</p><ul class="small" style="margin:0;padding-left:18px">${sessAdvice(x,i,p).map(a=>`<li>${a}</li>`).join("")}</ul></div>`).join("")}
+      ${k==="okt"&&sess(i).length?`${blocks(i).map(x=>`<div><p style="margin:0 0 4px;font-weight:600">${x.xs.map(y=>`${esc(TTYPE[y.type][0])}, ${esc(intTxt(y))}, ${y.min} min`).join(" + rett etter: ")}${x.xs.length>1?` (${x.min} min i alt, regnes som én økt)`:""}${x.kl?`, kl. ${esc(x.kl)}`:x.type==="styrke"?"":`, ${x.when==="for"?"før":"etter"} middag`}</p><ul class="small" style="margin:0;padding-left:18px">${sessAdvice(x,i,p).map(a=>`<li>${a}</li>`).join("")}</ul></div>`).join("")}
         <p class="small" style="margin:0">${dayFuelG(i)>0?`Karbo under øktene (${nf(dayFuelG(i))} g, ${nf(Math.round(dayFuelG(i)*4))} kcal) telles med i dagen. `:""}Mengden under økta endres i feltet «Karbo under (g)» i treningen over. Bare gram og liter, ingen bestemte produkter.${list.length?" Maten under står i planen.":""}</p>`:""}
       ${k==="middag"&&!a&&!S.days[i].on?`<p class="small" style="margin:0">Ute eller take away denne dagen. Legg inn det du spiser.</p>`:""}
       ${shown.length?`<ul class="list wide">${list.map((e,j)=>exG && e.extra==="middag" ? "" : entryRow(e,i,k,j)).join("")}</ul>`:""}
@@ -1205,10 +1212,10 @@ function renderDay(){
       ${(()=>{ const ct=carbGoal(i,p), pg=M.prot*protWM(+p.w), ok=(v,g)=>v>=0.95*g?" ✓":"";
         const bits=[isAth()?`${dayLoad(i).k==="hard"&&endMin(i)<=75?"kort hard økt":dayLoad(i).txt}, ${GOAL_TXT[dayGoal(i)].toLowerCase()}`:null,
           `protein ${nf(Math.round(t.prot))} av ${nf(Math.round(pg))} g${ok(t.prot,pg)}`, ct===null?null:`karbo ${nf(Math.round(t.karbo))} av ${nf(Math.round(ct))} g${ok(t.karbo,ct)}`,
-          t.kos>0?`inkl. ${nf(t.kos)} kcal kos`:null, t.kcal>0&&eaOf(i,p,t.kcal)<EA_MIN?`<b>for lite energi etter treningen (${nf(Math.round(eaOf(i,p,t.kcal)))} kcal per kg fettfri masse, bør være minst ${nf(EA_MIN)})</b>`:null, t.kcal<goal?`${nf(Math.round((goal-t.kcal)/10)*10)} kcal igjen`:`${nf(Math.round((t.kcal-goal)/10)*10)} kcal over`].filter(Boolean);
+          t.kos>0?`inkl. ${nf(t.kos)} kcal kos`:null, t.kcal<goal?`${nf(Math.round((goal-t.kcal)/10)*10)} kcal igjen`:`${nf(Math.round((t.kcal-goal)/10)*10)} kcal over`].filter(Boolean);
         return `<p class="note" style="font-size:1rem">${bits.join(" · ")}</p>
       <details class="note"><summary style="cursor:pointer">Hvorfor disse tallene?</summary>
-        <p class="small">Anbefalt kcal er forbruket ditt i dag (${nf(Math.round(need(i,p).total/10)*10)} kcal, med treningen) minus dagens del av vektmålet (${nf(Math.round(defDay(i)/10)*10)} kcal), men aldri under ${nf(Math.round(eaFloor(i,p)/10)*10)} kcal (${nf(EA_MIN)} kcal per kg fettfri masse pluss treningen) [3]. Med maten som står nå er energitilgjengeligheten ${nf(Math.round(eaOf(i,p,t.kcal)))} kcal per kg fettfri masse.${ct===null?"":` Karbo: ${nf(ct/p.w,1)} g per kg kroppsvekt for ${esc(PERIODS[M.period][0].toLowerCase())} og ${dayLoad(i).k==="hard"&&endMin(i)<=75?"kort hard økt, til og med 75 min":esc(dayLoad(i).txt)}.`} Protein: ${nf(M.prot,1)} g per kg${+M.mal>0&&+M.mal<+p.w?" målvekt":""}. Fordeling av energien: protein ${pE(t.prot*4)} %, karbo ${pE(t.karbo*4)} %, fett ${pE(t.fett*9)} %${t.alko>0.5?`, alkohol ${pE(t.alko*7)} %`:""}.</p></details>`; })()}
+        <p class="small">Anbefalt kcal er forbruket ditt i dag (${nf(Math.round(need(i,p).total/10)*10)} kcal, med treningen) minus dagens del av vektmålet (${nf(Math.round(defDay(i)/10)*10)} kcal). Med maten som står nå er energitilgjengeligheten i dag ${nf(Math.round(eaOf(i,p,t.kcal)))} kcal per kg fettfri masse. Grensen på ${nf(EA_MIN)} gjelder snittet for uka [3].${ct===null?"":` Karbo: ${nf(ct/p.w,1)} g per kg kroppsvekt for ${esc(PERIODS[M.period][0].toLowerCase())} og ${dayLoad(i).k==="hard"&&endMin(i)<=75?"kort hard økt, til og med 75 min":esc(dayLoad(i).txt)}.`} Protein: ${nf(M.prot,1)} g per kg${+M.mal>0&&+M.mal<+p.w?" målvekt":""}. Fordeling av energien: protein ${pE(t.prot*4)} %, karbo ${pE(t.karbo*4)} %, fett ${pE(t.fett*9)} %${t.alko>0.5?`, alkohol ${pE(t.alko*7)} %`:""}.</p></details>`; })()}
       ${(()=>{ const ex=extraDef(i,p); if(d.fest){ const over=Math.max(0,t.kcal-goal), ds=kompDays(), tatt=M.komp==="fordel"?Math.min(over, ds.length*KOMP_MAX):0;
         return `<p class="note">Planlagt utskeielse. ${over>0?(M.komp==="fordel"?`${nf(Math.round(tatt/10)*10)} kcal tas igjen på ${ds.length} hvile- og rolige dager${over-tatt>10?`, og ${nf(Math.round((over-tatt)/10)*10)} kcal aksepteres`:""}.`:`Overskuddet på ${nf(Math.round(over/10)*10)} kcal aksepteres.`):""}${t.alko>10?" Alkohol svekker restitusjonen etter trening [11]. Legg gjerne en rolig dag eller hviledag dagen etter, og få i deg nok protein.":""}</p>`; }
         return ex>5 ? `<p class="note">Målet er ${nf(Math.round(ex/10)*10)} kcal lavere i dag for å ta igjen en planlagt utskeielse.</p>` : ""; })()}
@@ -1231,7 +1238,7 @@ function renderWeek(){
   let sN=0,sG=0,sP=0, fG=0, fP=0;
   const T=zero(), r10=x=>nf(Math.round(x/10)*10), gP=M.prot*protWM(+p.w), ok=(v,g)=>v>=0.95*g;
   const D = DAYS.map((n,i)=>{ const nd=need(i,p).total, g=goalKcal(i,p), t=dayTot(i,p); sN+=nd; sG+=g; sP+=t.kcal; if(!M.days[i].fest){ fG+=g; fP+=t.kcal; } ["prot","karbo","fett"].forEach(k=>T[k]+=t[k]); return {n,i,nd,g,t,cg:carbGoal(i,p)}; });
-  const status = D.map(({n,i,g,t,cg})=>{ const dk=t.kcal-g, ea=eaOf(i,p,t.kcal), kc = (Math.abs(dk)<150 ? "✓" : (dk<0?`${r10(-dk)} kcal igjen`:`${r10(dk)} kcal over`)) + (t.kcal>0&&ea<EA_MIN?" · <b>for lite energi</b>":"");
+  const status = D.map(({n,i,g,t,cg})=>{ const dk=t.kcal-g, ea=eaOf(i,p,t.kcal), kc = (Math.abs(dk)<150 ? "✓" : (dk<0?`${r10(-dk)} kcal igjen`:`${r10(dk)} kcal over`));
     return `<tr data-goday2="${i}" style="cursor:pointer"><td><b>${n}</b>${M.days[i].fest?" (utskeielse)":""}${t.kos>0?` <span class="small">(${nf(t.kos)} kcal kos)</span>`:""}<br><span class="small">${isAth()?`${dayLoad(i).k==="hard"&&endMin(i)<=75?"kort hard økt":dayLoad(i).txt}, ${GOAL_TXT[dayGoal(i)].toLowerCase()}`:""}</span></td>
       <td class="n">${r10(t.kcal)} <span class="small">/ ${r10(g)}</span><br><span class="small">${kc}</span></td>
       <td class="n">${nf(Math.round(t.prot))} g${ok(t.prot,gP)?" ✓":""}</td>
@@ -1244,10 +1251,11 @@ function renderWeek(){
   if(rest>50) why.push(`uka har ikke plass til hele vektmålet uten å gå over ${nf(DEF_CAP*100)} % underskudd eller under energigrensen på en dag`);
   $("meWeek").innerHTML = `
     <p class="verdict">Planen gir omtrent <em>${Math.abs(kgPlan)<0.05?"uendret vekt":kgTxt(kgPlan)}</em> denne uka. ${M.def>0?`Målet ditt er ${nf(kgGoal,1)} kg ned.`:"Målet ditt er å holde vekta."}</p>
+    ${(()=>{ const ea=(sP-DAYS.reduce((a,_,j)=>a+trainKcal(j,p),0))/7/ffm(p); return isAth()&&sP>0 ? `<p class="note">Energi etter treningen: i snitt <b>${nf(Math.round(ea))} kcal per kg fettfri masse</b> per dag${ea<EA_MIN?`. Det er under ${nf(EA_MIN)}, som over tid gir risiko for for lite energi i forhold til treningen [3, 13]. Legg inn mer mat på noen dager, eller sett ned vektmålet.`:`, over grensen på ${nf(EA_MIN)} [3, 13]. Enkeltdager kan ligge lavere så lenge maten rundt øktene er på plass.`}</p>` : ""; })()}
     ${Math.abs(kgPlan+kgGoal)>=0.1 && why.length?`<p class="note">Forskjellen kommer av at ${why.join(", og ")}.</p>`:""}
     <div class="scroll"><table><thead><tr><th>Dag</th><th class="n">Spist / anbefalt kcal</th><th class="n">Protein (mål ${nf(Math.round(gP))} g)</th><th class="n">Karbo / anbefalt g</th></tr></thead>
     <tbody>${status}</tbody></table></div>
-    <p class="note">✓ betyr at dagen er på plass. «For lite energi» betyr under ${nf(EA_MIN)} kcal per kg fettfri masse etter treningen. Trykk på en dag for å se maten.</p>
+    <p class="note">✓ betyr at dagen er på plass. Trykk på en dag for å se maten.</p>
     <details class="note"><summary style="cursor:pointer">Vis alle tall</summary>
       <div class="scroll"><table><thead><tr><th>Dag</th><th class="n">Anbefalt kcal</th><th class="n">Spist kcal</th><th class="n">Protein g</th><th class="n">Karbo g</th><th class="n">Fett g</th><th class="n">Forbruk kcal</th><th class="n">Mot forbruk</th><th class="n">Energi per kg fettfri masse</th></tr></thead>
       <tbody>${full}</tbody><tfoot><tr><th>Uka</th><th class="n">${r10(sG)}</th><th class="n">${r10(sP)}</th><th class="n">${nf(Math.round(T.prot))}</th><th class="n">${nf(Math.round(T.karbo))}</th><th class="n">${nf(Math.round(T.fett))}</th><th class="n">${r10(sN)}</th><th class="n">${r10(sP-sN)}</th><th></th></tr></tfoot></table></div>
@@ -1322,10 +1330,6 @@ const TPL = [
   ["o2","Havregryn, rosiner og en banan","okt",[["05.003",50],["06.549",30],["06.525",120]]],
   ["o3","En banan","okt",[["06.525",120]]],
   ["o4","To bananer","okt",[["06.525",240]]],
-  // Etter harde og lange økter: karbo og litt protein [1, 2]. Foreslås bare når dagen ellers får for lite energi (Mats 14.12).
-  ["e1","Brødskiver med kokt skinke og et glass melk","etter",[["05.342",120],["08.005",10],["03.106",40],["01.291",300]]],
-  ["e2","Gresk yoghurt med kornblanding og banan","etter",[["01.334",200],["05.238",60],["06.525",120]]],
-  ["e3","Havregrøt med melk og rosiner","etter",[["05.003",70],["01.291",300],["06.549",30]]],
 ];
 const FISH = ["laks","torsk","sei","reker"], VEG = ["linser","bhvit","bsvart","kidney","kikert","tofu","egg"], RED = ["deig","svin"], WHITE = ["kylling","kalkun"];
 const CARB_FOR = {tortilla:["deig","kylling","kalkun","bsvart","kidney"], pizza:["deig","kylling","kalkun","reker"]};
@@ -1487,12 +1491,6 @@ function applyProposal(){
     if(fxL && kGap2>150){ const one=sumOf(expand([{m:fxL.m,x:1}])).kcal; if(one>0) fxL.x = Math.min(1.5, Math.round((1+kGap2/one)*4)/4); }
     const fxK = fixedK.includes("kveld") ? md.slots.kveld[0] : null, pg=M.prot*protWM(+p.w);
     if(fxK){ const one=sumOf(expand([{m:fxK.m,x:1}])); for(let n=0; n<2 && one.prot>0 && dayTot(i,p).prot < pg*0.95; n++) fxK.x = Math.min(2, (fxK.x||1)+0.5); }
-    // Restitusjonsmåltid etter harde og lange økter (Mats 14.12): bare når dagen ellers havner under grensen for
-    // energitilgjengelighet. Karbo og litt protein rett etter økta fremmer restitusjonen [1, 2]. Høyst 2 porsjoner (antakelse).
-    if(isAth() && blocks(i).some(x=>x.type!=="styrke" && (x.int>=2 || (+x.min)>=90))){
-      const gapE=eaFloor(i,p)-dayTot(i,p).kcal, c=TPL.filter(t=>t[2]==="etter" && pref(t[0])>0), top=c.filter(t=>wP(t[0])===Math.max(...c.map(u=>wP(u[0])))), t=top[i%Math.max(1,top.length)];
-      if(t && gapE>100){ const one=sumOf(t[3].map(([f,g])=>({f,g}))).kcal; if(one>0) md.slots.okt.push({m:tplMeal(t[0]).id, x:Math.max(1, Math.min(2, Math.ceil(gapE/one*2)/2))}); }
-    }
     const tot=dayTot(i,p), protGoal=pg;
     if(Q.snacks>0 && tot.prot < protGoal*0.95){   // for lite protein: bytt et mellommåltid til et proteinrikt
       const ps=TPL.filter(t=>t[4]==="prot" && pref(t[0])>0).sort((a,b)=>wP(b[0])-wP(a[0]))[0];
@@ -1530,7 +1528,6 @@ function renderQuiz(){
         ${grp("Lunsj", TPL.filter(t=>t[2]==="lunsj").map(t=>prefRow(t[0],t[1])))}
         ${grp("Kveldsmat", TPL.filter(t=>t[2]==="kveld").map(t=>prefRow(t[0],t[1])))}
         ${grp("Før harde økter", TPL.filter(t=>t[2]==="okt").map(t=>prefRow(t[0],t[1])))}
-        ${grp("Etter harde og lange økter (bare når dagen ellers får for lite energi)", TPL.filter(t=>t[2]==="etter").map(t=>prefRow(t[0],t[1])))}
         ${grp("Mellommåltider", TPL.filter(t=>t[2]==="snacks").map(t=>prefRow(t[0],t[1])))}
       </div>
       <label style="flex-direction:row;align-items:center;gap:6px;font-weight:400;margin-top:12px"><input type="checkbox" id="qDin" ${Q.dinners?"checked":""}> Foreslå også familiens middager (ellers beholdes middagene som er lagt inn)</label>
