@@ -837,7 +837,7 @@ function needPre(x){
 }
 // Velg mellommåltid før økta: nærmest 1 g karbo per kg, og det du liker best
 function preTpl(p){
-  const target=+p.w, c=TPL.filter(t=>t[2]==="okt" && pref(t[0])>0);
+  const target=Math.min(60, 0.6*(+p.w)), c=TPL.filter(t=>t[2]==="okt" && pref(t[0])>0);   // én vanlig porsjon, rundt 0,6 g/kg (antakelse)
   if(!c.length) return null;
   const carbs=t=>sumOf(t[3].map(([f,g])=>({f,g}))).karbo;
   return c.sort((a,b)=>Math.abs(carbs(a)-target)/wP(a[0]) - Math.abs(carbs(b)-target)/wP(b[0]))[0][0];
@@ -849,14 +849,15 @@ function sessAdvice(x, i, p){
     out.push(`Etter: ${nf(Math.round(0.3*w/5)*5)} g protein innen et par timer [2]${x.when==="for"?", for eksempel i middagen":", for eksempel kveldsmat med melk, yoghurt eller cottage cheese"}.`);
     return out;
   }
-  // Før: 1–4 g/kg 1–4 timer før gjelder økter over 60–90 min, og mengden følger tiden før økta (omtrent 1 g/kg per time) [1].
-  const long=(+x.min)>=90, pre=Math.round(1*w/5)*5, kl=hm(x.kl), mb=kl!==null?mealBefore(kl):null, ex="for eksempel havregryn og rosiner, eller en banan";
+  // Mellommåltid 1–2 timer før: én vanlig porsjon, rundt 0,6 g/kg og høyst 60 g (Mats 14.12; ACSM-rammen 1–4 g/kg gjelder måltidene før lange økter) [1].
+// Før: 1–4 g/kg 1–4 timer før gjelder økter over 60–90 min, og mengden følger tiden før økta (omtrent 1 g/kg per time) [1].
+  const long=(+x.min)>=90, pre=Math.round(Math.min(60, 0.6*w)/5)*5, kl=hm(x.kl), mb=kl!==null?mealBefore(kl):null, ex="for eksempel havregryn og rosiner, eller en banan";
   if(kl!==null && !mb){
     out.push(big ? `Før: økta er før første måltid. Spis litt karbo 30–60 minutter før, ${ex}. Middagen kvelden før bør være karborik.` : `Før: rolige økter går fint før frokost.`);
   } else if(kl!==null){
     const gap=kl-mb.t, mn=MEALN[mb.k];
     if(long && gap<=4) out.push(`Før: ${mn} kl. ${M.times[mb.k]} er måltidet før økta. Gjør det karborikt, inntil ${nf(Math.round(Math.max(1,gap)*w/10)*10)} g karbo (opptil 1 g/kg per time før økta), med lite fett og fiber.`);
-    else if(big && gap>3) out.push(`Før: ${mn} kl. ${M.times[mb.k]} er ${nf(gap,1).replace(",0","")} timer før økta. Spis et mellommåltid rundt kl. ${klTxt(kl-1.5)} med omtrent ${nf(pre)} g karbo, ${ex}.`);
+    else if(big && gap>3) out.push(`Før: ${mn} kl. ${M.times[mb.k]} er ${nf(gap,1).replace(",0","")} timer før økta. Spis et mellommåltid rundt kl. ${klTxt(kl-1.5)} med omtrent ${nf(pre)} g karbo, for eksempel 1,5 dl havregryn og en neve rosiner, eller en banan. Resten av karboen kommer i måltidene.`);
     else out.push(big ? `Før: ${mn} kl. ${M.times[mb.k]} er nær nok økta. Gjør det gjerne litt karborikt.` : `Før: vanlige måltider er nok.`);
   } else if(long) out.push(`Før: et karborikt måltid 2–4 timer før, omtrent 1 g karbo per kg for hver time før økta (2 timer før: ${nf(Math.round(2*w/10)*10)} g, 3 timer før: ${nf(Math.round(3*w/10)*10)} g), med lite fett og fiber. Skriv inn når økta starter, så blir rådet mer presist.`);
   else if(big) out.push(`Før: er det mer enn 3 timer siden siste måltid, ta et mellommåltid 1–2 timer før økta med omtrent ${nf(pre)} g karbo, ${ex}. Skriv inn når økta starter, så regner planleggeren ut tidspunktet.`);
@@ -1269,7 +1270,7 @@ const TPL = [
   ["s10","Grønnsaksstaver: gulrot, paprika og agurk","snacks",[["06.036",70],["06.048",70],["06.010",60]],"gronn"],
   ["s11","Pære","snacks",[["06.760",150]]],
   ["s13","Rosiner (50 g)","snacks",[["06.549",50]]],
-  ["o1","Havregryn og rosiner","okt",[["05.003",50],["06.549",30]]],
+  ["o1","Havregryn og rosiner","okt",[["05.003",55],["06.549",30]]],
   ["o2","Havregryn, rosiner og en banan","okt",[["05.003",50],["06.549",30],["06.525",120]]],
   ["o3","En banan","okt",[["06.525",120]]],
   ["o4","To bananer","okt",[["06.525",240]]],
@@ -1388,13 +1389,25 @@ function applyProposal(){
     let f = main.kcal>0 ? (goal-dinner.kcal-snack.kcal-under)/main.kcal : 1;
     f = Math.max(0.5, Math.min(2, Math.round(f*4)/4));
     freeK.forEach(k=>md.slots[k].forEach(e=>e.x=f));
+    // Mangler det energi eller karbo, legges først ekstra av middagens karbokilde til utøverens middag (høyst like mye som porsjonen),
+    // og så til restelunsjen hvis det er en. Familiens porsjoner endres ikke; ekstra kommer med i handlelista (Mats 14.12).
+    md.slots.middag = (md.slots.middag||[]).filter(e=>e.extra!=="middag");
+    md.slots.lunsj = (md.slots.lunsj||[]).filter(e=>e.extra!=="middag");
+    // Største rimelige porsjon av karbokilden for én voksen til ett måltid (antakelse): tørr pasta, ris o.l. 200 g, poteter 700 g, brød 200 g
+    const MAX_PORTION = k => (k==="potet"||k==="sotpot") ? 700 : (k==="tortilla"||k==="pizza") ? 0 : 200;
+    const needC = () => { const ct=isAth()?carbGoal(i,p):null; return ct===null ? 0 : Math.max(0, ct-dayTot(i,p).karbo); };
+    const addCarb = (slot, key, base) => { const cid=MVT_ID[key], r=food(cid); if(!r || !(+r[C.kcal]>0) || !(base>0)) return;
+      const kg=Math.max(0, goal-dayTot(i,p).kcal), byK=kg/(+r[C.kcal]/100), byC=needC()/((+r[C.karbo]||1)/100);
+      const cap=Math.max(0, Math.min(0.5*base, MAX_PORTION(key)-base));   // høyst halvparten av porsjonen, og ikke over en rimelig porsjon i alt
+      const g=Math.min(cap, Math.round(Math.min(byK, Math.max(byK*0.5, byC))/10)*10); if(g>=20) md.slots[slot].push({f:cid, g, extra:"middag"}); };
+    { const sd=S.days[i], fd=famDinner(i,p); if(goal-dayTot(i,p).kcal>200 && sd && sd.on && fd) addCarb("middag", sd.carb, fd.items[0].g); }
+    { const j=(i+6)%7, sj=S.days[j], fl=famDinner(j,p,true); if(goal-dayTot(i,p).kcal>200 && sj && sj.on && fl && lunchAuto) addCarb("lunsj", sj.carb, fl.items[0].g); }
     // Harde og lange dager: karbo prioriteres [1, 10]. Mangler det karbo, gjøres mellommåltidet før økta større
     // og det legges til karborike mellommåltider (banan, rosiner) du liker. Havregryn bare hvis frokosten ikke allerede har det.
     const lk=dayLoad(i).k;
     if(isAth() && (lk==="hard"||lk==="lang"||dayGoal(i)==="restitusjon"||beforeLong(i))){
       const gapNow=()=>carbGoal(i,p)-dayTot(i,p).karbo, OATS_MAX=40;   // høyst 40 g ekstra havregryn (Mats 13.12: 120 g i alt er for mye)
       if(gapNow()>20){
-        if(md.slots.okt.length){ md.slots.okt.forEach(e=>{ if(e.m) e.x=Math.min(2, (e.x||1)*1.5); }); }
         // Rekker ikke mellommåltidet før økta, legges havregryn til frokosten. Banan og rosiner bare hvis du vil ha mellommåltider.
         const add = [];
         if(gapNow()>20 && pref("b1")>0) add.push(["oats"]);
@@ -1410,19 +1423,8 @@ function applyProposal(){
         freeK.forEach(k=>md.slots[k].forEach(e=>{ if(e.m) e.x=f2; }));
       }
     }
-    // Treningsdager der faste måltider ikke rekker kalorimålet: mat rundt økta fyller resten (høyst 3 porsjoner) [1]
-    const kGap = goal - dayTot(i,p).kcal;
-    if(kGap>250 && sess(i).some(x=>x.type!=="styrke")){
-      if(!md.slots.okt.some(e=>e.m)){ const t=preTpl(p); if(t) md.slots.okt.push({m:tplMeal(t).id, x:0}); }
-      const e=md.slots.okt.find(e=>e.m), one=e?sumOf(mealById(e.m).items).kcal:0;
-      if(e && one>0) e.x = Math.min(3, Math.round(((e.x||0) + kGap/one)*2)/2);
-    }
-    // Mangler det mye energi, legges først ekstra av middagens karbokilde til utøverens middag (høyst like mye som porsjonen).
-    // Familiens porsjoner endres ikke; ekstra kommer med i handlelista.
-    md.slots.middag = (md.slots.middag||[]).filter(e=>e.extra!=="middag");
-    const kGap3 = goal - dayTot(i,p).kcal, sd=S.days[i], fd=famDinner(i,p);
-    if(kGap3>200 && sd && sd.on && fd){ const cid=MVT_ID[sd.carb], r=food(cid), base=fd.items[0].g;
-      if(r && +r[C.kcal]>0 && base>0){ const g=Math.min(base, Math.round(kGap3/(+r[C.kcal]/100)/10)*10); if(g>=20) md.slots.middag.push({f:cid, g, extra:"middag"}); } }
+    // Maten før økta er høyst én porsjon (Mats 14.12: heller mer karbo i middagen og restelunsjen enn i mellommåltider)
+    md.slots.okt.forEach(e=>{ if(e.m && (e.x||1)>1) e.x=1; });
     // Dager der alt er faste måltider (Mats 14.12: lørdag ble 1 740 kcal og 120 g protein): ingenting annet kan skaleres.
     // Da legges det først til karbo på middagen (under), så gjøres en fast lunsj større (høyst 1,5 porsjoner), og mangler det protein, gjøres en fast kveldsmat større (høyst 2 porsjoner).
     const fxL = fixedK.includes("lunsj") && !lunchAuto && !fixedFor(i,"lunsj").only ? md.slots.lunsj[0] : null;
