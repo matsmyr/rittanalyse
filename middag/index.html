@@ -1411,7 +1411,20 @@ function applyProposal(){
       const e=md.slots.okt.find(e=>e.m), one=e?sumOf(mealById(e.m).items).kcal:0;
       if(e && one>0) e.x = Math.min(3, Math.round(((e.x||0) + kGap/one)*2)/2);
     }
-    const tot=dayTot(i,p), protGoal=M.prot*protWM(+p.w);
+    // Mangler det mye energi, legges først ekstra av middagens karbokilde til utøverens middag (høyst like mye som porsjonen).
+    // Familiens porsjoner endres ikke; ekstra kommer med i handlelista.
+    md.slots.middag = (md.slots.middag||[]).filter(e=>e.extra!=="middag");
+    const kGap3 = goal - dayTot(i,p).kcal, sd=S.days[i], fd=famDinner(i,p);
+    if(kGap3>200 && sd && sd.on && fd){ const cid=MVT_ID[sd.carb], r=food(cid), base=fd.items[0].g;
+      if(r && +r[C.kcal]>0 && base>0){ const g=Math.min(base, Math.round(kGap3/(+r[C.kcal]/100)/10)*10); if(g>=20) md.slots.middag.push({f:cid, g, extra:"middag"}); } }
+    // Dager der alt er faste måltider (Mats 14.12: lørdag ble 1 740 kcal og 120 g protein): ingenting annet kan skaleres.
+    // Da legges det først til karbo på middagen (under), så gjøres en fast lunsj større (høyst 1,5 porsjoner), og mangler det protein, gjøres en fast kveldsmat større (høyst 2 porsjoner).
+    const fxL = fixedK.includes("lunsj") && !lunchAuto && !fixedFor(i,"lunsj").only ? md.slots.lunsj[0] : null;
+    const kGap2 = goal - dayTot(i,p).kcal;
+    if(fxL && kGap2>150){ const one=sumOf(expand([{m:fxL.m,x:1}])).kcal; if(one>0) fxL.x = Math.min(1.5, Math.round((1+kGap2/one)*4)/4); }
+    const fxK = fixedK.includes("kveld") ? md.slots.kveld[0] : null, pg=M.prot*protWM(+p.w);
+    if(fxK){ const one=sumOf(expand([{m:fxK.m,x:1}])); for(let n=0; n<2 && one.prot>0 && dayTot(i,p).prot < pg*0.95; n++) fxK.x = Math.min(2, (fxK.x||1)+0.5); }
+    const tot=dayTot(i,p), protGoal=pg;
     if(Q.snacks>0 && tot.prot < protGoal*0.95){   // for lite protein: bytt et mellommåltid til et proteinrikt
       const ps=TPL.filter(t=>t[4]==="prot" && pref(t[0])>0).sort((a,b)=>wP(b[0])-wP(a[0]))[0];
       if(ps){ const idx=md.slots.snacks.findIndex(e=>{ const m=mealById(e.m); return !m||!TPL.find(t=>t[0]===m.tpl&&t[4]==="prot"); });
@@ -1475,7 +1488,7 @@ $("meQuiz").addEventListener("click", e=>{
   if(b.id==="qCancel"){ proposal=null; renderQuiz(); return; }
   if(b.id==="qApply"){ applyProposal(); return; }
   if(b.id==="qReset"){ undo = JSON.stringify({days:S.days, me:M.days, meals:M.meals, nextMeal:M.nextMeal});
-    M.days.forEach(md=>SLOTS.forEach(([k])=>{ if(k!=="middag") md.slots[k]=[]; })); M.sample=false; proposal=null; save(); renderMe(); return; }
+    M.days.forEach(md=>SLOTS.forEach(([k])=>{ if(k!=="middag") md.slots[k]=[]; else md.slots[k]=(md.slots[k]||[]).filter(e=>e.extra!=="middag"); })); M.sample=false; proposal=null; save(); renderMe(); return; }
   if(b.id==="qUndo" && undo){ const u=JSON.parse(undo); S.days=u.days; M.days=u.me; M.meals=u.meals; M.nextMeal=u.nextMeal; undo=null; save(); renderAll(); renderMe(); return; }
 });
 $("meQuiz").addEventListener("change", e=>{
@@ -1494,7 +1507,7 @@ function weekShop(){
   S.days.forEach(d=>{ if(!d.on) return; const rows=dayPortions(d), t=tilbFor(d), fx=rows.reduce((a,r)=>a+tilbFactor(r,d),0); t[1].forEach(([id,g])=>add(id,g*fx)); });
   // Dine egne måltider utenom middag (restelunsj er allerede med i middagen)
   // Ukeplanene til alle voksne som har en plan (restelunsj er allerede med i middagen)
-  adults().forEach(q=>{ if(q!==athPerson() && !S.others[q.id]) return; withPlan(q, ()=>M.days.forEach(md=>["frokost","lunsj","okt","kveld","snacks"].forEach(k=>expand(md.slots[k]).forEach(it=>add(it.f,it.g))))); });
+  adults().forEach(q=>{ if(q!==athPerson() && !S.others[q.id]) return; withPlan(q, ()=>M.days.forEach(md=>["frokost","lunsj","okt","middag","kveld","snacks"].forEach(k=>expand(md.slots[k]).forEach(it=>add(it.f,it.g))))); });
   const rows = Object.keys(sum).filter(id=>sum[id]>=1).map(id=>{ const r=food(id); const g=sum[id]; const step=g<100?10:50;
     return {id, name:foodName(id), grp: r ? (DB.groups[String(r[C.gruppe]).split(".")[0]]||"Annet") : "Annet", g:Math.ceil(g/step)*step}; });
   const groups={}; rows.forEach(r=>(groups[r.grp]=groups[r.grp]||[]).push(r));
