@@ -824,8 +824,9 @@ const fuelG = x => (x.cho!==undefined && x.cho!==null && x.cho!=="") ? +x.cho : 
 const dayFuelG = i => sess(i).reduce((a,x)=>a+fuelG(x),0);
 // Hele dagens inntak: måltidene + karbo under øktene + annet du har skrevet inn rundt øktene (kcal, regnes som karbo)
 function dayTot(i,p){
-  const t=sumOf(dayItems(i,p)), g=dayFuelG(i), extra=+M.days[i].fuel||0;
-  t.kcal += g*4 + extra; t.karbo += g + extra/4; t.under = g*4 + extra; return t;
+  const t=sumOf(dayItems(i,p)), g=dayFuelG(i), extra=+M.days[i].fuel||0, kos=+M.days[i].kos||0;
+  // kos = plass holdt av til kos og snacks utenom planen (Mats 14.12), bare kcal
+  t.kcal += g*4 + extra + kos; t.kos = kos; t.karbo += g + extra/4; t.under = g*4 + extra; return t;
 }
 // Trenger økta et mellommåltid før? Harde eller lange økter, når det er mer enn 3 timer siden forrige måltid
 // (eller økta er før middag og klokkeslett mangler).
@@ -1034,6 +1035,10 @@ if(window.STARTFAST && M.startfast!==window.STARTFAST.id){
     const fx={id:"f"+m.id, slot:sm.slot, m:m.id, days:sm.days.slice(), only:!!sm.only}; M.fixed=M.fixed.filter(x=>!(x.slot===fx.slot && x.days.some((d,i)=>d&&fx.days[i]))); M.fixed.push(fx); });
   M.startfast = window.STARTFAST.id; M.sample=false; M.fixedPending = true;
 }
+// Kos-buffer fra forhåndsvisningen (per ukedag), legges inn én gang
+if(window.STARTFAST && window.STARTFAST.kos && M.kosStart!==window.STARTFAST.kos.v){
+  Object.entries(window.STARTFAST.kos).forEach(([k,v])=>{ if(k!=="v" && M.days[+k]) M.days[+k].kos=v; }); M.kosStart=window.STARTFAST.kos.v; save();
+}
 // Deling av gryta fra forhåndsvisningen (etter rolle), legges inn én gang
 if(window.STARTFAST && window.STARTFAST.del && S.delStart!==window.STARTFAST.del.v){
   S.people.forEach(p=>{ const v=window.STARTFAST.del[p.role]; if(v) p.del=v; });
@@ -1151,7 +1156,7 @@ function renderDay(){
       ${(()=>{ const ct=carbGoal(i,p), pg=M.prot*protWM(+p.w), ok=(v,g)=>v>=0.95*g?" ✓":"";
         const bits=[isAth()?`${dayLoad(i).k==="hard"&&endMin(i)<=75?"kort hard økt":dayLoad(i).txt}, ${GOAL_TXT[dayGoal(i)].toLowerCase()}`:null,
           `protein ${nf(Math.round(t.prot))} av ${nf(Math.round(pg))} g${ok(t.prot,pg)}`, ct===null?null:`karbo ${nf(Math.round(t.karbo))} av ${nf(Math.round(ct))} g${ok(t.karbo,ct)}`,
-          t.kcal<goal?`${nf(Math.round((goal-t.kcal)/10)*10)} kcal igjen`:`${nf(Math.round((t.kcal-goal)/10)*10)} kcal over`].filter(Boolean);
+          t.kos>0?`inkl. ${nf(t.kos)} kcal kos`:null, t.kcal<goal?`${nf(Math.round((goal-t.kcal)/10)*10)} kcal igjen`:`${nf(Math.round((t.kcal-goal)/10)*10)} kcal over`].filter(Boolean);
         return `<p class="note" style="font-size:1rem">${bits.join(" · ")}</p>
       <details class="note"><summary style="cursor:pointer">Hvorfor disse tallene?</summary>
         <p class="small">Anbefalt kcal er forbruket ditt i dag (${nf(Math.round(need(i,p).total/10)*10)} kcal, med treningen) minus dagens del av vektmålet (${nf(Math.round(defDay(i)/10)*10)} kcal).${ct===null?"":` Karbo: ${nf(ct/p.w,1)} g per kg kroppsvekt for ${esc(PERIODS[M.period][0].toLowerCase())} og ${dayLoad(i).k==="hard"&&endMin(i)<=75?"kort hard økt, til og med 75 min":esc(dayLoad(i).txt)}.`} Protein: ${nf(M.prot,1)} g per kg${+M.mal>0&&+M.mal<+p.w?" målvekt":""}. Fordeling av energien: protein ${pE(t.prot*4)} %, karbo ${pE(t.karbo*4)} %, fett ${pE(t.fett*9)} %${t.alko>0.5?`, alkohol ${pE(t.alko*7)} %`:""}.</p></details>`; })()}
@@ -1159,6 +1164,7 @@ function renderDay(){
         return `<p class="note">Planlagt utskeielse. ${over>0?(M.komp==="fordel"?`${nf(Math.round(tatt/10)*10)} kcal tas igjen på ${ds.length} hvile- og rolige dager${over-tatt>10?`, og ${nf(Math.round((over-tatt)/10)*10)} kcal aksepteres`:""}.`:`Overskuddet på ${nf(Math.round(over/10)*10)} kcal aksepteres.`):""}${t.alko>10?" Alkohol svekker restitusjonen etter trening [11]. Legg gjerne en rolig dag eller hviledag dagen etter, og få i deg nok protein.":""}</p>`; }
         return ex>5 ? `<p class="note">Målet er ${nf(Math.round(ex/10)*10)} kcal lavere i dag for å ta igjen en planlagt utskeielse.</p>` : ""; })()}
       <div class="row" style="align-items:center">
+        <label style="font-weight:400">Kos og snacks utenom planen (kcal, gjelder alle ${DAYS[i].toLowerCase()}er)<input class="inp" id="meKos" type="number" inputmode="numeric" min="0" max="3000" step="50" value="${+d.kos||0}" style="width:140px"></label>
         <label style="flex-direction:row;align-items:center;gap:6px;font-weight:400"><input type="checkbox" id="meFest" ${d.fest?"checked":""}> Planlagt utskeielse denne dagen</label>
         <label style="flex-direction:row;align-items:center;gap:6px;font-weight:400">Overskudd fra utskeielser<select id="meKomp" style="width:auto"><option value="fordel"${M.komp==="fordel"?" selected":""}>Fordel litt på resten av uka</option><option value="aksepter"${M.komp==="aksepter"?" selected":""}>Aksepter, ikke ta igjen</option></select></label>
       </div>
@@ -1177,7 +1183,7 @@ function renderWeek(){
   const T=zero(), r10=x=>nf(Math.round(x/10)*10), gP=M.prot*protWM(+p.w), ok=(v,g)=>v>=0.95*g;
   const D = DAYS.map((n,i)=>{ const nd=need(i,p).total, g=goalKcal(i,p), t=dayTot(i,p); sN+=nd; sG+=g; sP+=t.kcal; if(!M.days[i].fest){ fG+=g; fP+=t.kcal; } ["prot","karbo","fett"].forEach(k=>T[k]+=t[k]); return {n,i,nd,g,t,cg:carbGoal(i,p)}; });
   const status = D.map(({n,i,g,t,cg})=>{ const dk=t.kcal-g, kc = Math.abs(dk)<150 ? "✓" : (dk<0?`${r10(-dk)} kcal igjen`:`${r10(dk)} kcal over`);
-    return `<tr data-goday2="${i}" style="cursor:pointer"><td><b>${n}</b>${M.days[i].fest?" (utskeielse)":""}<br><span class="small">${isAth()?`${dayLoad(i).k==="hard"&&endMin(i)<=75?"kort hard økt":dayLoad(i).txt}, ${GOAL_TXT[dayGoal(i)].toLowerCase()}`:""}</span></td>
+    return `<tr data-goday2="${i}" style="cursor:pointer"><td><b>${n}</b>${M.days[i].fest?" (utskeielse)":""}${t.kos>0?` <span class="small">(${nf(t.kos)} kcal kos)</span>`:""}<br><span class="small">${isAth()?`${dayLoad(i).k==="hard"&&endMin(i)<=75?"kort hard økt":dayLoad(i).txt}, ${GOAL_TXT[dayGoal(i)].toLowerCase()}`:""}</span></td>
       <td class="n">${r10(t.kcal)} <span class="small">/ ${r10(g)}</span><br><span class="small">${kc}</span></td>
       <td class="n">${nf(Math.round(t.prot))} g${ok(t.prot,gP)?" ✓":""}</td>
       <td class="n">${cg===null?nf(Math.round(t.karbo))+" g":`${nf(Math.round(t.karbo))} <span class="small">/ ${nf(Math.round(cg))}</span>${ok(t.karbo,cg)?" ✓":""}`}</td></tr>`; }).join("");
@@ -1374,11 +1380,11 @@ function applyProposal(){
       const rest=["frokost","lunsj"].filter(k=>!fixedK.includes(k)), m2=sumOf(expand(rest.flatMap(k=>md.slots[k])));
       const fx=sumOf(expand([...md.slots.snacks, ...md.slots.okt, ...fixedK.flatMap(k=>md.slots[k])]));
       const d2=sumOf([...(autoItems(i,"middag",p)||{items:[]}).items, ...(lunchAuto?lunchAuto.items:[])]);
-      if(m2.kcal>0 && (goal-d2.kcal-fx.kcal-(dayFuelG(i)*4+(+md.fuel||0)))/m2.kcal <= 1.5){ md.slots.kveld=[]; freeK.splice(freeK.indexOf("kveld"),1); }
+      if(m2.kcal>0 && (goal-d2.kcal-fx.kcal-(dayFuelG(i)*4+(+md.fuel||0)+(+md.kos||0)))/m2.kcal <= 1.5){ md.slots.kveld=[]; freeK.splice(freeK.indexOf("kveld"),1); }
     }
     const snack=sumOf(expand([...md.slots.snacks, ...md.slots.okt, ...fixedK.flatMap(k=>md.slots[k])]));   // faste måltider skaleres ikke
     const main=sumOf(expand(freeK.flatMap(k=>md.slots[k])));
-    const under = dayFuelG(i)*4 + (+md.fuel||0);
+    const under = dayFuelG(i)*4 + (+md.fuel||0) + (+md.kos||0);
     let f = main.kcal>0 ? (goal-dinner.kcal-snack.kcal-under)/main.kcal : 1;
     f = Math.max(0.5, Math.min(2, Math.round(f*4)/4));
     freeK.forEach(k=>md.slots[k].forEach(e=>e.x=f));
@@ -1566,6 +1572,7 @@ $("meDay").addEventListener("change", e=>{
   if(e.target.dataset.sess){ sessChange(e.target); return; }
   const d=M.days[M.view];
     if(e.target.id==="meFest"){ d.fest=e.target.checked; save(); renderMe(); return; }
+    if(e.target.id==="meKos"){ d.kos=Math.max(0,Math.min(3000,+e.target.value||0)); save(); renderMe(); return; }
     if(e.target.id==="meKomp"){ M.komp=e.target.value; save(); renderMe(); return; }
     if(e.target.id==="meFuel"){ d.fuel=Math.max(0,Math.min(5000,+e.target.value||0)); save(); renderMe(); }
 });
