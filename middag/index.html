@@ -1294,6 +1294,10 @@ const TPL = [
   ["o2","Havregryn, rosiner og en banan","okt",[["05.003",50],["06.549",30],["06.525",120]]],
   ["o3","En banan","okt",[["06.525",120]]],
   ["o4","To bananer","okt",[["06.525",240]]],
+  // Etter harde og lange økter: karbo og litt protein [1, 2]. Foreslås bare når dagen ellers får for lite energi (Mats 14.12).
+  ["e1","Brødskiver med kokt skinke og et glass melk","etter",[["05.342",120],["08.005",10],["03.106",40],["01.291",300]]],
+  ["e2","Gresk yoghurt med kornblanding og banan","etter",[["01.334",200],["05.238",60],["06.525",120]]],
+  ["e3","Havregrøt med melk og rosiner","etter",[["05.003",70],["01.291",300],["06.549",30]]],
 ];
 const FISH = ["laks","torsk","sei","reker"], VEG = ["linser","bhvit","bsvart","kidney","kikert","tofu","egg"], RED = ["deig","svin"], WHITE = ["kylling","kalkun"];
 const CARB_FOR = {tortilla:["deig","kylling","kalkun","bsvart","kidney"], pizza:["deig","kylling","kalkun","reker"]};
@@ -1455,6 +1459,12 @@ function applyProposal(){
     if(fxL && kGap2>150){ const one=sumOf(expand([{m:fxL.m,x:1}])).kcal; if(one>0) fxL.x = Math.min(1.5, Math.round((1+kGap2/one)*4)/4); }
     const fxK = fixedK.includes("kveld") ? md.slots.kveld[0] : null, pg=M.prot*protWM(+p.w);
     if(fxK){ const one=sumOf(expand([{m:fxK.m,x:1}])); for(let n=0; n<2 && one.prot>0 && dayTot(i,p).prot < pg*0.95; n++) fxK.x = Math.min(2, (fxK.x||1)+0.5); }
+    // Restitusjonsmåltid etter harde og lange økter (Mats 14.12): bare når dagen ellers havner under grensen for
+    // energitilgjengelighet. Karbo og litt protein rett etter økta fremmer restitusjonen [1, 2]. Høyst 2 porsjoner (antakelse).
+    if(isAth() && sess(i).some(x=>x.type!=="styrke" && (x.int>=2 || (+x.min)>=90))){
+      const gapE=eaFloor(i,p)-dayTot(i,p).kcal, c=TPL.filter(t=>t[2]==="etter" && pref(t[0])>0), top=c.filter(t=>wP(t[0])===Math.max(...c.map(u=>wP(u[0])))), t=top[i%Math.max(1,top.length)];
+      if(t && gapE>100){ const one=sumOf(t[3].map(([f,g])=>({f,g}))).kcal; if(one>0) md.slots.okt.push({m:tplMeal(t[0]).id, x:Math.max(1, Math.min(2, Math.ceil(gapE/one*2)/2))}); }
+    }
     const tot=dayTot(i,p), protGoal=pg;
     if(Q.snacks>0 && tot.prot < protGoal*0.95){   // for lite protein: bytt et mellommåltid til et proteinrikt
       const ps=TPL.filter(t=>t[4]==="prot" && pref(t[0])>0).sort((a,b)=>wP(b[0])-wP(a[0]))[0];
@@ -1492,6 +1502,7 @@ function renderQuiz(){
         ${grp("Lunsj", TPL.filter(t=>t[2]==="lunsj").map(t=>prefRow(t[0],t[1])))}
         ${grp("Kveldsmat", TPL.filter(t=>t[2]==="kveld").map(t=>prefRow(t[0],t[1])))}
         ${grp("Før harde økter", TPL.filter(t=>t[2]==="okt").map(t=>prefRow(t[0],t[1])))}
+        ${grp("Etter harde og lange økter (bare når dagen ellers får for lite energi)", TPL.filter(t=>t[2]==="etter").map(t=>prefRow(t[0],t[1])))}
         ${grp("Mellommåltider", TPL.filter(t=>t[2]==="snacks").map(t=>prefRow(t[0],t[1])))}
       </div>
       <label style="flex-direction:row;align-items:center;gap:6px;font-weight:400;margin-top:12px"><input type="checkbox" id="qDin" ${Q.dinners?"checked":""}> Foreslå også familiens middager (ellers beholdes middagene som er lagt inn)</label>
