@@ -9,13 +9,16 @@
 <style>
 /* Segmentsøk. Felles stil (farger, topp, tavle, knapper) ligger i ../felles/utholden.css.
    LAYOUT: kart | tavle med valgt klatring, så listen under en skillelinje, så hvordan listen er laget */
-:root{--asf:#2f3438;--gru:#b0581c;--ukj:#6f7c85}
+:root{--k0:#7d868d;--k4:#e8590c;--k3:#c92a2a;--k2:#a61e4d;--k1:#7b2a8f;--kh:#35124f}
 .grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
 #map{height:clamp(380px,62vh,640px);border-radius:16px;z-index:0}
 .leaflet-container{font:13px Barlow,system-ui,sans-serif}
 .mapbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:8px 0 0;font-size:14px;color:var(--mute)}
-.leg i{display:inline-block;width:18px;height:4px;border-radius:2px;margin:0 6px 0 0;vertical-align:3px}
+.leg i{display:inline-block;width:14px;height:14px;border-radius:3px;margin:0 5px 0 0;vertical-align:-2px}
+.leg svg{width:30px;height:8px;margin:0 6px 0 0;vertical-align:1px}
+.mapbar .rad{display:flex;flex-wrap:wrap;gap:4px 14px;width:100%}
+.kdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 6px 0 0;vertical-align:0}
 .board{align-content:start;gap:10px}
 .board h2{font-size:clamp(26px,2.6vw,32px)}
 .board .small{margin:0}
@@ -85,7 +88,8 @@ fieldset.kat input{width:20px;height:20px;margin:0;accent-color:var(--acc,#f2c20
       <div id="map" role="application" aria-label="Kart med klatringer. Bruk knappen Velg startpunkt for å flytte startpunktet."></div>
       <p class="small" id="status">Laster …</p>
       <div class="mapbar">
-        <span class="leg"><i style="background:var(--asf)"></i>Asfalt</span><span class="leg"><i style="background:var(--gru)"></i>Grus</span><span class="leg"><i style="background:var(--ukj)"></i>Ukjent underlag</span><span>Tykkere linje = mer krevende kategori</span>
+        <div class="rad"><span class="leg"><i style="background:var(--kh)"></i>HC</span><span class="leg"><i style="background:var(--k1)"></i>Kat. 1</span><span class="leg"><i style="background:var(--k2)"></i>Kat. 2</span><span class="leg"><i style="background:var(--k3)"></i>Kat. 3</span><span class="leg"><i style="background:var(--k4)"></i>Kat. 4</span><span class="leg"><i style="background:var(--k0)"></i>Liten</span></div>
+        <div class="rad"><span class="leg"><svg viewBox="0 0 30 8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>Asfalt</span><span class="leg"><svg viewBox="0 0 30 8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-dasharray="7 4"/></svg>Grus</span><span class="leg"><svg viewBox="0 0 30 8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 6"/></svg>Ukjent underlag</span></div>
       </div>
     </div>
     <div class="board" id="detail" aria-live="polite">
@@ -158,7 +162,10 @@ const rank={liten:0,'4':1,'3':2,'2':3,'1':4,HC:5};
 const katTxt=c=>c==='liten'?'Liten':c==='HC'?'HC':'Kat. '+c;
 const und=c=>c.a>=80?'a':c.gr>=80?'g':c.u>=50?'u':(c.a>=c.gr?'a':'g');
 const undTxt=c=>{const u=und(c);if(u==='u')return c.k==='S'?'Ukjent (trolig grus)':'Ukjent';const t=u==='a'?'Asfalt':'Grus';const p=u==='a'?c.a:c.gr;return p>=95?t:`${t} ${p} %`};
-const COL={a:'#2f3438',g:'#b0581c',u:'#6f7c85'};
+// farge etter kategori, strek etter underlag (heltrukket asfalt, stiplet grus, prikket ukjent)
+const KCOL={liten:'#7d868d','4':'#e8590c','3':'#c92a2a','2':'#a61e4d','1':'#7b2a8f',HC:'#35124f'};
+const DASH={a:null,g:'8 6',u:'0.1 7'};
+const stil=(c,w)=>({color:KCOL[c.c],weight:w,opacity:1,dashArray:DASH[und(c)],lineCap:'round'});
 const nmTxt=c=>c.w&&c.w.length>1?c.w.join(' → '):`${c.v}${c.n?' '+c.n:''}`||'Vei uten navn';
 const nm=c=>c.w&&c.w.length>1?c.w.map(esc).join(' → '):`<b>${esc(c.v)}</b> ${esc(c.n)}`;
 const typeTag=c=>c.k==='S'?' <span class="tag">skogsbilvei</span>':c.k==='P'?' <span class="tag">privat vei</span>':'';
@@ -242,13 +249,13 @@ function apply(){if(!IX||!P)return;const rkm=+$('#fRad').value,v=$('#fVei').valu
   $('#status').textContent=all.length||Object.keys(IX.ruter).length?(list.length?`${nf(list.length)} klatringer innen ${rkm} km fra punktet du valgte.`:keysFor(P,rkm).length?'Ingen klatringer passer filtrene her.':'Ingen data her ennå. Foreløpig dekker Segmentsøk Innlandet, Oslo og Akershus.'):'';
   const show=list.slice(0,200);
   $('#count').textContent=list.length>200?`Viser de 200 første av ${nf(list.length)}. Alle vises i kartet.`:'';
-  $('#rows').innerHTML=show.map(c=>`<tr data-id="${esc(c.id)}" tabindex="0"${sel===c.id?' class="sel"':''}><td class="w">${nm(c)}${typeTag(c)}</td><td>${katTxt(c.c)}</td><td class="n">${c.T?`<b>${ms(c.T)}</b><br><span class="small">${Math.round(c.P)} W</span>`:'–'}</td><td class="n">${nf(c.L/1000,1)} km</td><td class="n">${nf(c.g,1)} %</td><td class="n">${nf(c.m,1)} %</td><td class="n">${nf(c.h)} m</td><td><span class="dot" style="background:${COL[und(c)]}"></span>${esc(undTxt(c))}</td><td class="n">${nf(c.dk,1)} km</td></tr>`).join('')||'<tr><td colspan="9" class="small">Ingen klatringer å vise.</td></tr>';
+  $('#rows').innerHTML=show.map(c=>`<tr data-id="${esc(c.id)}" tabindex="0"${sel===c.id?' class="sel"':''}><td class="w">${nm(c)}${typeTag(c)}</td><td><span class="kdot" style="background:${KCOL[c.c]}"></span>${katTxt(c.c)}</td><td class="n">${c.T?`<b>${ms(c.T)}</b><br><span class="small">${Math.round(c.P)} W</span>`:'–'}</td><td class="n">${nf(c.L/1000,1)} km</td><td class="n">${nf(c.g,1)} %</td><td class="n">${nf(c.m,1)} %</td><td class="n">${nf(c.h)} m</td><td>${esc(undTxt(c))}</td><td class="n">${nf(c.dk,1)} km</td></tr>`).join('')||'<tr><td colspan="9" class="small">Ingen klatringer å vise.</td></tr>';
   drawLines();
   if(!list.some(c=>c.id===sel)){sel=null;if(list.length)pick(list[0].id,false);else clearDetail()}else pick(sel,false)}
 
 const byId=id=>list.find(c=>c.id===id);
 function drawLines(){lines.clearLayers();[...list].sort((a,b)=>rank[a.c]-rank[b.c]).forEach(c=>{
-  const pl=L.polyline(c.l,{color:COL[und(c)],weight:2.5+rank[c.c]*1.3,opacity:.9}).addTo(lines);
+  const pl=L.polyline(c.l,stil(c,3+rank[c.c]*.8)).addTo(lines);
   pl.bindTooltip(`${esc(nmTxt(c))}: ${nf(c.L/1000,1)} km, ${nf(c.g,1)} %`,{sticky:true});
   pl.on('click',e=>{if(velger)return;L.DomEvent.stopPropagation(e);pick(c.id,true)})})}
 $('#lukk').addEventListener('click',()=>$('#detail').classList.remove('open'));
@@ -261,7 +268,7 @@ function pick(id,fromMap,bruker){const c=byId(id);if(!c)return;sel=id;if(fromMap
   $('#dFacts').innerHTML=(c.T?[['Tid all-out',ms(c.T)],['Watt da',`${Math.round(c.P)} W`]]:[]).concat([['Lengde',nf(c.L/1000,1)+' km'],['Snitt',nf(c.g,1)+' %'],['Bratteste 100 m',nf(c.m,1)+' %'],['Høydemeter',nf(c.h)+' m'],['Fra–til',`${nf(c.b)}–${nf(c.t)} moh.`]]).map(([t,b])=>`<div><b>${b}</b>${t}</div>`).join('');
   document.querySelectorAll('#rows tr').forEach(r=>r.classList.toggle('sel',r.dataset.id===id));
   if(hl)map.removeLayer(hl);
-  hl=L.layerGroup([L.polyline(c.l,{color:'#f2c200',weight:9,opacity:.95,interactive:false}),L.polyline(c.l,{color:COL[und(c)],weight:3,interactive:false}),L.circleMarker(c.l[c.l.length-1],{radius:5,color:'#15191c',weight:2,fillColor:'#fff',fillOpacity:1,interactive:false}).bindTooltip('Topp')]).addTo(map);
+  hl=L.layerGroup([L.polyline(c.l,{color:'#15191c',weight:11,opacity:.85,interactive:false}),L.polyline(c.l,{color:'#fff',weight:8,opacity:1,interactive:false}),L.polyline(c.l,{...stil(c,5),interactive:false}),L.circleMarker(c.l[c.l.length-1],{radius:5,color:'#15191c',weight:2,fillColor:'#fff',fillOpacity:1,interactive:false}).bindTooltip('Topp')]).addTo(map);
   if(!fromMap&&arguments.length>2)map.fitBounds(L.latLngBounds(c.l).pad(.6));
   drawProf()}
 
