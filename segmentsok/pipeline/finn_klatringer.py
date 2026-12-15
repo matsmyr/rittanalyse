@@ -371,7 +371,8 @@ class OsmUnderlag:
     CELLE = 25.0
 
     def __init__(self, mappe, spor=False):
-        """spor=True: OSM-veier av typen track uten underlag gis koden 3 («spor», trolig grus)."""
+        """spor=True: OSM-veier uten underlag får egne koder: track = 3 («spor», trolig grus),
+        residential/living_street = 4 («bolig», trolig asfalt)."""
         til_utm = Transformer.from_crs(4326, 25833, always_xy=True)
         ax, ay, bx, by, typ, sett = [], [], [], [], [], set()
         for f in sorted(Path(mappe).glob("*.json")):
@@ -386,7 +387,8 @@ class OsmUnderlag:
                 # underlag per bit; Overture kan gi ulikt underlag på deler av veien (between = andel av lengden)
                 d = np.hypot(np.diff(x), np.diff(y))
                 midt = (np.cumsum(d) - d / 2) / max(d.sum(), 1e-9)
-                t = np.full(len(d), 3 if spor and w.get("c") == "track" and not w["u"] else 0, np.int8)
+                kl = w.get("c")
+                t = np.full(len(d), 0 if not spor or w["u"] else 3 if kl == "track" else 4 if kl in ("residential", "living_street") else 0, np.int8)
                 for verdi, fra, til in w["u"]:
                     kode = 1 if verdi in OSM_ASFALT else 2 if verdi in OSM_GRUS else 0
                     t[(midt >= fra) & (midt <= til)] = kode
@@ -433,7 +435,7 @@ class OsmUnderlag:
                 k = int(np.argmin(avst))
                 if avst[k] < best:
                     best, bt = avst[k], int(t[k])
-        return "asfalt" if bt == 1 else "grus" if bt == 2 else "spor" if bt == 3 else None
+        return "asfalt" if bt == 1 else "grus" if bt == 2 else "spor" if bt == 3 else "bolig" if bt == 4 else None
 
 
 _ARB = None  # data som deles med regneprosessene (arves ved fork)

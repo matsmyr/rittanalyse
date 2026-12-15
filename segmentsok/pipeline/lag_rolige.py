@@ -109,10 +109,12 @@ def klasse(kat, adt, fart):
 
 
 def underlag(sid, s0, s1, pts, dekke, osm, kat=""):
-    """'a' (asfalt), 'g' (grus), 'G' (antatt grus) eller 'u' (ukjent) for en veibit.
+    """'a' (asfalt), 'g' (grus), 'A' (antatt asfalt), 'G' (antatt grus) eller 'u' (ukjent) for en veibit.
 
     Antatt grus (antakelse): skogsbilveier, og veier der nærmeste OSM-vei er en «track» uten
-    oppgitt underlag. Av skogsbilveiene og track-veiene som har underlag, er 94–96 % grus."""
+    oppgitt underlag. Av skogsbilveiene og track-veiene som har underlag, er 94–96 % grus.
+    Antatt asfalt (antakelse): nærmeste OSM-vei er en boliggate (residential/living_street) uten
+    oppgitt underlag. Av boliggatene som har underlag, er 85 % asfalt."""
     lengde = {"asfalt": 0.0, "grus": 0.0}
     for d in dekke:
         for a, b, typ, _ in d.get(sid, ()):
@@ -137,7 +139,9 @@ def underlag(sid, s0, s1, pts, dekke, osm, kat=""):
                 break
     if stemmer["asfalt"] or stemmer["grus"]:
         return "a" if stemmer["asfalt"] >= stemmer["grus"] else "g"
-    return "G" if stemmer["spor"] or kat == "S" else "u"
+    if stemmer["spor"] or kat == "S":
+        return "G"
+    return "A" if stemmer["bolig"] else "u"
 
 
 def main():
