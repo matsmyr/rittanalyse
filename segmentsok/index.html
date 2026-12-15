@@ -9,7 +9,7 @@
 <style>
 /* Segmentsøk. Felles stil (farger, topp, tavle, knapper) ligger i ../felles/utholden.css.
    LAYOUT: kart | tavle med valgt klatring, så listen under en skillelinje, så hvordan listen er laget */
-:root{--k0:#7d868d;--k4:#e8590c;--k3:#c92a2a;--k2:#a61e4d;--k1:#7b2a8f;--kh:#35124f}
+:root{--k0:#b3c2d6;--k4:#8aa2c2;--k3:#6684ad;--k2:#3236a8;--k1:#4a1d8c;--kh:#250a45}
 .grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
 #map{height:clamp(380px,62vh,640px);border-radius:16px;z-index:0}
@@ -89,7 +89,7 @@ fieldset.kat input{width:20px;height:20px;margin:0;accent-color:var(--acc,#f2c20
       <p class="small" id="status">Laster …</p>
       <div class="mapbar">
         <div class="rad"><span class="leg"><i style="background:var(--kh)"></i>HC</span><span class="leg"><i style="background:var(--k1)"></i>Kat. 1</span><span class="leg"><i style="background:var(--k2)"></i>Kat. 2</span><span class="leg"><i style="background:var(--k3)"></i>Kat. 3</span><span class="leg"><i style="background:var(--k4)"></i>Kat. 4</span><span class="leg"><i style="background:var(--k0)"></i>Liten</span></div>
-        <div class="rad"><span class="leg"><svg viewBox="0 0 30 8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>Asfalt</span><span class="leg"><svg viewBox="0 0 30 8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-dasharray="7 4"/></svg>Grus</span><span class="leg"><svg viewBox="0 0 30 8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 6"/></svg>Ukjent underlag</span></div>
+        <div class="rad"><span class="leg"><svg viewBox="0 0 30 8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>Asfalt</span><span class="leg"><svg viewBox="0 0 30 8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-dasharray="9 3"/></svg>Grus</span><span class="leg"><svg viewBox="0 0 30 8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-dasharray="3.6 3"/></svg>Ukjent underlag</span></div>
       </div>
     </div>
     <div class="board" id="detail" aria-live="polite">
@@ -163,9 +163,11 @@ const katTxt=c=>c==='liten'?'Liten':c==='HC'?'HC':'Kat. '+c;
 const und=c=>c.a>=80?'a':c.gr>=80?'g':c.u>=50?'u':(c.a>=c.gr?'a':'g');
 const undTxt=c=>{const u=und(c);if(u==='u')return c.k==='S'?'Ukjent (trolig grus)':'Ukjent';const t=u==='a'?'Asfalt':'Grus';const p=u==='a'?c.a:c.gr;return p>=95?t:`${t} ${p} %`};
 // farge etter kategori, strek etter underlag (heltrukket asfalt, stiplet grus, prikket ukjent)
-const KCOL={liten:'#7d868d','4':'#e8590c','3':'#c92a2a','2':'#a61e4d','1':'#7b2a8f',HC:'#35124f'};
-const DASH={a:null,g:'8 6',u:'0.1 7'};
-const stil=(c,w)=>({color:KCOL[c.c],weight:w,opacity:1,dashArray:DASH[und(c)],lineCap:'round'});
+// HC, 1 og 2 er mørk blå og lilla og skiller seg ut; 3, 4 og Liten er dempet blå
+const KCOL={liten:'#b3c2d6','4':'#8aa2c2','3':'#6684ad','2':'#3236a8','1':'#4a1d8c',HC:'#250a45'};
+// strek etter underlag, i forhold til linjens tykkelse så mønsteret er likt for alle kategorier
+const DASH={a:null,g:[3,1],u:[1.2,1]};
+const stil=(c,w)=>{const d=DASH[und(c)];return{color:KCOL[c.c],weight:w,opacity:1,lineCap:'butt',dashArray:d?d.map(x=>Math.round(x*w*10)/10).join(' '):null}};
 const nmTxt=c=>c.w&&c.w.length>1?c.w.join(' → '):`${c.v}${c.n?' '+c.n:''}`||'Vei uten navn';
 const nm=c=>c.w&&c.w.length>1?c.w.map(esc).join(' → '):`<b>${esc(c.v)}</b> ${esc(c.n)}`;
 const typeTag=c=>c.k==='S'?' <span class="tag">skogsbilvei</span>':c.k==='P'?' <span class="tag">privat vei</span>':'';
@@ -255,7 +257,9 @@ function apply(){if(!IX||!P)return;const rkm=+$('#fRad').value,v=$('#fVei').valu
 
 const byId=id=>list.find(c=>c.id===id);
 function drawLines(){lines.clearLayers();[...list].sort((a,b)=>rank[a.c]-rank[b.c]).forEach(c=>{
-  const pl=L.polyline(c.l,stil(c,3+rank[c.c]*.8)).addTo(lines);
+  L.polyline(c.l,{...stil(c,3+rank[c.c]*.8),interactive:false}).addTo(lines);
+  // usynlig, bred linje under, så man treffer klatringen også mellom strekene og på smale linjer
+  const pl=L.polyline(c.l,{color:'#000',opacity:0,weight:16}).addTo(lines);
   pl.bindTooltip(`${esc(nmTxt(c))}: ${nf(c.L/1000,1)} km, ${nf(c.g,1)} %`,{sticky:true});
   pl.on('click',e=>{if(velger)return;L.DomEvent.stopPropagation(e);pick(c.id,true)})})}
 $('#lukk').addEventListener('click',()=>$('#detail').classList.remove('open'));
