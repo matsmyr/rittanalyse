@@ -1,0 +1,143 @@
+"""Lager kartfliser for «Rolige veier» i Segmentsøk.
+
+Bruk:
+  python3 pipeline/lag_rolige.py UT_MAPPE  VEGLENKER.jsonl[,FLERE] --adt ADT.jsonl[,..] --fart FART.jsonl[,..] --gs GS.jsonl[,..]
+
+Klassifisering (antakelse, se «Slik er kartet laget» på siden):
+  - ÅDT under 500 = rolig, 500–2000 = middels, over 2000 = travel.
+  - Minst 25 % lange kjøretøy gir ett hakk opp.
+  - Kommunale veier uten ÅDT: rolig ved fartsgrense 60 eller lavere, ellers middels.
+  - Riks- og fylkesveier uten ÅDT: travel. Private veier og skogsbilveier: rolig.
+Utdata: UT_MAPPE/indeks.json og UT_MAPPE/ruter/<a>_<b>.json, med linjene kodet som
+Google-polylinjer (5 desimaler).
+"""
+import argparse, collections, json, math, os
+from pathlib import Path
+from pyproj import Transformer
+
+DLAT, DLON = 0.1, 0.2          # rutestørrelse i grader
+TOL = 6.0                       # forenkling i meter (Douglas–Peucker)
+T = Transformer.from_crs(25833, 4326, always_xy=True)
+
+
+def linjer(filer):
+    for f in filer.split(","):
+        for l in open(os.path.expanduser(f)):
+            yield json.loads(l)
+
+
+def indeks(filer, felt):
+    ix = collections.defaultdict(list)
+    for o in linjer(filer):
+        v = {e["navn"]: e.get("verdi") for e in o.get("egenskaper", [])}
+        val = tuple(v.get(f) for f in felt)
+        if val[0] is None:
+            continue
+        for s in o.get("lokasjon", {}).get("stedfestinger", []):
+            if s.get("type") == "Linje":
+                ix[s["veglenkesekvensid"]].append((s["startposisjon"], s["sluttposisjon"], val))
+    return ix
+
+
+def finn(ix, sid, a, b):
+    m, best = (a + b) / 2, None
+    for s, e, v in ix.get(sid, ()):
+        if s <= m <= e:
+            return v
+        ov = min(b, e) - max(a, s)
+        if ov > 0 and (best is None or ov > best[0]):
+            best = (ov, v)
+    return best[1] if best else None
+
+
+def punkter(wkt):
+    inn = wkt[wkt.index("(") + 1: wkt.rindex(")")].replace("(", "").replace(")", "")
+    return [tuple(map(float, p.split()[:2])) for p in inn.split(",")]
+
+
+def dp(p, tol=TOL):
+    if len(p) < 3:
+        return p
+    keep = [False] * len(p); keep[0] = keep[-1] = True
+    stack = [(0, len(p) - 1)]
+    while stack:
+        i, j = stack.pop()
+        (x1, y1), (x2, y2) = p[i], p[j]
+        dx, dy = x2 - x1, y2 - y1; L = math.hypot(dx, dy) or 1e-9
+        best, k = -1, -1
+        for q in range(i + 1, j):
+            d = abs(dy * (p[q][0] - x1) - dx * (p[q][1] - y1)) / L
+            if d > best:
+                best, k = d, q
+        if best > tol:
+            keep[k] = True; stack += [(i, k), (k, j)]
+    return [q for q, kk in zip(p, keep) if kk]
+
+
+def kode(latlon):
+    """Google polyline-koding."""
+    out, plat, plon = [], 0, 0
+    for la, lo in latlon:
+        ila, ilo = round(la * 1e5), round(lo * 1e5)
+        for v in (ila - plat, ilo - plon):
+            v = ~(v << 1) if v < 0 else v << 1
+            while v >= 0x20:
+                out.append(chr((0x20 | (v & 0x1f)) + 63)); v >>= 5
+            out.append(chr(v + 63))
+        plat, plon = ila, ilo
+    return "".join(out)
+
+
+def klasse(kat, adt, fart):
+    if kat in ("P", "S"):
+        return "r"
+    if adt:
+        n, lange = adt[0], adt[1] or 0
+        c = "r" if n < 500 else "m" if n <= 2000 else "t"
+        if lange >= 25:
+            c = {"r": "m", "m": "t"}.get(c, c)
+        return c
+    if kat == "K":
+        return "r" if (fart or 50) <= 60 else "m"
+    return "t"
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("ut"); ap.add_argument("veglenker")
+    ap.add_argument("--adt", required=True); ap.add_argument("--fart", required=True); ap.add_argument("--gs", required=True)
+    a = ap.parse_args()
+    ADT = indeks(a.adt, ["ÅDT, total", "ÅDT, andel lange kjøretøy", "År, gjelder for"])
+    FART = indeks(a.fart, ["Fartsgrense"])
+    ruter = collections.defaultdict(lambda: {"v": [], "g": []})
+    km, sett = collections.Counter(), set()
+    for o in linjer(a.veglenker):
+        sid, s0, s1 = o["veglenkesekvensid"], o["startposisjon"], o["sluttposisjon"]
+        if (sid, s0, s1) in sett:   # samme veibit kan komme fra flere fylker
+            continue
+        sett.add((sid, s0, s1))
+        kat = o.get("vegsystemreferanse", {}).get("vegsystem", {}).get("vegkategori", "?")
+        adt, f = finn(ADT, sid, s0, s1), finn(FART, sid, s0, s1)
+        fart = f[0] if f else None
+        c = klasse(kat, adt, fart)
+        km[c] += o.get("lengde", 0) / 1000
+        ll = [(la, lo) for lo, la in (T.transform(x, y) for x, y in dp(punkter(o["geometri"]["wkt"])))]
+        m = ll[len(ll) // 2]
+        key = f"{math.floor(m[0] / DLAT)}_{math.floor(m[1] / DLON)}"
+        ruter[key]["v"].append([c, kat, adt[0] if adt else None, fart, (adt[1] if adt else None), kode(ll)])
+    for o in linjer(a.gs):
+        ll = [(la, lo) for lo, la in (T.transform(x, y) for x, y in dp(punkter(o["geometri"]["wkt"])))]
+        m = ll[len(ll) // 2]
+        ruter[f"{math.floor(m[0] / DLAT)}_{math.floor(m[1] / DLON)}"]["g"].append(kode(ll))
+    ut = Path(a.ut); (ut / "ruter").mkdir(parents=True, exist_ok=True)
+    for f in (ut / "ruter").glob("*.json"):
+        f.unlink()
+    for k, r in ruter.items():
+        (ut / "ruter" / f"{k}.json").write_text(json.dumps(r, separators=(",", ":"), ensure_ascii=False))
+    (ut / "indeks.json").write_text(json.dumps({"dlat": DLAT, "dlon": DLON, "ruter": {k: len(r["v"]) for k, r in ruter.items()}}, separators=(",", ":")))
+    tot = sum(km.values()) or 1
+    print(f"{len(ruter)} ruter, " + ", ".join(f"{c}: {v:.0f} km ({v / tot * 100:.0f} %)" for c, v in km.items()))
+
+
+if __name__ == "__main__":
+    main()

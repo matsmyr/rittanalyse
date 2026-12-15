@@ -19,6 +19,9 @@
 .leg i{display:inline-block;width:14px;height:14px;border-radius:3px;margin:0 5px 0 0;vertical-align:-2px}
 .leg svg{width:30px;height:8px;margin:0 6px 0 0;vertical-align:1px}
 .mapbar .rad{display:flex;flex-wrap:wrap;gap:4px 14px;width:100%}
+nav.visning{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:var(--card);margin:6px 0 0}
+nav.visning a{padding:10px 16px;border-radius:9px;font-weight:700;text-decoration:none;color:var(--ink)}
+nav.visning a[aria-current]{background:var(--asph);color:#f4f4f0}
 .kdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 6px 0 0;vertical-align:0}
 .board{align-content:start;gap:10px}
 .board h2{font-size:clamp(26px,2.6vw,32px)}
@@ -86,6 +89,7 @@ fieldset.kat input{width:20px;height:20px;margin:0;accent-color:var(--acc,#f2c20
   <p class="kick"><i aria-hidden="true"></i><a href="../">Utholden</a><span class="sl" aria-hidden="true">/</span>Segmentsøk <span class="tag">test</span></p>
   <h1>Finn klatringer i <em>nærheten</em></h1>
   <p>Trykk i kartet der du vil starte. Segmentsøk dekker hele Norge.</p>
+  <nav class="visning" aria-label="Visning"><a href="./" aria-current="page">Klatringer</a><a href="rolige/">Rolige veier</a></nav>
 </header>
 <main>
   <section class="band" style="padding-top:0">
