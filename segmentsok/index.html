@@ -9,7 +9,7 @@
 <style>
 /* Segmentsøk. Felles stil (farger, topp, tavle, knapper) ligger i ../felles/utholden.css.
    LAYOUT: kart | tavle med valgt klatring, så listen under en skillelinje, så hvordan listen er laget */
-:root{--k0:#b3c2d6;--k4:#8aa2c2;--k3:#6684ad;--k2:#3236a8;--k1:#4a1d8c;--kh:#250a45}
+:root{--k0:#7189a8;--k4:#516d94;--k3:#34517e;--k2:#1d2690;--k1:#331070;--kh:#170430}
 .grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
 #map{height:clamp(380px,62vh,640px);border-radius:16px;z-index:0}
@@ -89,7 +89,7 @@ fieldset.kat input{width:20px;height:20px;margin:0;accent-color:var(--acc,#f2c20
       <p class="small" id="status">Laster …</p>
       <div class="mapbar">
         <div class="rad"><span class="leg"><i style="background:var(--kh)"></i>HC</span><span class="leg"><i style="background:var(--k1)"></i>Kat. 1</span><span class="leg"><i style="background:var(--k2)"></i>Kat. 2</span><span class="leg"><i style="background:var(--k3)"></i>Kat. 3</span><span class="leg"><i style="background:var(--k4)"></i>Kat. 4</span><span class="leg"><i style="background:var(--k0)"></i>Liten</span></div>
-        <div class="rad"><span class="leg"><svg viewBox="0 0 30 8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>Asfalt</span><span class="leg"><svg viewBox="0 0 30 8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-dasharray="9 3"/></svg>Grus</span><span class="leg"><svg viewBox="0 0 30 8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-dasharray="3.6 3"/></svg>Ukjent underlag</span></div>
+        <div class="rad"><span class="leg"><svg viewBox="0 0 30 8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>Asfalt</span><span class="leg"><svg viewBox="0 0 30 8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-dasharray="12 1.5"/></svg>Grus</span><span class="leg"><svg viewBox="0 0 30 8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-dasharray="4.8 1.8"/></svg>Ukjent underlag</span></div>
       </div>
     </div>
     <div class="board" id="detail" aria-live="polite">
@@ -164,9 +164,9 @@ const und=c=>c.a>=80?'a':c.gr>=80?'g':c.u>=50?'u':(c.a>=c.gr?'a':'g');
 const undTxt=c=>{const u=und(c);if(u==='u')return c.k==='S'?'Ukjent (trolig grus)':'Ukjent';const t=u==='a'?'Asfalt':'Grus';const p=u==='a'?c.a:c.gr;return p>=95?t:`${t} ${p} %`};
 // farge etter kategori, strek etter underlag (heltrukket asfalt, stiplet grus, prikket ukjent)
 // HC, 1 og 2 er mørk blå og lilla og skiller seg ut; 3, 4 og Liten er dempet blå
-const KCOL={liten:'#b3c2d6','4':'#8aa2c2','3':'#6684ad','2':'#3236a8','1':'#4a1d8c',HC:'#250a45'};
+const KCOL={liten:'#7189a8','4':'#516d94','3':'#34517e','2':'#1d2690','1':'#331070',HC:'#170430'};
 // strek etter underlag, i forhold til linjens tykkelse så mønsteret er likt for alle kategorier
-const DASH={a:null,g:[3,1],u:[1.2,1]};
+const DASH={a:null,g:[4,.5],u:[1.6,.6]};
 const stil=(c,w)=>{const d=DASH[und(c)];return{color:KCOL[c.c],weight:w,opacity:1,lineCap:'butt',dashArray:d?d.map(x=>Math.round(x*w*10)/10).join(' '):null}};
 const nmTxt=c=>c.w&&c.w.length>1?c.w.join(' → '):`${c.v}${c.n?' '+c.n:''}`||'Vei uten navn';
 const nm=c=>c.w&&c.w.length>1?c.w.map(esc).join(' → '):`<b>${esc(c.v)}</b> ${esc(c.n)}`;
