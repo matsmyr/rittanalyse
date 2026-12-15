@@ -8,7 +8,7 @@ Mats er produkteier, ikke utvikler, og ny på GitHub. Forklar tekniske steg enke
 - `rittplanlegger/index.html` – Rittplanlegger (én rytter, merket «test» til modellen er sjekket mot flere ryttere), tidligere «Rittanalyse» på rotadressen. Lagrede profiler ligger i localStorage under `rittanalyse.v2`; ikke endre nøkkelen.
 - `lag/index.html` – Lagplanlegger (versjon 2.0 test, ikke ferdig; ikke lenket fra forsiden).
 - `beta/` – skrinlagt kode («Mål og avstand»), med instruksjon for å legge den inn igjen.
-- `segmentsok/` – Segmentsøk (test): klatringer på kart. Se `segmentsok/README.md`. Klatringsdataene (`segmentsok/data/`) ligger ikke i `main`, men på grenen `segmentsok-data`, som overskrives ved hver ny kjøring. Nettsiden publiseres av `.github/workflows/pages.yml`, som setter sammen `main` og dataene.
+- `segmentsok/` – Segmentsøk (test): klatringer på kart, og visningen «Rolige veier» i `segmentsok/rolige/`. Se `segmentsok/README.md`. Klatringsdataene (`segmentsok/data/`) ligger ikke i `main`, men på grenen `segmentsok-data`, som overskrives ved hver ny kjøring. Nettsiden publiseres av `.github/workflows/pages.yml`, som setter sammen `main` og dataene.
 - `felles/utholden.css` – felles stil (farger, topp, tavle, faner, knapper) for forsiden, Lagplanlegger og Segmentsøk. Rittplanleggeren har sin egen kopi for å være én selvstendig fil; endres farger eller skrift, oppdater begge.
 - `docs/` – status, beslutninger og videre planer.
 
