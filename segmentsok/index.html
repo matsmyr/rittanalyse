@@ -9,7 +9,7 @@
 <style>
 /* Segmentsøk. Felles stil (farger, topp, tavle, knapper) ligger i ../felles/utholden.css.
    LAYOUT: kart | tavle med valgt klatring, så listen under en skillelinje, så hvordan listen er laget */
-:root{--k0:#8fa3c2;--k4:#4f6994;--k3:#233b66;--k2:#e8590c;--k1:#c92a2a;--kh:#7b2a8f}
+:root{--k0:#b3c2d6;--k4:#8aa2c2;--k3:#6684ad;--k2:#3236a8;--k1:#4a1d8c;--kh:#250a45}
 .grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
 #map{height:clamp(380px,62vh,640px);border-radius:16px;z-index:0}
@@ -163,8 +163,8 @@ const katTxt=c=>c==='liten'?'Liten':c==='HC'?'HC':'Kat. '+c;
 const und=c=>c.a>=80?'a':c.gr>=80?'g':c.u>=50?'u':(c.a>=c.gr?'a':'g');
 const undTxt=c=>{const u=und(c);if(u==='u')return c.k==='S'?'Ukjent (trolig grus)':'Ukjent';const t=u==='a'?'Asfalt':'Grus';const p=u==='a'?c.a:c.gr;return p>=95?t:`${t} ${p} %`};
 // farge etter kategori, strek etter underlag (heltrukket asfalt, stiplet grus, prikket ukjent)
-// HC, 1 og 2 skiller seg ut i varme farger; 3, 4 og Liten er dempet blå
-const KCOL={liten:'#8fa3c2','4':'#4f6994','3':'#233b66','2':'#e8590c','1':'#c92a2a',HC:'#7b2a8f'};
+// HC, 1 og 2 er mørk blå og lilla og skiller seg ut; 3, 4 og Liten er dempet blå
+const KCOL={liten:'#b3c2d6','4':'#8aa2c2','3':'#6684ad','2':'#3236a8','1':'#4a1d8c',HC:'#250a45'};
 // strek etter underlag, i forhold til linjens tykkelse så mønsteret er likt for alle kategorier
 const DASH={a:null,g:[3,1],u:[1.2,1]};
 const stil=(c,w)=>{const d=DASH[und(c)];return{color:KCOL[c.c],weight:w,opacity:1,lineCap:'butt',dashArray:d?d.map(x=>Math.round(x*w*10)/10).join(' '):null}};
