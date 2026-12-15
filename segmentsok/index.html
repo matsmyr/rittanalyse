@@ -57,7 +57,8 @@ details.fold>summary::before{content:"▸";transition:transform .15s}details.fol
 details.fold>summary .small{font-weight:400}
 details.fold>.filt{margin:0;padding-top:0}
 fieldset.kat{border:0;margin:0;padding:0;min-width:0;flex:1 1 100%}fieldset.kat legend{font-size:13px;color:var(--mute);font-weight:600;padding:0;margin-bottom:4px}fieldset.kat legend .small{font-weight:400}
-fieldset.kat label{display:inline-flex;align-items:center;gap:6px;margin:0 14px 0 0;min-height:44px;color:var(--ink,inherit);font-weight:600;cursor:pointer}fieldset.kat input{width:20px;height:20px;margin:0;accent-color:var(--acc,#f2c200)}
+fieldset.kat label{display:inline-flex;align-items:center;gap:6px;margin:0 14px 0 0;min-height:44px;color:var(--ink,inherit);font-weight:600;cursor:pointer}fieldset.kat .katinfo{margin:4px 0 0;font-size:14px;color:var(--mute);line-height:1.45;max-width:60ch}fieldset.kat .katinfo b{color:var(--ink)}
+fieldset.kat input{width:20px;height:20px;margin:0;accent-color:var(--acc,#f2c200)}
 #status{margin:8px 0 0}
 .lukk{display:none}
 /* Mobil: klatringskortet vises som et ark nederst først når man trykker på en klatring */
@@ -110,6 +111,7 @@ fieldset.kat label{display:inline-flex;align-items:center;gap:6px;margin:0 14px 
       <label>Underlag<select id="fUnd"><option value="">Alle</option><option value="a">Mest asfalt</option><option value="g">Mest grus</option><option value="u">Ukjent</option></select></label>
       <fieldset class="kat" id="fKat"><legend>Kategori <span class="small">(HC er mest krevende, Liten minst)</span></legend>
         <label><input type="checkbox" value="HC" checked>HC</label><label><input type="checkbox" value="1" checked>1</label><label><input type="checkbox" value="2" checked>2</label><label><input type="checkbox" value="3" checked>3</label><label><input type="checkbox" value="4" checked>4</label><label title="Under 80 høydemeter"><input type="checkbox" value="liten">Liten</label>
+        <p class="katinfo">Kategorien bestemmes av høydemeterne i klatringen, slik som på Strava (lengde × snittstigning): <b>4</b> over 80 m, <b>3</b> over 160 m, <b>2</b> over 320 m, <b>1</b> over 640 m og <b>HC</b> over 800 m. <b>Liten</b> er under 80 m.</p>
       </fieldset>
     </div></details>
     <details class="fold" id="rFold"><summary>Tid all-out <span class="small" id="rSum">valgfritt: vekt og FTP</span></summary>
