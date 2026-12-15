@@ -147,7 +147,7 @@ fieldset.kat input{width:20px;height:20px;margin:0;accent-color:var(--acc,#f2c20
   <section class="band src">
     <details><summary><h2>Slik er listen laget</h2><span class="small">Kilder, regler og antakelser</span></summary>
     <ul class="notes">
-      <li><b>Personvern:</b> kartbildene hentes fra Kartverket, og klatringene lastes fra denne nettsiden. Dine egne data sendes ingen steder, og stedet du trykker på, lagres ikke.</li>
+      <li><b>Personvern:</b> kartbildene hentes fra Kartverket, og klatringene lastes fra denne nettsiden. Dine egne data sendes ingen steder. Kartutsnittet og startpunktet du valgte sist, huskes bare i nettleseren din, så kartet åpner der neste gang.</li>
       <li><b>Veier og dekke:</b> NVDB, Statens vegvesen (NLOD). Veibitene settes sammen på to måter: langs samme vegnummer, og gjennom kryss der veien fortsetter rettest, uansett nummer og navn (prinsippet om «god fortsettelse», Thomson og Richardson 1999, ICA-konferansen). Klatringer fra begge tas med, og der de overlapper, beholdes den største. Klatringer finnes i begge retninger.</li>
       <li><b>Kryss</b> <span class="tag">antakelse</span>: strekningen fortsetter bare gjennom et kryss hvis knekken er under 45 grader. Fortsetter veien med samme nummer eller navn, regnes knekken 30 grader mindre. En bakke som svinger skarpt i et kryss, blir derfor delt.</li>
       <li><b>Høyde:</b> Kartverkets nasjonale høydemodell (DTM) i 10 m rutenett (CC BY 4.0), med punkt hvert 25. m langs veien, jevnet ut over ±50 m.</li>
@@ -190,7 +190,12 @@ const typeTag=c=>c.k==='S'?' <span class="tag">skogsbilvei</span>':c.k==='P'?' <
 const km=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 
 let IX=null,cache={},P=null,list=[],sel=null,pending=0;
-const map=L.map('map',{zoomControl:true}).setView([60.6,11.2],7);
+// Første besøk: Oslo. Senere: siste kartutsnitt og startpunkt, lagret bare i denne nettleseren
+// (segmentsok.kart.v1, delt med Rolige veier).
+const KART=(()=>{try{return JSON.parse(localStorage.getItem('segmentsok.kart.v1')||'null')||{}}catch(e){return {}}})();
+const lagreKart=()=>{try{localStorage.setItem('segmentsok.kart.v1',JSON.stringify(KART))}catch(e){}};
+const map=L.map('map',{zoomControl:true}).setView(KART.c||[59.91,10.75],KART.z||11);
+map.on('moveend',()=>{const c=map.getCenter();KART.c=[+c.lat.toFixed(5),+c.lng.toFixed(5)];KART.z=map.getZoom();lagreKart()});
 L.tileLayer('https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png',{maxZoom:18,attribution:'© <a href="https://www.kartverket.no/">Kartverket</a> · underlag delvis © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
 const lines=L.layerGroup().addTo(map);
 const ring=L.circle([0,0],{radius:25000,color:'#f2c200',weight:2,fill:false,interactive:false});
@@ -204,17 +209,21 @@ const velgBtn=new Velg().addTo(map).getContainer();
 function settVelger(on){velger=on;map.getContainer().classList.toggle('velger',on);velgBtn.textContent=on?'Trykk i kartet … (avbryt)':'Velg startpunkt';velgBtn.setAttribute('aria-pressed',on)}
 let hl=null;
 
-// Ingen startpunkt før brukeren velger ett: kartet viser hele området som har data.
+// Ingen startpunkt før brukeren velger ett (eller har valgt ett før): det gule feltet viser hvor det finnes data.
 const dekning=L.layerGroup().addTo(map);
+// det gule feltet trengs bare når man ser stort område; innzoomet farger det hele kartet gult
+const visDekning=()=>{if(map.getZoom()<9&&!P)dekning.addTo(map);else dekning.remove()};map.on('zoomend',visDekning);
 fetch('data/indeks.json').then(r=>r.json()).then(d=>{IX=d;const ks=Object.keys(d.ruter).map(k=>k.split('_').map(Number));
   ks.forEach(([a,b])=>L.rectangle([[a*d.dlat,b*d.dlon],[(a+1)*d.dlat,(b+1)*d.dlon]],{stroke:false,fillColor:'#f2c200',fillOpacity:.18,interactive:false}).addTo(dekning));
-  map.fitBounds([[Math.min(...ks.map(k=>k[0]))*d.dlat,Math.min(...ks.map(k=>k[1]))*d.dlon],[(Math.max(...ks.map(k=>k[0]))+1)*d.dlat,(Math.max(...ks.map(k=>k[1]))+1)*d.dlon]]);load()}).catch(()=>{$('#status').textContent='Kunne ikke laste oversikten over data.'});
-map.on('click',e=>{if(!velger&&P)return;const forste=!P;P=[e.latlng.lat,e.latlng.lng];sel=null;settVelger(false);load();if(forste)map.fitBounds(ring.getBounds())});
+  if(KART.p&&KART.p.length===2){P=KART.p;if(KART.r&&[...$('#fRad').options].some(o=>o.value==KART.r))$('#fRad').value=KART.r;
+    if(!map.getBounds().contains(P))map.setView(P,Math.max(map.getZoom(),10))}  // startpunktet utenfor kartet (f.eks. etter Rolige veier): vis det
+  visDekning();load()}).catch(()=>{$('#status').textContent='Kunne ikke laste oversikten over data.'});
+map.on('click',e=>{if(!velger&&P)return;const forste=!P;P=[e.latlng.lat,e.latlng.lng];KART.p=[+P[0].toFixed(5),+P[1].toFixed(5)];lagreKart();sel=null;settVelger(false);load();if(forste)map.fitBounds(ring.getBounds())});
 
 function keysFor(p,rkm){const dl=rkm/111,dg=rkm/(111*Math.cos(p[0]*Math.PI/180)),out=[];
   for(let a=Math.floor((p[0]-dl)/IX.dlat);a<=Math.floor((p[0]+dl)/IX.dlat);a++)for(let b=Math.floor((p[1]-dg)/IX.dlon);b<=Math.floor((p[1]+dg)/IX.dlon);b++){const k=a+'_'+b;if(IX.ruter[k])out.push(k)}return out}
 
-function load(){if(!IX)return;if(!P){$('#status').textContent='Trykk i kartet der du vil starte.';$('#dTitle').textContent='Velg et startpunkt';$('#dSub').textContent='Trykk i kartet der du vil starte, så vises klatringene rundt. Det gule feltet viser hvor det finnes data.';return}
+function load(){if(!IX)return;if(!P){$('#status').textContent='Trykk i kartet der du vil starte.';$('#dTitle').textContent='Velg et startpunkt';$('#dSub').textContent='Trykk i kartet der du vil starte, så vises klatringene rundt. Utzoomet viser det gule feltet hvor det finnes data.';return}
   dekning.clearLayers();const rkm=+$('#fRad').value;ring.setLatLng(P).setRadius(rkm*1000).addTo(map);pin.setLatLng(P).addTo(map);
   const ks=keysFor(P,rkm).filter(k=>!cache[k]);if(!ks.length){apply();return}
   $('#status').textContent='Laster klatringer …';pending++;
@@ -327,7 +336,7 @@ function hovPaa(ev){if(!geo||geo.c!==byId(sel))return;const{c,W,H,pl,pr,pt,pb,Lm
 ps.addEventListener('pointermove',hovPaa);ps.addEventListener('pointerdown',hovPaa);ps.addEventListener('pointerleave',hovAv);ps.addEventListener('pointercancel',hovAv);
 const ro=new ResizeObserver(()=>{drawProf();map.invalidateSize()});ro.observe(ps);ro.observe($('#map'));
 
-$('#fRad').addEventListener('change',load);
+$('#fRad').addEventListener('change',()=>{KART.r=$('#fRad').value;lagreKart();load()});
 ['#rKg','#rFtp','#rBkg','#rBike'].forEach(s=>$(s).addEventListener(s==='#rBike'?'change':'input',()=>{lagreRytter();apply()}));
 lesRytter();
 ['#fVei','#fUnd','#fKat'].forEach(s=>$(s).addEventListener('change',apply));
