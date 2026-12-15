@@ -101,8 +101,8 @@ fieldset.kat input{width:20px;height:20px;margin:0;accent-color:var(--acc,#f2c20
       <h2 id="dTitle">Velg en klatring</h2>
       <p class="small" id="dSub">Trykk på en linje i kartet eller en rad i listen.</p>
       <div class="facts" id="dFacts"></div>
-      <div class="fig" id="prof"><svg id="profSvg" role="img" aria-label="Høydeprofil"></svg></div>
-      <p class="small">Km og moh. Farge = stigning per 200 m: gul fra 3 %, oransje fra 5 %, rød fra 8 %.</p>
+      <div class="fig" id="prof"><svg id="profSvg" role="img" aria-label="Høydeprofil. Hold pekeren eller fingeren over profilen for å se stigningen." style="touch-action:pan-y"></svg></div>
+      <p class="small">Km og moh. Farge = stigning per 200 m: gul fra 3 %, oransje fra 5 %, rød fra 8 %. Pek eller trykk på profilen for å se stigningen over de nærmeste 100 m.</p>
     </div>
   </div>
   </section>
@@ -287,7 +287,7 @@ function pick(id,fromMap,bruker){const c=byId(id);if(!c)return;sel=id;if(fromMap
   drawProf()}
 
 const ps=$('#profSvg');
-function drawProf(){const W=ps.clientWidth,H=ps.clientHeight,c=byId(sel);if(!W||!c){return}
+function drawProf(){hovAv();const W=ps.clientWidth,H=ps.clientHeight,c=byId(sel);if(!W||!c){return}
   const p=c.p,st=c.ps,Lm=(p.length-1)*st;if(p.length<2){ps.innerHTML='';return}
   const lo=Math.min(...p),hi=Math.max(...p),span=Math.max(hi-lo,40),pl=40,pb=24,pt=10,pr=8;
   const X=d=>pl+(W-pl-pr)*d/Lm,Y=h=>pt+(H-pt-pb)*(1-(h-lo)/span);
@@ -296,7 +296,28 @@ function drawProf(){const W=ps.clientWidth,H=ps.clientHeight,c=byId(sel);if(!W||
     segs.push(`<polygon points="${X(i*st).toFixed(1)},${H-pb} ${pts.join(' ')} ${X(j*st).toFixed(1)},${H-pb}" fill="${g>=8?'#e5484d':g>=5?'#f08c00':g>=3?'#f2c200':'#9fb4a8'}" opacity=".9"/>`)}
   const yt=[lo,lo+span/2,lo+span].map(h=>`<text x="${pl-6}" y="${Y(h)+4}" font-size="12" text-anchor="end" fill="var(--mute)">${Math.round(h)}</text><line x1="${pl}" x2="${W-pr}" y1="${Y(h)}" y2="${Y(h)}" stroke="var(--line)"/>`).join('');
   const xs=Lm>3000?1000:500,xt=[];for(let d=0;d<=Lm+1;d+=xs)xt.push(`<text x="${X(d)}" y="${H-6}" font-size="12" text-anchor="middle" fill="var(--mute)">${W<520&&d%(xs*2)?'':nf(d/1000,1)}</text>`);
-  ps.innerHTML=yt+segs.join('')+xt.join('')}
+  ps.innerHTML=yt+segs.join('')+xt.join('')+'<g id="hov" style="display:none"><line id="hovL" stroke="var(--ink)" stroke-width="1.5"/><circle id="hovC" r="5" fill="#fff" stroke="#15191c" stroke-width="2"/><g id="hovB"><rect rx="6" fill="#15191c" opacity=".92"/><text fill="#fff" font-size="13" font-weight="700"></text></g></g>';
+  geo={c,W,H,pl,pr,pt,pb,Lm,X,Y}}
+// Peker/finger over profilen: vis km, moh. og stigning over de nærmeste 100 m, og samme punkt i kartet.
+let geo=null,hovPt=null;
+function hovAv(){const g=$('#hov');if(g)g.style.display='none';if(hovPt){map.removeLayer(hovPt);hovPt=null}}
+function hovPaa(ev){if(!geo||geo.c!==byId(sel))return;const{c,W,H,pl,pr,pt,pb,Lm,X,Y}=geo,p=c.p,st=c.ps;
+  const b=ps.getBoundingClientRect(),x=ev.clientX-b.left,d=cl((x-pl)/(W-pl-pr)*Lm,0,Lm);
+  const hAt=t=>{const i=Math.min(p.length-2,Math.floor(t/st)),f=t/st-i;return p[i]+(p[i+1]-p[i])*f};
+  const a=cl(d-50,0,Math.max(0,Lm-100)),e=Math.min(Lm,a+100),gr=(hAt(e)-hAt(a))/(e-a)*100,h=hAt(d);
+  const g=$('#hov');g.style.display='';const X0=X(d),Y0=Y(h);
+  $('#hovL').setAttribute('x1',X0);$('#hovL').setAttribute('x2',X0);$('#hovL').setAttribute('y1',pt);$('#hovL').setAttribute('y2',H-pb);
+  $('#hovC').setAttribute('cx',X0);$('#hovC').setAttribute('cy',Y0);
+  const tx=$('#hovB text');tx.textContent=`${nf(gr,1)} %  ·  ${nf(d/1000,2)} km  ·  ${nf(h)} moh.`;
+  const bw=tx.getComputedTextLength()+16,bx=cl(X0-bw/2,pl,W-pr-bw);
+  $('#hovB rect').setAttribute('x',bx);$('#hovB rect').setAttribute('y',pt);$('#hovB rect').setAttribute('width',bw);$('#hovB rect').setAttribute('height',24);
+  tx.setAttribute('x',bx+8);tx.setAttribute('y',pt+17);
+  // samme punkt langs linja i kartet
+  const l=c.l;let tot=0;const cum=[0];for(let i=1;i<l.length;i++){tot+=km(l[i-1],l[i]);cum.push(tot)}
+  const m=d/Lm*tot;let i=1;while(i<l.length-1&&cum[i]<m)i++;const f=cum[i]>cum[i-1]?(m-cum[i-1])/(cum[i]-cum[i-1]):0;
+  const ll=[l[i-1][0]+(l[i][0]-l[i-1][0])*f,l[i-1][1]+(l[i][1]-l[i-1][1])*f];
+  if(!hovPt)hovPt=L.circleMarker(ll,{radius:7,color:'#15191c',weight:3,fillColor:'#f2c200',fillOpacity:1,interactive:false}).addTo(map);else hovPt.setLatLng(ll)}
+ps.addEventListener('pointermove',hovPaa);ps.addEventListener('pointerdown',hovPaa);ps.addEventListener('pointerleave',hovAv);ps.addEventListener('pointercancel',hovAv);
 const ro=new ResizeObserver(()=>{drawProf();map.invalidateSize()});ro.observe(ps);ro.observe($('#map'));
 
 $('#fRad').addEventListener('change',load);
