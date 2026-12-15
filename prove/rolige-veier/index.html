@@ -14,22 +14,22 @@ label{display:inline-flex;gap:6px;align-items:center}
 <p>Fargen viser hvor mye trafikk det er på veien, ut fra årsdøgntrafikk (ÅDT) og fartsgrense i NVDB. Trykk på en vei for å se tallene.</p></header>
 <div id="map"></div>
 <div class="leg">
-<span><i style="background:#16723a"></i>Rolig</span>
-<span><i style="background:#e0a800"></i>Middels</span>
-<span><i style="background:#c43c3c"></i>Travel</span>
-<span><i style="background:repeating-linear-gradient(90deg,#1f6fb2 0 5px,transparent 5px 8px)"></i>Gang- og sykkelvei</span>
+<span><i style="background:#0b4fa8;height:7px"></i>Rolig</span>
+<span><i style="background:#e69f00"></i>Middels</span>
+<span><i style="background:#8a8f94;height:3px"></i>Travel</span>
+<span><i style="background:repeating-linear-gradient(90deg,#15191c 0 2px,transparent 2px 6px)"></i>Gang- og sykkelvei</span>
 <label><input type="checkbox" id="ps" checked>Vis private veier og skogsbilveier</label>
 </div>
 <script src="lib/leaflet/leaflet.js"></script>
 <script>
 const map=L.map('map',{preferCanvas:true}).setView([60.19,12.0],11);
 L.tileLayer('https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png',{maxZoom:18,attribution:'© Kartverket · veidata NVDB, Statens vegvesen (NLOD)'}).addTo(map);
-const COL={r:'#16723a',m:'#e0a800',t:'#c43c3c'},KAT={E:'Europavei',R:'Riksvei',F:'Fylkesvei',K:'Kommunal vei',P:'Privat vei',S:'Skogsbilvei'};
+const COL={r:'#0b4fa8',m:'#e69f00',t:'#8a8f94'},W={r:5,m:3.5,t:2.5},KAT={E:'Europavei',R:'Riksvei',F:'Fylkesvei',K:'Kommunal vei',P:'Privat vei',S:'Skogsbilvei'};
 const lag=L.layerGroup().addTo(map);let D;
 function tegn(){lag.clearLayers();const ps=document.getElementById('ps').checked;
- D.gs.forEach(g=>L.polyline(g,{color:'#1f6fb2',weight:2.5,dashArray:'5 3',opacity:.9}).addTo(lag));
+ D.gs.forEach(g=>L.polyline(g,{color:'#15191c',weight:2,dashArray:'2 4',opacity:.9}).addTo(lag));
  ['t','m','r'].forEach(c=>D.veier.filter(v=>v.c===c&&(ps||!'PS'.includes(v.k))).forEach(v=>{
-  L.polyline(v.g,{color:COL[c],weight:c==='r'?4:3.5,opacity:.95}).bindTooltip(`${KAT[v.k]||v.k} · ${{r:'rolig',m:'middels',t:'travel'}[c]}<br>ÅDT: ${v.a!=null?v.a+' kjøretøy/døgn':'ikke målt'} · fartsgrense: ${v.f||'ukjent'}`,{sticky:true}).addTo(lag)}))}
+  L.polyline(v.g,{color:COL[c],weight:W[c],opacity:.95}).bindTooltip(`${KAT[v.k]||v.k} · ${{r:'rolig',m:'middels',t:'travel'}[c]}<br>ÅDT: ${v.a!=null?v.a+' kjøretøy/døgn':'ikke målt'} · fartsgrense: ${v.f||'ukjent'}`,{sticky:true}).addTo(lag)}))}
 fetch('rolig.json').then(r=>r.json()).then(d=>{D=d;tegn()});
 document.getElementById('ps').addEventListener('change',tegn);
 </script></body></html>
