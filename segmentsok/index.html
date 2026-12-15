@@ -46,6 +46,8 @@ a{color:inherit}
 .src summary::-webkit-details-marker{display:none}.src summary{list-style:none}
 ul.notes{margin-top:12px}ul.notes li{color:var(--mute)}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}}
+.maal i{display:block;width:18px;height:18px;margin:2px;border-radius:50%;border:2px solid #15191c;background:conic-gradient(#15191c 25%,#fff 0 50%,#15191c 0 75%,#fff 0) 0 0/8px 8px;box-shadow:0 0 0 2px #fff,0 1px 4px rgba(0,0,0,.45)}
+.leg .maal{display:inline-block;width:14px;height:14px;margin:0 6px 0 0;vertical-align:-3px;border-radius:50%;border:2px solid #15191c;background:conic-gradient(#15191c 25%,#fff 0 50%,#15191c 0 75%,#fff 0) 0 0/6px 6px}
 .pin i{display:block;width:22px;height:22px;margin:11px;border-radius:50%;background:#f2c200;border:3px solid #15191c;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 .leaflet-container button.velg{font:600 15px Barlow,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:2px solid rgba(0,0,0,.3);background:#fff;color:#15191c;cursor:pointer}
 .leaflet-container.velger button.velg{background:#f2c200}
@@ -90,7 +92,7 @@ fieldset.kat input{width:20px;height:20px;margin:0;accent-color:var(--acc,#f2c20
       <p class="small" id="status">Laster …</p>
       <div class="mapbar">
         <div class="rad"><span class="leg"><i style="background:var(--kh)"></i>HC</span><span class="leg"><i style="background:var(--k1)"></i>Kat. 1</span><span class="leg"><i style="background:var(--k2)"></i>Kat. 2</span><span class="leg"><i style="background:var(--k3)"></i>Kat. 3</span><span class="leg"><i style="background:var(--k4)"></i>Kat. 4</span><span class="leg"><i style="background:var(--k0)"></i>Liten</span></div>
-        <div class="rad"><span class="leg"><svg viewBox="0 0 30 8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>Asfalt</span><span class="leg"><svg viewBox="0 0 30 8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-dasharray="12 1.5"/></svg>Grus</span><span class="leg"><svg viewBox="0 0 30 8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-dasharray="4.8 1.8"/></svg>Ukjent underlag</span></div>
+        <div class="rad"><span class="leg"><svg viewBox="0 0 30 8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>Asfalt</span><span class="leg"><svg viewBox="0 0 30 8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-dasharray="12 1.5"/></svg>Grus</span><span class="leg"><svg viewBox="0 0 30 8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-dasharray="4.8 1.8"/></svg>Ukjent underlag</span><span class="leg"><span class="maal" aria-hidden="true"></span>Mål (topp)</span></div>
       </div>
     </div>
     <div class="board" id="detail" aria-live="polite">
@@ -279,7 +281,7 @@ function pick(id,fromMap,bruker){const c=byId(id);if(!c)return;sel=id;if(fromMap
   $('#dFacts').innerHTML=(c.T?[['Tid all-out',ms(c.T)],['Watt da',`${Math.round(c.P)} W`]]:[]).concat([['Lengde',nf(c.L/1000,1)+' km'],['Snitt',nf(c.g,1)+' %'],['Bratteste 100 m',nf(c.m,1)+' %'],['Høydemeter',nf(c.h)+' m'],['Fra–til',`${nf(c.b)}–${nf(c.t)} moh.`]]).map(([t,b])=>`<div><b>${b}</b>${t}</div>`).join('');
   document.querySelectorAll('#rows tr').forEach(r=>r.classList.toggle('sel',r.dataset.id===id));
   if(hl)map.removeLayer(hl);
-  hl=L.layerGroup([L.polyline(c.l,{color:'#15191c',weight:11,opacity:.85,interactive:false}),L.polyline(c.l,{color:'#fff',weight:8,opacity:1,interactive:false}),L.polyline(c.l,{...stil(c,5),interactive:false}),L.circleMarker(c.l[c.l.length-1],{radius:5,color:'#15191c',weight:2,fillColor:'#fff',fillOpacity:1,interactive:false}).bindTooltip('Topp')]).addTo(map);
+  hl=L.layerGroup([L.polyline(c.l,{color:'#15191c',weight:11,opacity:.85,interactive:false}),L.polyline(c.l,{color:'#fff',weight:8,opacity:1,interactive:false}),L.polyline(c.l,{...stil(c,5),interactive:false}),L.marker(c.l[c.l.length-1],{keyboard:false,zIndexOffset:900,icon:L.divIcon({className:'maal',html:'<i></i>',iconSize:[26,26],iconAnchor:[13,13]})}).bindTooltip('Mål (toppen av klatringen)')]).addTo(map);
   if(!fromMap&&arguments.length>2)map.fitBounds(L.latLngBounds(c.l).pad(.6));
   drawProf()}
 
