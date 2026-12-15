@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="no"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rolige veier (prøve)</title>
+<link rel="stylesheet" href="lib/leaflet/leaflet.css">
+<style>
+body{margin:0;font:15px/1.4 system-ui,sans-serif;color:#15191c}
+header{padding:12px 16px}h1{margin:0 0 4px;font-size:24px}p{margin:0 0 6px}
+#map{height:70vh}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px 16px;font-size:14px;align-items:center}
+.leg i{display:inline-block;width:26px;height:5px;border-radius:2px;margin-right:6px;vertical-align:middle}
+label{display:inline-flex;gap:6px;align-items:center}
+</style></head><body>
+<header><h1>Rolige veier rundt Kongsvinger <small style="font-weight:400;color:#5a636a">prøve</small></h1>
+<p>Fargen viser hvor mye trafikk det er på veien, ut fra årsdøgntrafikk (ÅDT) og fartsgrense i NVDB. Trykk på en vei for å se tallene.</p></header>
+<div id="map"></div>
+<div class="leg">
+<span><i style="background:#16723a"></i>Rolig</span>
+<span><i style="background:#e0a800"></i>Middels</span>
+<span><i style="background:#c43c3c"></i>Travel</span>
+<span><i style="background:repeating-linear-gradient(90deg,#1f6fb2 0 5px,transparent 5px 8px)"></i>Gang- og sykkelvei</span>
+<label><input type="checkbox" id="ps" checked>Vis private veier og skogsbilveier</label>
+</div>
+<script src="lib/leaflet/leaflet.js"></script>
+<script>
+const map=L.map('map',{preferCanvas:true}).setView([60.19,12.0],11);
+L.tileLayer('https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png',{maxZoom:18,attribution:'© Kartverket · veidata NVDB, Statens vegvesen (NLOD)'}).addTo(map);
+const COL={r:'#16723a',m:'#e0a800',t:'#c43c3c'},KAT={E:'Europavei',R:'Riksvei',F:'Fylkesvei',K:'Kommunal vei',P:'Privat vei',S:'Skogsbilvei'};
+const lag=L.layerGroup().addTo(map);let D;
+function tegn(){lag.clearLayers();const ps=document.getElementById('ps').checked;
+ D.gs.forEach(g=>L.polyline(g,{color:'#1f6fb2',weight:2.5,dashArray:'5 3',opacity:.9}).addTo(lag));
+ ['t','m','r'].forEach(c=>D.veier.filter(v=>v.c===c&&(ps||!'PS'.includes(v.k))).forEach(v=>{
+  L.polyline(v.g,{color:COL[c],weight:c==='r'?4:3.5,opacity:.95}).bindTooltip(`${KAT[v.k]||v.k} · ${{r:'rolig',m:'middels',t:'travel'}[c]}<br>ÅDT: ${v.a!=null?v.a+' kjøretøy/døgn':'ikke målt'} · fartsgrense: ${v.f||'ukjent'}`,{sticky:true}).addTo(lag)}))}
+fetch('rolig.json').then(r=>r.json()).then(d=>{D=d;tegn()});
+document.getElementById('ps').addEventListener('change',tegn);
+</script></body></html>
