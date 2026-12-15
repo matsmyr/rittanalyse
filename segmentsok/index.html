@@ -9,7 +9,7 @@
 <style>
 /* Segmentsøk. Felles stil (farger, topp, tavle, knapper) ligger i ../felles/utholden.css.
    LAYOUT: kart | tavle med valgt klatring, så listen under en skillelinje, så hvordan listen er laget */
-:root{--k0:#9aa5ad;--k4:#e0ac00;--k3:#f07d00;--k2:#e03131;--k1:#a3195b;--kh:#4b1d6b}
+:root{--k0:#7d868d;--k4:#e8590c;--k3:#c92a2a;--k2:#a61e4d;--k1:#7b2a8f;--kh:#35124f}
 .grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
 #map{height:clamp(380px,62vh,640px);border-radius:16px;z-index:0}
@@ -163,7 +163,7 @@ const katTxt=c=>c==='liten'?'Liten':c==='HC'?'HC':'Kat. '+c;
 const und=c=>c.a>=80?'a':c.gr>=80?'g':c.u>=50?'u':(c.a>=c.gr?'a':'g');
 const undTxt=c=>{const u=und(c);if(u==='u')return c.k==='S'?'Ukjent (trolig grus)':'Ukjent';const t=u==='a'?'Asfalt':'Grus';const p=u==='a'?c.a:c.gr;return p>=95?t:`${t} ${p} %`};
 // farge etter kategori, strek etter underlag (heltrukket asfalt, stiplet grus, prikket ukjent)
-const KCOL={liten:'#9aa5ad','4':'#e0ac00','3':'#f07d00','2':'#e03131','1':'#a3195b',HC:'#4b1d6b'};
+const KCOL={liten:'#7d868d','4':'#e8590c','3':'#c92a2a','2':'#a61e4d','1':'#7b2a8f',HC:'#35124f'};
 const DASH={a:null,g:'8 6',u:'0.1 7'};
 const stil=(c,w)=>({color:KCOL[c.c],weight:w,opacity:1,dashArray:DASH[und(c)],lineCap:'round'});
 const nmTxt=c=>c.w&&c.w.length>1?c.w.join(' → '):`${c.v}${c.n?' '+c.n:''}`||'Vei uten navn';
