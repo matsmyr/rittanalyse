@@ -6,6 +6,7 @@
 <title>Segmentsøk – Utholden</title>
 <link rel="stylesheet" href="lib/leaflet/leaflet.css">
 <link rel="stylesheet" href="../felles/utholden.css">
+<link rel="icon" type="image/svg+xml" href="../felles/ikoner/segmentsok.svg">
 <style>
 /* Segmentsøk. Felles stil (farger, topp, tavle, knapper) ligger i ../felles/utholden.css.
    LAYOUT: kart | tavle med valgt klatring, så listen under en skillelinje, så hvordan listen er laget */
@@ -62,6 +63,8 @@ details.fold>summary::-webkit-details-marker{display:none}
 details.fold>summary::before{content:"▸";transition:transform .15s}details.fold[open]>summary::before{transform:rotate(90deg)}
 details.fold>summary .small{font-weight:400}
 details.fold>.filt{margin:0;padding-top:0}
+/* Avstand og «Flere filtre» i samme kort */
+.filtkort{background:var(--card);border-radius:14px;margin:0 0 12px}.filtkort>.filt,.filtkort>details.fold{background:none;margin:0;border-radius:0}.filtkort>.filt{padding-bottom:4px}.filtkort>details.fold{border-top:1px solid var(--line)}
 fieldset.kat{border:0;margin:0;padding:0;min-width:0;flex:1 1 100%}fieldset.kat legend{font-size:13px;color:var(--mute);font-weight:600;padding:0;margin-bottom:4px}fieldset.kat legend .small{font-weight:400}
 fieldset.kat label{display:inline-flex;align-items:center;gap:6px;margin:0 14px 0 0;min-height:44px;color:var(--ink,inherit);font-weight:600;cursor:pointer}fieldset.kat .katinfo{margin:4px 0 0;font-size:14px;color:var(--mute);line-height:1.45;max-width:60ch}fieldset.kat .katinfo b{color:var(--ink)}
 fieldset.kat input{width:20px;height:20px;margin:0;accent-color:var(--acc,#f2c200)}
@@ -100,17 +103,17 @@ fieldset.kat input{width:20px;height:20px;margin:0;accent-color:var(--acc,#f2c20
       <h2 id="dTitle">Velg en klatring</h2>
       <p class="small" id="dSub">Trykk på en linje i kartet eller en rad i listen.</p>
       <div class="facts" id="dFacts"></div>
-      <div class="fig" id="prof"><svg id="profSvg" role="img" aria-label="Høydeprofil"></svg></div>
-      <p class="small">Km og moh. Farge = stigning per 200 m: gul fra 3 %, oransje fra 5 %, rød fra 8 %.</p>
+      <div class="fig" id="prof"><svg id="profSvg" role="img" aria-label="Høydeprofil. Hold pekeren eller fingeren over profilen for å se stigningen." style="touch-action:pan-y"></svg></div>
+      <p class="small">Km og moh. Farge = stigning per 200 m: gul fra 3 %, oransje fra 5 %, rød fra 8 %. Pek eller trykk på profilen for å se stigningen over de nærmeste 100 m.</p>
     </div>
   </div>
   </section>
 
   <section class="band split">
     <h2 class="sech">Klatringer i nærheten</h2>
+    <div class="filtkort">
     <div class="filt">
       <label>Avstand<select id="fRad"><option value="5">5 km</option><option value="10">10 km</option><option value="25" selected>25 km</option><option value="50">50 km</option></select></label>
-      <label>Sorter<select id="fSort"><option value="sc">Hardest først</option><option value="L">Lengst først</option><option value="g">Brattest først</option><option value="dk">Nærmest først</option><option value="T">Kortest tid først</option><option value="tab" hidden>Valgt i tabellen</option></select></label>
     </div>
     <details class="fold"><summary>Flere filtre <span class="small">veitype, underlag, kategori</span></summary>
     <div class="filt">
@@ -121,6 +124,7 @@ fieldset.kat input{width:20px;height:20px;margin:0;accent-color:var(--acc,#f2c20
         <p class="katinfo">Kategorien bestemmes av høydemeterne i klatringen, slik som på Strava (lengde × snittstigning): <b>4</b> over 80 m, <b>3</b> over 160 m, <b>2</b> over 320 m, <b>1</b> over 640 m og <b>HC</b> over 800 m. <b>Liten</b> er under 80 m.</p>
       </fieldset>
     </div></details>
+    </div>
     <details class="fold" id="rFold"><summary>Tid all-out <span class="small" id="rSum">valgfritt: vekt og FTP</span></summary>
     <div class="filt" id="rider">
       <label>Din vekt (kg)<input class="inp" type="text" inputmode="decimal" autocomplete="off" id="rKg" placeholder="kg"></label>
@@ -130,6 +134,7 @@ fieldset.kat input{width:20px;height:20px;margin:0;accent-color:var(--acc,#f2c20
       <p class="small" id="rNote" style="margin:0">Valgfritt. Legg inn vekt og FTP, så får hver klatring et anslag på tiden du klarer den på når du gir alt.</p>
     </div>
     </details>
+    <p class="small">Trykk på en overskrift i tabellen for å sortere. Trykk igjen for å snu rekkefølgen.</p>
     <p class="small" id="count"></p>
     <div class="scroll"><table>
       <thead><tr id="hode"><th data-s="vei"><button type="button">Vei</button></th><th data-s="kat"><button type="button">Kat.</button></th><th class="n" data-s="T"><button type="button">Tid all-out</button></th><th class="n" data-s="L"><button type="button">Lengde</button></th><th class="n" data-s="g"><button type="button">Snitt</button></th><th class="n" data-s="m"><button type="button">Maks 100 m</button></th><th class="n" data-s="h"><button type="button">Høyde­meter</button></th><th data-s="und"><button type="button">Underlag</button></th><th class="n" data-s="dk"><button type="button">Luftlinje</button></th></tr></thead>
@@ -162,9 +167,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nf=(x,d=0)=>x.toLocaleString('nb-NO',{minimumFractionDigits:d,maximumFractionDigits:d});
 const rank={liten:0,'4':1,'3':2,'2':3,'1':4,HC:5};
-const SORTVALG={sc:{k:'sc',d:-1},L:{k:'L',d:-1},g:{k:'g',d:-1},dk:{k:'dk',d:1},T:{k:'T',d:1}};
 const FORST={vei:1,kat:-1,T:1,L:-1,g:-1,m:-1,h:-1,und:1,dk:1};
-let ord=SORTVALG.sc;
+let ord={k:'h',d:-1}; // flest høydemeter først til man trykker på en overskrift
 const sortVerdi={vei:c=>nmTxt(c),kat:c=>rank[c.c]*1e5+c.h,und:c=>undTxt(c),T:c=>c.T||null};
 function sorter({k,d}){const f=sortVerdi[k]||(c=>c[k]);return(a,b)=>{const x=f(a),y=f(b);if(x==null||y==null)return x==null?(y==null?0:1):-1;return(typeof x==='string'?x.localeCompare(y,'nb'):x-y)*d}}
 function visOrd(){document.querySelectorAll('#hode th[data-s]').forEach(th=>{if(th.dataset.s===ord.k)th.setAttribute('aria-sort',ord.d>0?'ascending':'descending');else th.removeAttribute('aria-sort')})}
@@ -210,7 +214,7 @@ function load(){if(!IX)return;if(!P){$('#status').textContent='Trykk i kartet de
   dekning.clearLayers();const rkm=+$('#fRad').value;ring.setLatLng(P).setRadius(rkm*1000).addTo(map);pin.setLatLng(P).addTo(map);
   const ks=keysFor(P,rkm).filter(k=>!cache[k]);if(!ks.length){apply();return}
   $('#status').textContent='Laster klatringer …';pending++;
-  Promise.all(ks.map(k=>fetch('data/ruter/'+k+'.json').then(r=>r.json()).then(a=>{a.forEach((c,i)=>{c.id=k+':'+i;c.sc=c.h*100});cache[k]=a}))).then(()=>{pending--;apply()}).catch(()=>{pending--;$('#status').textContent='Noe gikk galt under lasting. Prøv igjen.'})}
+  Promise.all(ks.map(k=>fetch('data/ruter/'+k+'.json').then(r=>r.json()).then(a=>{a.forEach((c,i)=>{c.id=k+':'+i});cache[k]=a}))).then(()=>{pending--;apply()}).catch(()=>{pending--;$('#status').textContent='Noe gikk galt under lasting. Prøv igjen.'})}
 
 // ---------- tid all-out fra FTP, vekt og sykkel ----------
 // Feltene lagres i «segmentsok.v1», bare i denne nettleseren. Finnes en profil i «rittanalyse.v2»,
@@ -250,13 +254,13 @@ function tidFor(c){const key=`${R.kg}|${R.ftp}|${R.bkg}|${R.bike}`;if(TK!==key){
   let Pw=KF(600),t=T(Pw);for(let i=0;i<12;i++){const Pn=KF(Math.max(60,t));if(Math.abs(Pn-Pw)<.5){Pw=Pn;break}Pw=(Pw+Pn)/2;t=T(Pw)}t=T(Pw);
   c.T=t;c.P=Pw;D_ID[c.id]=[t,Pw]}
 let D_ID={};
-function apply(){if(!IX||!P)return;const rkm=+$('#fRad').value,v=$('#fVei').value,u=$('#fUnd').value,k=new Set([...document.querySelectorAll('#fKat input:checked')].map(x=>x.value)),s=$('#fSort').value;
+function apply(){if(!IX||!P)return;const rkm=+$('#fRad').value,v=$('#fVei').value,u=$('#fUnd').value,k=new Set([...document.querySelectorAll('#fKat input:checked')].map(x=>x.value));
   const all=keysFor(P,rkm).flatMap(key=>cache[key]||[]);
   all.forEach(c=>c.dk=km(P,c.s));
   const ok=rytterKlar();
   all.forEach(c=>{if(ok)tidFor(c);else c.T=c.P=0});
   list=all.filter(c=>c.dk<=rkm&&v.includes(c.k)&&(!u||und(c)===u)&&k.has(c.c));
-  if(s!=='tab')ord=SORTVALG[s];list.sort(sorter(ord));visOrd();
+  list.sort(sorter(ord));visOrd();
   $('#status').textContent=all.length||Object.keys(IX.ruter).length?(list.length?`${nf(list.length)} klatringer innen ${rkm} km fra punktet du valgte.`:keysFor(P,rkm).length?'Ingen klatringer passer filtrene her.':'Ingen data her ennå. Foreløpig dekker Segmentsøk Innlandet, Oslo og Akershus.'):'';
   const show=list.slice(0,200);
   $('#count').textContent=list.length>200?`Viser de 200 første av ${nf(list.length)}. Alle vises i kartet.`:'';
@@ -286,7 +290,7 @@ function pick(id,fromMap,bruker){const c=byId(id);if(!c)return;sel=id;if(fromMap
   drawProf()}
 
 const ps=$('#profSvg');
-function drawProf(){const W=ps.clientWidth,H=ps.clientHeight,c=byId(sel);if(!W||!c){return}
+function drawProf(){hovAv();const W=ps.clientWidth,H=ps.clientHeight,c=byId(sel);if(!W||!c){return}
   const p=c.p,st=c.ps,Lm=(p.length-1)*st;if(p.length<2){ps.innerHTML='';return}
   const lo=Math.min(...p),hi=Math.max(...p),span=Math.max(hi-lo,40),pl=40,pb=24,pt=10,pr=8;
   const X=d=>pl+(W-pl-pr)*d/Lm,Y=h=>pt+(H-pt-pb)*(1-(h-lo)/span);
@@ -295,16 +299,37 @@ function drawProf(){const W=ps.clientWidth,H=ps.clientHeight,c=byId(sel);if(!W||
     segs.push(`<polygon points="${X(i*st).toFixed(1)},${H-pb} ${pts.join(' ')} ${X(j*st).toFixed(1)},${H-pb}" fill="${g>=8?'#e5484d':g>=5?'#f08c00':g>=3?'#f2c200':'#9fb4a8'}" opacity=".9"/>`)}
   const yt=[lo,lo+span/2,lo+span].map(h=>`<text x="${pl-6}" y="${Y(h)+4}" font-size="12" text-anchor="end" fill="var(--mute)">${Math.round(h)}</text><line x1="${pl}" x2="${W-pr}" y1="${Y(h)}" y2="${Y(h)}" stroke="var(--line)"/>`).join('');
   const xs=Lm>3000?1000:500,xt=[];for(let d=0;d<=Lm+1;d+=xs)xt.push(`<text x="${X(d)}" y="${H-6}" font-size="12" text-anchor="middle" fill="var(--mute)">${W<520&&d%(xs*2)?'':nf(d/1000,1)}</text>`);
-  ps.innerHTML=yt+segs.join('')+xt.join('')}
+  ps.innerHTML=yt+segs.join('')+xt.join('')+'<g id="hov" style="display:none"><line id="hovL" stroke="var(--ink)" stroke-width="1.5"/><circle id="hovC" r="5" fill="#fff" stroke="#15191c" stroke-width="2"/><g id="hovB"><rect rx="6" fill="#15191c" opacity=".92"/><text fill="#fff" font-size="13" font-weight="700"></text></g></g>';
+  geo={c,W,H,pl,pr,pt,pb,Lm,X,Y}}
+// Peker/finger over profilen: vis km, moh. og stigning over de nærmeste 100 m, og samme punkt i kartet.
+let geo=null,hovPt=null;
+function hovAv(){const g=$('#hov');if(g)g.style.display='none';if(hovPt){map.removeLayer(hovPt);hovPt=null}}
+function hovPaa(ev){if(!geo||geo.c!==byId(sel))return;const{c,W,H,pl,pr,pt,pb,Lm,X,Y}=geo,p=c.p,st=c.ps;
+  const b=ps.getBoundingClientRect(),x=ev.clientX-b.left,d=cl((x-pl)/(W-pl-pr)*Lm,0,Lm);
+  const hAt=t=>{const i=Math.min(p.length-2,Math.floor(t/st)),f=t/st-i;return p[i]+(p[i+1]-p[i])*f};
+  const a=cl(d-50,0,Math.max(0,Lm-100)),e=Math.min(Lm,a+100),gr=(hAt(e)-hAt(a))/(e-a)*100,h=hAt(d);
+  const g=$('#hov');g.style.display='';const X0=X(d),Y0=Y(h);
+  $('#hovL').setAttribute('x1',X0);$('#hovL').setAttribute('x2',X0);$('#hovL').setAttribute('y1',pt);$('#hovL').setAttribute('y2',H-pb);
+  $('#hovC').setAttribute('cx',X0);$('#hovC').setAttribute('cy',Y0);
+  const tx=$('#hovB text');tx.textContent=`${nf(gr,1)} %  ·  ${nf(d/1000,2)} km  ·  ${nf(h)} moh.`;
+  const bw=tx.getComputedTextLength()+16,bx=cl(X0-bw/2,pl,W-pr-bw);
+  $('#hovB rect').setAttribute('x',bx);$('#hovB rect').setAttribute('y',pt);$('#hovB rect').setAttribute('width',bw);$('#hovB rect').setAttribute('height',24);
+  tx.setAttribute('x',bx+8);tx.setAttribute('y',pt+17);
+  // samme punkt langs linja i kartet
+  const l=c.l;let tot=0;const cum=[0];for(let i=1;i<l.length;i++){tot+=km(l[i-1],l[i]);cum.push(tot)}
+  const m=d/Lm*tot;let i=1;while(i<l.length-1&&cum[i]<m)i++;const f=cum[i]>cum[i-1]?(m-cum[i-1])/(cum[i]-cum[i-1]):0;
+  const ll=[l[i-1][0]+(l[i][0]-l[i-1][0])*f,l[i-1][1]+(l[i][1]-l[i-1][1])*f];
+  if(!hovPt)hovPt=L.circleMarker(ll,{radius:7,color:'#15191c',weight:3,fillColor:'#f2c200',fillOpacity:1,interactive:false}).addTo(map);else hovPt.setLatLng(ll)}
+ps.addEventListener('pointermove',hovPaa);ps.addEventListener('pointerdown',hovPaa);ps.addEventListener('pointerleave',hovAv);ps.addEventListener('pointercancel',hovAv);
 const ro=new ResizeObserver(()=>{drawProf();map.invalidateSize()});ro.observe(ps);ro.observe($('#map'));
 
 $('#fRad').addEventListener('change',load);
 ['#rKg','#rFtp','#rBkg','#rBike'].forEach(s=>$(s).addEventListener(s==='#rBike'?'change':'input',()=>{lagreRytter();apply()}));
 lesRytter();
-['#fVei','#fUnd','#fKat','#fSort'].forEach(s=>$(s).addEventListener('change',apply));
+['#fVei','#fUnd','#fKat'].forEach(s=>$(s).addEventListener('change',apply));
 // Sortering ved trykk på kolonneoverskriftene: første trykk gir den naturlige retningen, neste trykk snur.
 $('#hode').addEventListener('click',e=>{const th=e.target.closest('th[data-s]');if(!th)return;const k=th.dataset.s;
-  ord=ord.k===k?{k,d:-ord.d}:{k,d:FORST[k]};const m=Object.entries(SORTVALG).find(([,o])=>o.k===ord.k&&o.d===ord.d);$('#fSort').value=m?m[0]:'tab';apply()});
+  ord=ord.k===k?{k,d:-ord.d}:{k,d:FORST[k]};apply()});
 $('#rows').addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(r)pick(r.dataset.id,false,true)});
 $('#rows').addEventListener('keydown',e=>{const r=e.target.closest('tr[data-id]');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(r.dataset.id,false,true)}});
 }
