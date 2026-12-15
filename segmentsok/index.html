@@ -63,8 +63,8 @@ details.fold>summary::-webkit-details-marker{display:none}
 details.fold>summary::before{content:"▸";transition:transform .15s}details.fold[open]>summary::before{transform:rotate(90deg)}
 details.fold>summary .small{font-weight:400}
 details.fold>.filt{margin:0;padding-top:0}
-/* Avstand og «Flere filtre» i samme kort */
-.filtkort{background:var(--card);border-radius:14px;margin:0 0 12px}.filtkort>.filt,.filtkort>details.fold{background:none;margin:0;border-radius:0}.filtkort>.filt{padding-bottom:4px}.filtkort>details.fold{border-top:1px solid var(--line)}
+/* Alle filtrene i ett kort: avstand, underlag og veitype på én rad som fyller bredden, kategoriene under */
+.filtkort{background:var(--card);border-radius:14px;margin:0 0 12px;padding:12px 14px;display:grid;gap:14px}.filtrad{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.filtrad select{width:100%}
 fieldset.kat{border:0;margin:0;padding:0;min-width:0;flex:1 1 100%}fieldset.kat legend{font-size:13px;color:var(--mute);font-weight:600;padding:0;margin-bottom:4px}fieldset.kat legend .small{font-weight:400}
 fieldset.kat label{display:inline-flex;align-items:center;gap:6px;margin:0 14px 0 0;min-height:44px;color:var(--ink,inherit);font-weight:600;cursor:pointer}fieldset.kat .katinfo{margin:4px 0 0;font-size:14px;color:var(--mute);line-height:1.45;max-width:60ch}fieldset.kat .katinfo b{color:var(--ink)}
 fieldset.kat input{width:20px;height:20px;margin:0;accent-color:var(--acc,#f2c200)}
@@ -112,18 +112,15 @@ fieldset.kat input{width:20px;height:20px;margin:0;accent-color:var(--acc,#f2c20
   <section class="band split">
     <h2 class="sech">Klatringer i nærheten</h2>
     <div class="filtkort">
-    <div class="filt">
-      <label>Avstand<select id="fRad"><option value="5">5 km</option><option value="10">10 km</option><option value="25" selected>25 km</option><option value="50">50 km</option></select></label>
-    </div>
-    <details class="fold"><summary>Flere filtre <span class="small">veitype, underlag, kategori</span></summary>
-    <div class="filt">
-      <label>Veitype<select id="fVei"><option value="ERFKSP?">Alle</option><option value="ERFK">Offentlige veier</option><option value="S">Skogsbilveier</option><option value="P">Private veier</option></select></label>
+    <div class="filtrad">
+      <label>Avstand fra startpunkt<select id="fRad"><option value="5">5 km</option><option value="10">10 km</option><option value="25" selected>25 km</option><option value="50">50 km</option></select></label>
       <label>Underlag<select id="fUnd"><option value="">Alle</option><option value="a">Mest asfalt</option><option value="g">Mest grus</option><option value="u">Ukjent</option></select></label>
+      <label>Veitype<select id="fVei"><option value="ERFKSP?">Alle</option><option value="ERFK">Offentlige veier</option><option value="S">Skogsbilveier</option><option value="P">Private veier</option></select></label>
+    </div>
       <fieldset class="kat" id="fKat"><legend>Kategori <span class="small">(HC er mest krevende, Liten minst)</span></legend>
         <label><input type="checkbox" value="HC" checked>HC</label><label><input type="checkbox" value="1" checked>1</label><label><input type="checkbox" value="2" checked>2</label><label><input type="checkbox" value="3" checked>3</label><label><input type="checkbox" value="4" checked>4</label><label title="Under 80 høydemeter"><input type="checkbox" value="liten">Liten</label>
         <p class="katinfo">Kategorien bestemmes av høydemeterne i klatringen, slik som på Strava (lengde × snittstigning): <b>4</b> over 80 m, <b>3</b> over 160 m, <b>2</b> over 320 m, <b>1</b> over 640 m og <b>HC</b> over 800 m. <b>Liten</b> er under 80 m.</p>
       </fieldset>
-    </div></details>
     </div>
     <details class="fold" id="rFold"><summary>Tid all-out <span class="small" id="rSum">valgfritt: vekt og FTP</span></summary>
     <div class="filt" id="rider">
