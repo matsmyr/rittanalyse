@@ -56,6 +56,8 @@ details.fold>summary::-webkit-details-marker{display:none}
 details.fold>summary::before{content:"▸";transition:transform .15s}details.fold[open]>summary::before{transform:rotate(90deg)}
 details.fold>summary .small{font-weight:400}
 details.fold>.filt{margin:0;padding-top:0}
+fieldset.kat{border:0;margin:0;padding:0;min-width:0;flex:1 1 100%}fieldset.kat legend{font-size:13px;color:var(--mute);font-weight:600;padding:0;margin-bottom:4px}fieldset.kat legend .small{font-weight:400}
+fieldset.kat label{display:inline-flex;align-items:center;gap:6px;margin:0 14px 0 0;min-height:44px;color:var(--ink,inherit);font-weight:600;cursor:pointer}fieldset.kat input{width:20px;height:20px;margin:0;accent-color:var(--acc,#f2c200)}
 #status{margin:8px 0 0}
 .lukk{display:none}
 /* Mobil: klatringskortet vises som et ark nederst først når man trykker på en klatring */
@@ -82,7 +84,7 @@ details.fold>.filt{margin:0;padding-top:0}
       <div id="map" role="application" aria-label="Kart med klatringer. Bruk knappen Velg startpunkt for å flytte startpunktet."></div>
       <p class="small" id="status">Laster …</p>
       <div class="mapbar">
-        <span class="leg"><i style="background:var(--asf)"></i>Asfalt</span><span class="leg"><i style="background:var(--gru)"></i>Grus</span><span class="leg"><i style="background:var(--ukj)"></i>Ukjent underlag</span><span>Tykkere linje = høyere kategori</span>
+        <span class="leg"><i style="background:var(--asf)"></i>Asfalt</span><span class="leg"><i style="background:var(--gru)"></i>Grus</span><span class="leg"><i style="background:var(--ukj)"></i>Ukjent underlag</span><span>Tykkere linje = mer krevende kategori</span>
       </div>
     </div>
     <div class="board" id="detail" aria-live="polite">
@@ -106,7 +108,9 @@ details.fold>.filt{margin:0;padding-top:0}
     <div class="filt">
       <label>Veitype<select id="fVei"><option value="ERFKSP?">Alle</option><option value="ERFK">Offentlige veier</option><option value="S">Skogsbilveier</option><option value="P">Private veier</option></select></label>
       <label>Underlag<select id="fUnd"><option value="">Alle</option><option value="a">Mest asfalt</option><option value="g">Mest grus</option><option value="u">Ukjent</option></select></label>
-      <label>Kategori<select id="fKat"><option value="4">Kat. 4 og større</option><option value="3">Kat. 3 og større</option><option value="0">Alle, også små</option></select></label>
+      <fieldset class="kat" id="fKat"><legend>Kategori <span class="small">(HC er mest krevende, Liten minst)</span></legend>
+        <label><input type="checkbox" value="HC" checked>HC</label><label><input type="checkbox" value="1" checked>1</label><label><input type="checkbox" value="2" checked>2</label><label><input type="checkbox" value="3" checked>3</label><label><input type="checkbox" value="4" checked>4</label><label title="Under 80 høydemeter"><input type="checkbox" value="liten">Liten</label>
+      </fieldset>
     </div></details>
     <details class="fold" id="rFold"><summary>Tid all-out <span class="small" id="rSum">valgfritt: vekt og FTP</span></summary>
     <div class="filt" id="rider">
@@ -131,7 +135,7 @@ details.fold>.filt{margin:0;padding-top:0}
       <li><b>Veier og dekke:</b> NVDB, Statens vegvesen (NLOD). Veibitene settes sammen på to måter: langs samme vegnummer, og gjennom kryss der veien fortsetter rettest, uansett nummer og navn (prinsippet om «god fortsettelse», Thomson og Richardson 1999, ICA-konferansen). Klatringer fra begge tas med, og der de overlapper, beholdes den største. Klatringer finnes i begge retninger.</li>
       <li><b>Kryss</b> <span class="tag">antakelse</span>: strekningen fortsetter bare gjennom et kryss hvis knekken er under 45 grader. Fortsetter veien med samme nummer eller navn, regnes knekken 30 grader mindre. En bakke som svinger skarpt i et kryss, blir derfor delt.</li>
       <li><b>Høyde:</b> Kartverkets nasjonale høydemodell (DTM) i 10 m rutenett (CC BY 4.0), med punkt hvert 25. m langs veien, jevnet ut over ±50 m.</li>
-      <li><b>Klatring:</b> minst 500 m og 3 % i snitt, eller lange slake klatringer (minst 2 %) som når kat. 4. Kategori som på Strava: lengde (m) × snittstigning (%) over 8 000 = kat. 4, 16 000 = kat. 3, 32 000 = kat. 2, 64 000 = kat. 1, 80 000 = HC.</li>
+      <li><b>Klatring:</b> minst 500 m og 3 % i snitt, eller lange slake klatringer (minst 2 %) som når kat. 4. Kategori som på Strava, der 1 er mer krevende enn 4 og HC («hors catégorie») mest krevende: lengde (m) × snittstigning (%) over 8 000 = kat. 4, 16 000 = kat. 3, 32 000 = kat. 2, 64 000 = kat. 1, 80 000 = HC. Det tilsvarer omtrent 80, 160, 320, 640 og 800 høydemeter. Klatringer under kat. 4 kalles «liten».</li>
       <li><b>Bruer og tunneler</b> <span class="tag">antakelse</span>: der veiens egen høyde i NVDB avviker mer enn 4 m fra terrenget, regnes en rett linje mellom endene.</li>
       <li><b>Underlag:</b> NVDB har dekke for de fleste riks- og fylkesveier, men sjelden for kommunale, private og skogsbilveier. Der brukes underlaget fra OpenStreetMap (© OpenStreetMap-bidragsytere, ODbL, hentet via <a href="https://overturemaps.org">Overture Maps</a>) på nærmeste vei som går samme vei, innen 12 m og 30 grader <span class="tag">antakelse</span>. Mangler begge, står det «ukjent».</li>
       <li><b>Luftlinje:</b> avstanden er målt i rett linje fra punktet du valgte til bunnen av klatringen, ikke langs veien.</li>
@@ -226,12 +230,12 @@ function tidFor(c){const key=`${R.kg}|${R.ftp}|${R.bkg}|${R.bike}`;if(TK!==key){
   let Pw=KF(600),t=T(Pw);for(let i=0;i<12;i++){const Pn=KF(Math.max(60,t));if(Math.abs(Pn-Pw)<.5){Pw=Pn;break}Pw=(Pw+Pn)/2;t=T(Pw)}t=T(Pw);
   c.T=t;c.P=Pw;D_ID[c.id]=[t,Pw]}
 let D_ID={};
-function apply(){if(!IX||!P)return;const rkm=+$('#fRad').value,v=$('#fVei').value,u=$('#fUnd').value,k=+$('#fKat').value,s=$('#fSort').value;
+function apply(){if(!IX||!P)return;const rkm=+$('#fRad').value,v=$('#fVei').value,u=$('#fUnd').value,k=new Set([...document.querySelectorAll('#fKat input:checked')].map(x=>x.value)),s=$('#fSort').value;
   const all=keysFor(P,rkm).flatMap(key=>cache[key]||[]);
   all.forEach(c=>c.dk=km(P,c.s));
   const ok=rytterKlar();
   all.forEach(c=>{if(ok)tidFor(c);else c.T=c.P=0});
-  list=all.filter(c=>c.dk<=rkm&&v.includes(c.k)&&(!u||und(c)===u)&&(k===0||(k===4?rank[c.c]>=1:rank[c.c]>=2)));
+  list=all.filter(c=>c.dk<=rkm&&v.includes(c.k)&&(!u||und(c)===u)&&k.has(c.c));
   list.sort((a,b)=>s==='dk'?a.dk-b.dk:s==='T'?(a.T||1e9)-(b.T||1e9):b[s]-a[s]);
   $('#status').textContent=all.length||Object.keys(IX.ruter).length?(list.length?`${nf(list.length)} klatringer innen ${rkm} km fra punktet du valgte.`:keysFor(P,rkm).length?'Ingen klatringer passer filtrene her.':'Ingen data her ennå. Foreløpig dekker Segmentsøk Innlandet, Oslo og Akershus.'):'';
   const show=list.slice(0,200);
