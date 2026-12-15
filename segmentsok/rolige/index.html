@@ -81,7 +81,7 @@ nav.visning a[aria-current]{background:var(--asph);color:#f4f4f0}
       <li><b>Trafikk:</b> årsdøgntrafikk (ÅDT) og andel lange kjøretøy fra NVDB, Statens vegvesen (NLOD). ÅDT finnes for riks- og fylkesveier, men sjelden for kommunale veier.</li>
       <li><b>Grenser</b> <span class="tag">antakelse</span>: rolig opptil 500, middels 500–2 000 og travel over 2 000 kjøretøy i døgnet. Minst 25 % lange kjøretøy gir ett hakk opp. Sykkelhåndboka fra Statens vegvesen (V122) bruker også trafikkmengde og fart når den vurderer om sykkel kan gå i blandet trafikk, men grensene her er våre egne.</li>
       <li><b>Kommunale veier uten trafikktall</b> <span class="tag">antakelse</span>: regnes som rolige når fartsgrensen er 60 eller lavere, ellers som middels. I sentrum kan derfor travle gater se rolige ut. Riks- og fylkesveier uten trafikktall regnes som travle. Private veier og skogsbilveier regnes som rolige, men kan ha bom eller være stengt for sykkel.</li>
-      <li><b>Underlag:</b> NVDB har dekke for de fleste riks- og fylkesveier, men sjelden for kommunale, private og skogsbilveier. Der brukes underlaget fra OpenStreetMap (© OpenStreetMap-bidragsytere, ODbL, hentet via <a href="https://overturemaps.org">Overture Maps</a>) på nærmeste vei som går samme vei, innen 12 m og 30 grader <span class="tag">antakelse</span>. Mangler begge, regnes skogsbilveier og veier som OpenStreetMap kaller «track» (traktorvei, skogsvei) som grus, merket «antatt» <span class="tag">antakelse</span>: av slike veier der underlaget er kjent, er 94–96 % grus. Ellers står det «ukjent». Hver veibit får ett underlag, det som dekker mest av den.</li>
+      <li><b>Underlag:</b> NVDB har dekke for de fleste riks- og fylkesveier, men sjelden for kommunale, private og skogsbilveier. Der brukes underlaget fra OpenStreetMap (© OpenStreetMap-bidragsytere, ODbL, hentet via <a href="https://overturemaps.org">Overture Maps</a>) på nærmeste vei som går samme vei, innen 12 m og 30 grader <span class="tag">antakelse</span>. Mangler begge, regnes skogsbilveier og veier som OpenStreetMap kaller «track» (traktorvei, skogsvei) som grus, merket «antatt» <span class="tag">antakelse</span>: av slike veier der underlaget er kjent, er 94–96 % grus. Boliggater i OpenStreetMap uten underlag regnes som asfalt, merket «antatt» <span class="tag">antakelse</span>: av boliggatene der underlaget er kjent, er 85 % asfalt. Ellers står det «ukjent». Hver veibit får ett underlag, det som dekker mest av den.</li>
       <li><b>Fartsgrense</b> og <b>gang- og sykkelveier:</b> NVDB, Statens vegvesen (NLOD).</li>
       <li><b>Kart:</b> © Kartverket. Kartvisning med <a href="https://leafletjs.com/">Leaflet</a> (BSD-lisens).</li>
     </ul>
@@ -95,7 +95,7 @@ nav.visning a[aria-current]{background:var(--asph);color:#f4f4f0}
 <script>
 const $=s=>document.querySelector(s);
 const COL={r:'#f2c200',m:'#e07000',t:'#7a1010'},W={r:3.5,m:3.5,t:4},NAVN={r:'Rolig',m:'Middels',t:'Travel'};
-const UND={a:'Asfalt',g:'Grus',G:'Grus (antatt)',u:'Ukjent'},uk=x=>x==='G'?'g':(x||'u');
+const UND={a:'Asfalt',A:'Asfalt (antatt)',g:'Grus',G:'Grus (antatt)',u:'Ukjent'},uk=x=>x==='G'?'g':x==='A'?'a':(x||'u');
 const KAT={E:'Europavei',R:'Riksvei',F:'Fylkesvei',K:'Kommunal vei',P:'Privat vei',S:'Skogsbilvei'};
 const nf=(x,d=0)=>x.toLocaleString('nb-NO',{maximumFractionDigits:d,minimumFractionDigits:d});
 const MINZ=10;
