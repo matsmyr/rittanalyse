@@ -29,6 +29,9 @@ FLIS_M = 10_000      # høydefliser på 10 x 10 km
 OPPLOSNING_M = 10    # 10 m rutenett (DTM10-nivå)
 OVERTURE = "https://overturemaps-us-west-2.s3.amazonaws.com/"
 OVERTURE_UTGAVE = "2026-11-18.0"  # se https://docs.overturemaps.org/release-calendar/
+# fylkesnummer fra 2024
+FYLKER = ["3", "11", "15", "18", "31", "32", "33", "34", "39", "40", "42", "46", "50", "55", "56"]
+OSM_CELLE = 0.25     # OSM hentes bare i ruter (grader) som har vei fra NVDB
 OSM_UTEN = {"footway", "path", "cycleway", "steps", "pedestrian", "bridleway", "sidewalk", "crosswalk"}
 
 
@@ -94,7 +97,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ut", default=None)
     ap.add_argument("--fylke", default=None, help="fylkesnummer, f.eks. 34 for Innlandet, eller flere med komma: 3,32")
+    ap.add_argument("--norge", action="store_true", help="hele Norge (alle fylker samlet, så veier over fylkesgrensene henger sammen)")
     a = ap.parse_args()
+    if a.norge:
+        a.fylke = ",".join(FYLKER)
+        a.ut = a.ut or os.path.expanduser("~/segdata/norge")
     ut = Path(a.ut or os.path.expanduser("~/segdata/" + ("fylke" + a.fylke.replace(",", "_") if a.fylke else "kongsvinger")))
     ut.mkdir(parents=True, exist_ok=True)
 
@@ -162,7 +169,14 @@ def main():
     print("4/4 Veier med underlag fra OpenStreetMap (via Overture Maps)")
     t = Transformer.from_crs(25833, 4326, always_xy=True)
     hj = [t.transform(x, y) for x in (xmin, xmax) for y in (ymin, ymax)]
-    hent_osm(ut / "osm", (min(p[0] for p in hj), min(p[1] for p in hj), max(p[0] for p in hj), max(p[1] for p in hj)))
+    # ruter på 0,25 x 0,25 grader med vei, så store områder (hele landet) ikke drar med seg nabolandene
+    celler = set()
+    for x, y in fliser:
+        for dx in (0, FLIS_M):
+            for dy in (0, FLIS_M):
+                lon, lat = t.transform(x + dx, y + dy)
+                celler.add((math.floor(lon / OSM_CELLE), math.floor(lat / OSM_CELLE)))
+    hent_osm(ut / "osm", (min(p[0] for p in hj), min(p[1] for p in hj), max(p[0] for p in hj), max(p[1] for p in hj)), celler)
 
 
 class _HttpFil(io.RawIOBase):
@@ -206,7 +220,7 @@ class _HttpFil(io.RawIOBase):
         return len(d)
 
 
-def hent_osm(mappe, bbox):
+def hent_osm(mappe, bbox, celler=None):
     """Henter veier med underlag (road_surface) fra Overture Maps sine transportdata.
 
     Overture er OpenStreetMap-veier i Parquet-format på Amazon S3 (ODbL). Vi leser bare de
@@ -224,6 +238,18 @@ def hent_osm(mappe, bbox):
         raise SystemExit(f"Fant ingen Overture-filer for utgaven {OVERTURE_UTGAVE}.")
     x0, y0, x1, y1 = bbox
     n_veier = 0
+
+    def treffer(bx0, by0, bx1, by1):
+        if bx0 > x1 or bx1 < x0 or by0 > y1 or by1 < y0:
+            return False
+        if celler is None:
+            return True
+        i0, i1 = math.floor(max(bx0, x0) / OSM_CELLE), math.floor(min(bx1, x1) / OSM_CELLE)
+        j0, j1 = math.floor(max(by0, y0) / OSM_CELLE), math.floor(min(by1, y1) / OSM_CELLE)
+        if (i1 - i0 + 1) * (j1 - j0 + 1) > 4000:
+            return True
+        return any((i, j) in celler for i in range(i0, i1 + 1) for j in range(j0, j1 + 1))
+
     for fi, (nokkel, size) in enumerate(filer):
         fil = mappe / f"{fi:03d}.json"
         if fil.exists():
@@ -235,13 +261,13 @@ def hent_osm(mappe, bbox):
         for g in range(md.num_row_groups):
             rg = md.row_group(g)
             st = lambda p: rg.column(ix[p]).statistics
-            if st("bbox.xmin").min <= x1 and st("bbox.xmax").max >= x0 and st("bbox.ymin").min <= y1 and st("bbox.ymax").max >= y0:
+            if treffer(st("bbox.xmin").min, st("bbox.ymin").min, st("bbox.xmax").max, st("bbox.ymax").max):
                 grupper.append(g)
         veier = []
         for g in grupper:
             for r in pf.read_row_group(g, columns=["subtype", "class", "road_surface", "geometry", "bbox"]).to_pylist():
                 b = r["bbox"]
-                if r["subtype"] != "road" or r["class"] in OSM_UTEN or b["xmin"] > x1 or b["xmax"] < x0 or b["ymin"] > y1 or b["ymax"] < y0:
+                if r["subtype"] != "road" or r["class"] in OSM_UTEN or not treffer(b["xmin"], b["ymin"], b["xmax"], b["ymax"]):
                     continue
                 und = [[u["value"]] + (list(u["between"]) if u.get("between") else [0, 1]) for u in (r["road_surface"] or [])]
                 g_ = from_wkb(r["geometry"])

@@ -1,0 +1,49 @@
+# Publiserer nettsiden: koden fra main + Segmentsøk-dataene fra grenen segmentsok-data.
+# Dataene ligger i en egen gren som overskrives ved hver ny kjøring, så repoet ikke fylles
+# med gamle kopier. Krever at GitHub Pages bruker «GitHub Actions» som kilde.
+name: Publiser nettsiden
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publiser:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Hent koden (main)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: side
+      - name: Hent Segmentsøk-dataene
+        uses: actions/checkout@v4
+        with:
+          ref: segmentsok-data
+          path: data
+      - name: Sett sammen
+        run: |
+          rm -rf side/.git side/.github
+          mkdir -p side/segmentsok
+          cp -r data/segmentsok/data side/segmentsok/data
+          touch side/.nojekyll
+          ls side/segmentsok/data | head
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: side
+      - id: deploy
+        uses: actions/deploy-pages@v4

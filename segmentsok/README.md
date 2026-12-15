@@ -6,7 +6,12 @@ Finner klatringer i veinettet og viser dem på kart. Dekker foreløpig Innlandet
 2. `python3 pipeline/finn_klatringer.py --data ~/segdata/fylke34` (og `~/segdata/fylke3_32`) – setter sammen veiene, legger på høyde og underlag og finner klatringene. Underlaget kommer fra NVDB, og fra OpenStreetMap der NVDB mangler det. `--uten-osm` gir bare NVDB, til sammenligning.
 3. `python3 pipeline/lag_ruter.py ~/segdata/fylke34/klatringer.json ~/segdata/fylke3_32/klatringer.json data` – deler klatringene i kartruter som siden laster etter behov.
 
-Uten `--fylke` hentes 50 km rundt Kongsvinger (piloten). Nedlastingen kan avbrytes og startes igjen.
+4. `sh segmentsok/pipeline/publiser_data.sh "kort beskrivelse"` (fra roten av repoet) – legger `data/` ut på grenen `segmentsok-data` som én commit som erstatter den forrige, og starter publiseringen.
+
+Nedlastingen kan avbrytes og startes igjen. `--norge` henter alle fylkene samlet (~/segdata/norge), så veier over fylkesgrensene henger sammen. Uten `--fylke` eller `--norge` hentes 50 km rundt Kongsvinger (piloten).
+
+## Hvor dataene ligger
+Klatringsdataene ligger ikke i `main`, men på grenen `segmentsok-data`. Den har bare én commit, som byttes ut hver gang, så repoet ikke fylles med gamle kopier (hele Norge er ~100 MB). Koden og endringene i den ligger i `main` som vanlig. Workflowen `.github/workflows/pages.yml` henter begge og publiserer siden. For å teste lokalt: kjør pipelinen, eller hent dataene med `git fetch origin segmentsok-data && git archive origin/segmentsok-data segmentsok/data | tar -x` (mappen er ignorert av git).
 
 Krever Python 3 med `requests`, `numpy`, `rasterio`, `pyproj`, `pyarrow` og `shapely`.
 
