@@ -14,9 +14,9 @@ label{display:inline-flex;gap:6px;align-items:center}
 <p>Fargen viser hvor mye trafikk det er på veien, ut fra årsdøgntrafikk (ÅDT) og fartsgrense i NVDB. Trykk på en vei for å se tallene.</p></header>
 <div id="map"></div>
 <div class="leg">
-<span><i style="background:#0b4fa8;height:7px"></i>Rolig</span>
-<span><i style="background:#e69f00"></i>Middels</span>
-<span><i style="background:#8a8f94;height:3px"></i>Travel</span>
+<span><i style="background:#f2c200;height:7px"></i>Rolig</span>
+<span><i style="background:#e07000"></i>Middels</span>
+<span><i style="background:#7a1010;height:5px"></i>Travel</span>
 <span><i style="background:repeating-linear-gradient(90deg,#15191c 0 2px,transparent 2px 6px)"></i>Gang- og sykkelvei</span>
 <label><input type="checkbox" id="ps" checked>Vis private veier og skogsbilveier</label>
 </div>
@@ -24,7 +24,7 @@ label{display:inline-flex;gap:6px;align-items:center}
 <script>
 const map=L.map('map',{preferCanvas:true}).setView([60.19,12.0],11);
 L.tileLayer('https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png',{maxZoom:18,attribution:'© Kartverket · veidata NVDB, Statens vegvesen (NLOD)'}).addTo(map);
-const COL={r:'#0b4fa8',m:'#e69f00',t:'#8a8f94'},W={r:5,m:3.5,t:2.5},KAT={E:'Europavei',R:'Riksvei',F:'Fylkesvei',K:'Kommunal vei',P:'Privat vei',S:'Skogsbilvei'};
+const COL={r:'#f2c200',m:'#e07000',t:'#7a1010'},W={r:5,m:4,t:3.5},KAT={E:'Europavei',R:'Riksvei',F:'Fylkesvei',K:'Kommunal vei',P:'Privat vei',S:'Skogsbilvei'};
 const lag=L.layerGroup().addTo(map);let D;
 function tegn(){lag.clearLayers();const ps=document.getElementById('ps').checked;
  D.gs.forEach(g=>L.polyline(g,{color:'#15191c',weight:2,dashArray:'2 4',opacity:.9}).addTo(lag));
