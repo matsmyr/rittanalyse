@@ -1,0 +1,24 @@
+/* Fullskjerm for kartet i Segmentsøk (klatringer og rolige veier).
+   Kartet legges over hele vinduet (fungerer også på iPhone, som mangler fullskjerm for nettsider).
+   Filtrene flyttes inn i et panel oppå kartet, og kortet for valgt klatring/vei vises oppå kartet når noe er valgt. */
+body.fullkart{overflow:hidden}
+body.fullkart #map{position:fixed!important;inset:0;width:auto;height:100vh;height:100dvh;border-radius:0;z-index:900}
+.leaflet-container button.fullknapp{width:44px;height:44px;display:grid;place-items:center;padding:0;border-radius:8px;border:2px solid rgba(0,0,0,.3);background:#fff;color:#15191c;cursor:pointer}
+.leaflet-container button.fullknapp svg{width:22px;height:22px}
+#kartpanel{display:none}
+body.fullkart #kartpanel{display:block;position:fixed;z-index:950;top:10px;left:66px;width:min(440px,calc(100vw - 76px));max-height:calc(100dvh - 20px);overflow:auto;background:var(--paper,#fff);border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.3)}
+#kartpanel>button{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 14px;border:0;background:none;font:700 15px Barlow,system-ui,sans-serif;color:var(--ink,#15191c);cursor:pointer;text-align:left}
+#kartpanel>button::before{content:"▸";transition:transform .15s}
+#kartpanel.apen>button::before{transform:rotate(90deg)}
+#kartpanel .innhold{display:none;padding:0 14px 12px}
+#kartpanel.apen .innhold{display:grid;gap:4px}
+#kartpanel .innhold>*{margin:0}
+#kartpanel .filtkort{padding:0;background:none}
+/* Kortet for valgt klatring/vei: til høyre på PC, som ark nederst på mobil */
+body.fullkart #detail{display:none}
+body.fullkart #detail.open{display:grid;position:fixed;z-index:1000;top:64px;right:10px;width:min(420px,calc(100vw - 20px));max-height:calc(100dvh - 74px);overflow:auto;box-shadow:0 4px 24px rgba(0,0,0,.4)}
+body.fullkart #detail .lukk{display:block;position:absolute;top:12px;right:12px;font:600 15px Barlow,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:0;background:#f4f4f0;color:#15191c;cursor:pointer}
+body.fullkart #detail h2{padding-right:84px}
+@media(max-width:900px){
+  body.fullkart #detail.open{top:auto;bottom:0;left:0;right:0;width:auto;max-height:55dvh;border-radius:16px 16px 0 0}
+}

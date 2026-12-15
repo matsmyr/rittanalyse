@@ -108,8 +108,11 @@ def klasse(kat, adt, fart):
     return "t"
 
 
-def underlag(sid, s0, s1, pts, dekke, osm):
-    """'a' (asfalt), 'g' (grus) eller 'u' (ukjent) for en veibit."""
+def underlag(sid, s0, s1, pts, dekke, osm, kat=""):
+    """'a' (asfalt), 'g' (grus), 'G' (antatt grus) eller 'u' (ukjent) for en veibit.
+
+    Antatt grus (antakelse): skogsbilveier, og veier der nærmeste OSM-vei er en «track» uten
+    oppgitt underlag. Av skogsbilveiene og track-veiene som har underlag, er 94–96 % grus."""
     lengde = {"asfalt": 0.0, "grus": 0.0}
     for d in dekke:
         for a, b, typ, _ in d.get(sid, ()):
@@ -119,7 +122,7 @@ def underlag(sid, s0, s1, pts, dekke, osm):
     if lengde["asfalt"] or lengde["grus"]:
         return "a" if lengde["asfalt"] >= lengde["grus"] else "g"
     if not osm or len(pts) < 2:
-        return "u"
+        return "G" if kat == "S" else "u"
     # OSM i tre punkter langs biten (25, 50 og 75 %), flertallet avgjør
     stemmer = collections.Counter()
     for f in (0.25, 0.5, 0.75):
@@ -132,9 +135,9 @@ def underlag(sid, s0, s1, pts, dekke, osm):
             if v:
                 stemmer[v] += 1
                 break
-    if not stemmer:
-        return "u"
-    return "a" if stemmer["asfalt"] >= stemmer["grus"] else "g"
+    if stemmer["asfalt"] or stemmer["grus"]:
+        return "a" if stemmer["asfalt"] >= stemmer["grus"] else "g"
+    return "G" if stemmer["spor"] or kat == "S" else "u"
 
 
 def main():
@@ -147,7 +150,7 @@ def main():
     ADT = indeks(a.adt, ["ÅDT, total", "ÅDT, andel lange kjøretøy", "År, gjelder for"])
     FART = indeks(a.fart, ["Fartsgrense"])
     dekke = [les_dekke(os.path.expanduser(f)) for f in a.dekke.split(",") if f]
-    osm = [OsmUnderlag(os.path.expanduser(m)) for m in a.osm.split(",") if m]
+    osm = [OsmUnderlag(os.path.expanduser(m), spor=True) for m in a.osm.split(",") if m]
     und = collections.Counter()
     ruter = collections.defaultdict(lambda: {"v": [], "g": []})
     km, sett = collections.Counter(), set()
@@ -162,7 +165,7 @@ def main():
         c = klasse(kat, adt, fart)
         km[c] += o.get("lengde", 0) / 1000
         pts = punkter(o["geometri"]["wkt"])
-        u = underlag(sid, s0, s1, pts, dekke, osm)
+        u = underlag(sid, s0, s1, pts, dekke, osm, kat)
         und[u] += o.get("lengde", 0) / 1000
         ll = [(la, lo) for lo, la in (T.transform(x, y) for x, y in dp(pts))]
         m = ll[len(ll) // 2]

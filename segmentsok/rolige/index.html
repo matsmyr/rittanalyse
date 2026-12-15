@@ -6,6 +6,7 @@
 <title>Rolige veier – Segmentsøk – Utholden</title>
 <link rel="stylesheet" href="../lib/leaflet/leaflet.css">
 <link rel="stylesheet" href="../../felles/utholden.css">
+<link rel="stylesheet" href="../fullskjerm.css">
 <link rel="icon" type="image/svg+xml" href="../../felles/ikoner/segmentsok.svg">
 <style>
 /* Segmentsøk, visningen «Rolige veier»: kartet farget etter trafikk. Samme oppsett som klatringene:
@@ -15,10 +16,6 @@
 .grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
 #map{height:clamp(380px,62vh,640px);border-radius:16px;z-index:0}
-/* Fullskjerm: kartet legges over hele vinduet (fungerer også på iPhone, som mangler fullskjerm for nettsider) */
-#map.full{position:fixed!important;inset:0;width:auto;height:100vh;height:100dvh;border-radius:0;z-index:900}
-.leaflet-container button.fullknapp{width:44px;height:44px;display:grid;place-items:center;padding:0;border-radius:8px;border:2px solid rgba(0,0,0,.3);background:#fff;color:#15191c;cursor:pointer}
-.leaflet-container button.fullknapp svg{width:22px;height:22px}
 .leaflet-container{font:13px Barlow,system-ui,sans-serif}
 .mapbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:8px 0 0;font-size:14px;color:var(--mute)}
 .leg{display:inline-flex;align-items:center}
@@ -36,6 +33,7 @@
 nav.visning{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:var(--card);margin:6px 0 0}
 nav.visning a{padding:10px 16px;border-radius:9px;font-weight:700;text-decoration:none;color:var(--ink);min-height:24px}
 nav.visning a[aria-current]{background:var(--asph);color:#f4f4f0}
+.lukk{display:none}
 .src{max-width:80ch}.src li{margin:0 0 8px}
 </style>
 </head>
@@ -67,6 +65,7 @@ nav.visning a[aria-current]{background:var(--asph);color:#f4f4f0}
       <div class="mapbar"><label><input type="checkbox" id="fPS">Vis private veier og skogsbilveier</label></div>
     </div>
     <div class="board" id="detail" aria-live="polite">
+      <button type="button" class="lukk" id="lukk">Lukk</button>
       <h2 id="dTitle">Trykk på en vei</h2>
       <p class="small" id="dSub">Da ser du trafikken og fartsgrensen der.</p>
       <div class="facts" id="dFacts"></div>
@@ -82,7 +81,7 @@ nav.visning a[aria-current]{background:var(--asph);color:#f4f4f0}
       <li><b>Trafikk:</b> årsdøgntrafikk (ÅDT) og andel lange kjøretøy fra NVDB, Statens vegvesen (NLOD). ÅDT finnes for riks- og fylkesveier, men sjelden for kommunale veier.</li>
       <li><b>Grenser</b> <span class="tag">antakelse</span>: rolig opptil 500, middels 500–2 000 og travel over 2 000 kjøretøy i døgnet. Minst 25 % lange kjøretøy gir ett hakk opp. Sykkelhåndboka fra Statens vegvesen (V122) bruker også trafikkmengde og fart når den vurderer om sykkel kan gå i blandet trafikk, men grensene her er våre egne.</li>
       <li><b>Kommunale veier uten trafikktall</b> <span class="tag">antakelse</span>: regnes som rolige når fartsgrensen er 60 eller lavere, ellers som middels. I sentrum kan derfor travle gater se rolige ut. Riks- og fylkesveier uten trafikktall regnes som travle. Private veier og skogsbilveier regnes som rolige, men kan ha bom eller være stengt for sykkel.</li>
-      <li><b>Underlag:</b> NVDB har dekke for de fleste riks- og fylkesveier, men sjelden for kommunale, private og skogsbilveier. Der brukes underlaget fra OpenStreetMap (© OpenStreetMap-bidragsytere, ODbL, hentet via <a href="https://overturemaps.org">Overture Maps</a>) på nærmeste vei som går samme vei, innen 12 m og 30 grader <span class="tag">antakelse</span>. Mangler begge, står det «ukjent». Hver veibit får ett underlag, det som dekker mest av den.</li>
+      <li><b>Underlag:</b> NVDB har dekke for de fleste riks- og fylkesveier, men sjelden for kommunale, private og skogsbilveier. Der brukes underlaget fra OpenStreetMap (© OpenStreetMap-bidragsytere, ODbL, hentet via <a href="https://overturemaps.org">Overture Maps</a>) på nærmeste vei som går samme vei, innen 12 m og 30 grader <span class="tag">antakelse</span>. Mangler begge, regnes skogsbilveier og veier som OpenStreetMap kaller «track» (traktorvei, skogsvei) som grus, merket «antatt» <span class="tag">antakelse</span>: av slike veier der underlaget er kjent, er 94–96 % grus. Ellers står det «ukjent». Hver veibit får ett underlag, det som dekker mest av den.</li>
       <li><b>Fartsgrense</b> og <b>gang- og sykkelveier:</b> NVDB, Statens vegvesen (NLOD).</li>
       <li><b>Kart:</b> © Kartverket. Kartvisning med <a href="https://leafletjs.com/">Leaflet</a> (BSD-lisens).</li>
     </ul>
@@ -92,21 +91,17 @@ nav.visning a[aria-current]{background:var(--asph);color:#f4f4f0}
 <footer class="band small"><p><b>Personvern:</b> alt regnes ut i nettleseren din, og ingenting du legger inn sendes noe sted.</p></footer>
 
 <script src="../lib/leaflet/leaflet.js"></script>
+<script src="../fullskjerm.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const COL={r:'#f2c200',m:'#e07000',t:'#7a1010'},W={r:3.5,m:3.5,t:4},NAVN={r:'Rolig',m:'Middels',t:'Travel'};
-const UND={a:'Asfalt',g:'Grus',u:'Ukjent'};
+const UND={a:'Asfalt',g:'Grus',G:'Grus (antatt)',u:'Ukjent'},uk=x=>x==='G'?'g':(x||'u');
 const KAT={E:'Europavei',R:'Riksvei',F:'Fylkesvei',K:'Kommunal vei',P:'Privat vei',S:'Skogsbilvei'};
 const nf=(x,d=0)=>x.toLocaleString('nb-NO',{maximumFractionDigits:d,minimumFractionDigits:d});
 const MINZ=10;
 const map=L.map('map',{zoomControl:true,preferCanvas:true}).setView([60.19,12.0],11);
 L.tileLayer('https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png',{maxZoom:18,attribution:'© <a href="https://www.kartverket.no/">Kartverket</a> · veidata NVDB, Statens vegvesen · underlag delvis © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
-// Fullskjerm-knapp (Esc lukker)
-const IKON_UT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>',IKON_INN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>';
-let fullB;
-function fullskjerm(on){const m=document.getElementById('map');m.classList.toggle('full',on);document.body.style.overflow=on?'hidden':'';fullB.innerHTML=on?IKON_INN:IKON_UT;fullB.setAttribute('aria-label',on?'Lukk fullskjerm':'Vis kartet i fullskjerm');fullB.title=on?'Lukk fullskjerm (Esc)':'Fullskjerm';map.invalidateSize()}
-map.addControl(new (L.Control.extend({options:{position:'topleft'},onAdd(){fullB=L.DomUtil.create('button','fullknapp');fullB.type='button';fullB.innerHTML=IKON_UT;fullB.setAttribute('aria-label','Vis kartet i fullskjerm');fullB.title='Fullskjerm';L.DomEvent.disableClickPropagation(fullB);fullB.addEventListener('click',()=>fullskjerm(!document.getElementById('map').classList.contains('full')));return fullB}}))());
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('map').classList.contains('full'))fullskjerm(false)});
+fullskjerm(map,['.mapbar']);
 // To lag i hver sin rute (pane): mørk kant under alle linjene, farge over, så skjøtene ikke blir perler.
 map.createPane('kant').style.zIndex=410;map.createPane('farge').style.zIndex=420;map.createPane('klikk').style.zIndex=430;
 const rK=L.canvas({pane:'kant'}),rF=L.canvas({pane:'farge'}),rC=L.canvas({pane:'klikk'});
@@ -116,6 +111,7 @@ const lag=L.layerGroup().addTo(map);let hl=null,IX=null;const cache={},tegnet={}
 function dekod(s){const out=[];let i=0,la=0,lo=0;while(i<s.length){for(const k of [0,1]){let b,sh=0,r=0;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);const d=r&1?~(r>>1):r>>1;if(k)lo+=d;else la+=d}out.push([la/1e5,lo/1e5])}return out}
 
 function vis(v,ll){
+  $('#detail').classList.add('open');
   if(hl)map.removeLayer(hl);
   hl=L.layerGroup([L.polyline(ll,{renderer:rC,color:'#15191c',weight:11,opacity:.85,interactive:false}),L.polyline(ll,{renderer:rC,color:'#fff',weight:8,interactive:false}),L.polyline(ll,{renderer:rC,color:COL[v[0]],weight:5,interactive:false})]).addTo(map);
   const [c,k,adt,fart,lange]=v;
@@ -136,7 +132,7 @@ function oppdater(){
   Promise.all(mangler.map(k=>fetch('../data/rolig/ruter/'+k+'.json').then(r=>r.json()).then(d=>{cache[k]=d}))).then(()=>{
     ks.forEach(k=>{if(tegnet[k]||!cache[k])return;tegnet[k]=1;const d=cache[k];
       d.g.forEach(s=>L.polyline(dekod(s),{renderer:rF,color:'#15191c',weight:2,dashArray:'2 5',opacity:.9,interactive:false}).addTo(lag));
-      ['t','m','r'].forEach(c=>d.v.forEach(v=>{if(v[0]!==c||(!ps&&(v[1]==='P'||v[1]==='S'))||!us.has(v[6]||'u'))return;const ll=dekod(v[5]);
+      ['t','m','r'].forEach(c=>d.v.forEach(v=>{if(v[0]!==c||(!ps&&(v[1]==='P'||v[1]==='S'))||!us.has(uk(v[6])))return;const ll=dekod(v[5]);
         const smal=v[1]==='P'||v[1]==='S',w=smal?2:W[c];
         L.polyline(ll,{renderer:rK,color:'#15191c',weight:w+2,opacity:.45,interactive:false}).addTo(lag);
         L.polyline(ll,{renderer:rF,color:COL[c],weight:w,opacity:1,interactive:false}).addTo(lag);
@@ -147,6 +143,7 @@ function oppdater(){
 fetch('../data/rolig/indeks.json').then(r=>r.json()).then(d=>{IX=d;oppdater()}).catch(()=>{$('#status').textContent='Kunne ikke laste oversikten over data.'});
 map.on('moveend',oppdater);
 $('#fPS').addEventListener('change',tegn);
+$('#lukk').addEventListener('click',()=>{$('#detail').classList.remove('open');if(hl){map.removeLayer(hl);hl=null}});
 document.querySelectorAll('#fUnd input').forEach(x=>x.addEventListener('change',tegn));
 </script>
 </body>
