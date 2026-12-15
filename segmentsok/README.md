@@ -8,7 +8,7 @@ python3 pipeline/hent_data.py --norge                 # ~3 timer, ~15 GB i ~/seg
 python3 pipeline/del_blokker.py ~/segdata/norge        # blokker på 80 x 80 km med 35 km buffer
 for b in ~/segdata/norge/blokker/*/; do python3 pipeline/finn_klatringer.py --data $b --prosesser 3; done
 python3 pipeline/lag_ruter.py ~/segdata/norge/blokker/*/klatringer.json data
-sh pipeline/publiser_data.sh "Hele Norge"           # fra roten av repoet: ../segmentsok/...
+cd .. && sh segmentsok/pipeline/publiser_data.sh "Hele Norge"   # fra roten av repoet
 ```
 Blokkene trengs fordi hele landet ikke får plass i minnet på én gang (Innlandet alene bruker ~6 GB).
 
