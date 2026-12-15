@@ -86,7 +86,7 @@ fieldset.lock{border:0;padding:0;margin:0;min-width:0;display:grid;gap:12px}
 <header class="band top">
   <p class="kick"><i aria-hidden="true"></i><a href="../">Utholden</a><span class="sl" aria-hidden="true">/</span>Lagplanlegger <span class="tag">kommer</span></p>
   <h1>Tidsestimat og <em>rulleplan</em> for lag</h1>
-  <p>For lagledere i landeveissykling. Legg inn rytterne og velg rittet og målet. Du får estimert tid for laget, belastningen for hver rytter og forslag til rekkefølge i rulla. Forslagene er forslag – du kjenner rytterne best.</p>
+  <p>For lagledere i landeveissykling. Legg inn rytterne og velg rittet og målet. Du får estimert tid for laget, belastningen for hver rytter og forslag til rekkefølge i rulla. Du kjenner rytterne best, så bruk forslagene som et utgangspunkt.</p>
   <p class="small"><b>Personvern:</b> alt regnes ut i nettleseren din. Ingenting du legger inn sendes noe sted, og siden henter ingenting fra internett etter at den er lastet. Laget lagres bare i denne nettleseren.</p>
 </header>
 
@@ -106,7 +106,7 @@ fieldset.lock{border:0;padding:0;margin:0;min-width:0;display:grid;gap:12px}
 <main class="band cols">
   <section class="card" aria-labelledby="h-lag"><fieldset class="lock" disabled>
     <h2 id="h-lag">Laget</h2>
-    <p class="small" id="sampleNote">Eksempellag – bytt ut med deres egne ryttere. Maks 30.</p>
+    <p class="small" id="sampleNote">Eksempellag. Bytt ut med deres egne ryttere. Maks 30.</p>
     <div class="scroll"><table class="team"><thead><tr><th>Navn</th><th class="n">Vekt kg</th><th class="n">FTP W</th><th class="n">W/kg</th><th>Data</th><th class="bk">Sykkel kg</th><th title="Ligger i halen bak rulla">Hale</th><th></th></tr></thead><tbody id="teamBody"></tbody><tfoot id="teamFoot"></tfoot></table></div>
     <div class="row"><button class="btn" id="addR">+ Legg til rytter</button><button class="btn" id="clearT">Tøm laget</button></div>
     <details id="dCode"><summary>Legg inn rytter med profilkode fra Rittplanleggeren</summary>
@@ -203,7 +203,7 @@ fieldset.lock{border:0;padding:0;margin:0;min-width:0;display:grid;gap:12px}
   <div class="tp" role="tabpanel" id="p-fase" aria-labelledby="t-fase" hidden>
     <div class="card" aria-labelledby="h-fase">
       <h2 id="h-fase">Forslag underveis</h2>
-      <p class="small">Fri rulle er utgangspunktet. For lange klatringer vises hvilken W/kg de fremste bør holde. Er laget ujevnt, kan det foreslås å låse rulla – huk av for å ta forslaget med i planen og på rittkortet.</p>
+      <p class="small">Fri rulle er utgangspunktet. For lange klatringer vises hvilken W/kg de fremste bør holde. Er laget ujevnt, kan det foreslås å låse rulla. Huk av for å ta forslaget med i planen og på rittkortet.</p>
       <div id="phases"></div>
     </div>
 
@@ -211,7 +211,7 @@ fieldset.lock{border:0;padding:0;margin:0;min-width:0;display:grid;gap:12px}
   <div class="tp" role="tabpanel" id="p-form" aria-labelledby="t-form" hidden>
     <div class="card" aria-labelledby="h-form">
       <h2 id="h-form">Formasjoner</h2>
-      <p class="small">Samme lag, mål og innstillinger – bare formasjonen er byttet. Estimert sluttid.</p>
+      <p class="small">Samme lag, mål og innstillinger, bare med en annen formasjon. Estimert sluttid.</p>
       <div class="scroll"><table><thead><tr><th>Formasjon</th><th class="n">Sluttid</th><th class="n">Lagets snitt W</th><th>Setter farten</th></tr></thead><tbody id="formCmp"></tbody></table></div>
       <p class="small">Obs: Én rekke kommer ofte ut raskt i modellen fordi de bakerste i en lang rekke får mye le, og fordi svake kan la være å dra. I praksis blir lukene ofte større, og sammenligningen er ikke kalibrert mot ekte ritt ennå.</p>
     </div>
@@ -233,7 +233,7 @@ fieldset.lock{border:0;padding:0;margin:0;min-width:0;display:grid;gap:12px}
 </section>
 
 <section class="band src">
-  <details><summary><h2 style="display:inline">Modeller og kilder</h2>&nbsp;<span class="small">– hva beregningene bygger på</span></summary>
+  <details><summary><h2 style="display:inline">Modeller og kilder</h2>&nbsp;<span class="small">Hva beregningene bygger på</span></summary>
   <p>Merking: <span class="tag">forskning</span> bygger på fagfellevurderte studier, <span class="tag">typiske verdier</span> er vanlige verdier uten god studie bak, <span class="tag">antakelse</span> er en forenkling vi har valgt. Samme motor som i Rittplanleggeren, utvidet med formasjoner.</p>
   <ol>
     <li><b>Effekt og fart</b> <span class="tag">forskning</span> – luftmotstand, rullemotstand, stigning og tap i drivverket etter Martin mfl. (1998). Lufttetthet fra temperatur og høyde. <a href="https://doi.org/10.1123/jab.14.3.276">Martin mfl., J Appl Biomech 1998</a></li>
@@ -242,13 +242,13 @@ fieldset.lock{border:0;padding:0;margin:0;min-width:0;display:grid;gap:12px}
     <li><b>Hvem du ligger bak</b> <span class="tag">forskning</span> + <span class="tag">antakelse</span> – le-effekten blir større bak en større rytter. Vi skalerer reduksjonen med forholdet mellom CdA til rytteren foran og din egen, begrenset til ±15 %. <a href="https://repository.tudelft.nl/file/File_7e650993-ccaf-4507-833d-12c46306b375">TU Delft, målinger ute (Ring of Fire)</a></li>
     <li><b>Fordel av en rytter bak deg</b> <span class="tag">forskning</span> – den som fører får også litt lavere luftmotstand når noen ligger tett bak: 2,6 % med én og opptil 3,1 % med flere. En større rytter bak hjelper mer. Vi bruker 2,8 %, skalert med størrelsen på den bak. <a href="https://doi.org/10.1051/epn/2013102">Blocken mfl., Europhysics News 2013</a></li>
     <li><b>Halen</b> <span class="tag">forskning</span> + <span class="tag">antakelse</span> – le-effekten avtar med avstand: rundt 54 % lavere luftmotstand helt tett og fortsatt rundt 40 % med 2 m luke. Vi trekker fra 13 % av le-effekten per meter ut over 0,3 m. Halen ligger i to rekker og tar ikke føring. <a href="https://repository.tudelft.nl/file/File_4964d5db-0cc3-44d7-8f26-a3387ea7ee87">Oversikt i TU Delft-studie (Kawamura 1953)</a></li>
-    <li><b>Formasjonene</b> <span class="tag">antakelse</span> – rulle: alle tar føringer, men svakere kan hoppe over noen (ned til halvparten av en jevn andel) slik at sterkere tar flere (opptil 50 % mer); fartsrekka går litt fortere (4 % mer luftmotstand fremst); den fremste i hvilerekka går litt saktere og er delvis i le av fartsrekka (80 % av full luftmotstand). Én rekke: sterke ryttere kan dra lenger, svakere kortere eller ikke i det hele tatt. Føringstiden per rytter er andelen av tiden foran (på flate partier) ganget med antall i rekka og valgt snittlengde; den som slipper seg bakover er i vinden (90 %). To rekker: de to fremste er i vinden og må holde lagets fart i hele vakta (x minutter); det sjekkes mot hva de klarer i så lang tid.</li>
+    <li><b>Formasjonene</b> <span class="tag">antakelse</span> – rulle: alle tar føringer, men svakere kan hoppe over noen (ned til halvparten av en jevn andel) slik at sterkere tar flere (opptil 50 % mer); fartsrekka går litt fortere (4 % mer luftmotstand fremst); den fremste i hvilerekka går litt saktere og er delvis i le av fartsrekka (80 % av full luftmotstand). Én rekke: sterke ryttere kan dra lenger, svakere kortere eller ikke i det hele tatt. Føringstiden per rytter er andelen av tiden foran (på flate partier) ganget med antall i rekka og valgt snittlengde; den som slipper seg bakover er i vinden (90 %). To rekker: de to fremste er i vinden og må holde lagets fart i hele vakta (flere minutter); det sjekkes mot hva de klarer i så lang tid.</li>
     <li><b>Ujevn belastning</b> <span class="tag">antakelse</span> + <span class="tag">typiske verdier</span> – en føring koster mer enn snittwatten sier, fordi kroppen tåler jevn belastning best. Vi regner belastningen som en normalisert effekt (som NP, der hard innsats teller mer enn lett): korte føringer i rulle jevnes nesten helt ut (15 %), føringer på én rekke etter valgt snittlengde (60 sek ≈ 85 %, kortere teller mindre), og vakter på flere minutter i to rekker fullt. <a href="https://www.trainingpeaks.com/learn/articles/normalized-power-intensity-factor-training-stress/">Coggan, normalisert effekt (ikke fagfellevurdert)</a></li>
-    <li><b>Lagets fart</b> <span class="tag">antakelse</span> – laget holder sammen. På hver bit av løypa er farten den høyeste der alle holder seg innenfor det de tåler. Det betyr at den som er mest presset, bestemmer farten – typisk i bakker.</li>
+    <li><b>Lagets fart</b> <span class="tag">antakelse</span> – laget holder sammen. På hver bit av løypa er farten den høyeste der alle holder seg innenfor det de tåler. Det betyr at den som er mest presset, bestemmer farten, typisk i bakker.</li>
     <li><b>Hva hver rytter tåler</b> <span class="tag">forskning</span> + <span class="tag">antakelse</span> – samme kraftkurve som Rittplanleggeren: med profilkode fra tidligere ritt og kraftverdier, ellers fra FTP med en typisk helning og et spenn. Kraften faller etter mye arbeid (holdbarhet). <a href="https://doi.org/10.1007/s00421-025-05885-0">Systematisk oversikt 2025</a></li>
     <li><b>Pacing</b> <span class="tag">forskning</span> + <span class="tag">antakelse</span> – laget legger mer kraft i motbakkene (7 % per prosent stigning, mellom 55 og 135 % av snittet). <a href="https://doi.org/10.1080/02640410600944709">Atkinson mfl. 2007</a></li>
     <li><b>Anbefalt intensitet</b> <span class="tag">antakelse</span> – 100 % er det modellen mener rytterne tåler. Vi anbefaler litt margin på lange ritt (1 prosentpoeng per time over 4 timer, maks 6) og når de fleste bare har FTP (2 prosentpoeng).</li>
-    <li><b>Forslag underveis</b> <span class="tag">antakelse</span> – lang klatring: Strava-kategori 3 eller tyngre, eller mer enn 5 minutter. Lang utforkjøring: mer enn 3 minutter over 50 km/t. Låst rulle foreslås bare i klatringer av kategori 3 eller tyngre, og bare når laget er ujevnt (beste rytter har minst 20 % mer W/kg i bakken – eller i utforkjøring 20 % mer vekt per luftmotstand – enn den svakeste) og det ikke koster mer enn 10 sekunder på hele rittet. Modellen viser at le betyr lite i bratte bakker, så gevinsten er jevnt tempo og at de tunge slipper føringer.</li>
+    <li><b>Forslag underveis</b> <span class="tag">antakelse</span> – lang klatring: Strava-kategori 3 eller tyngre, eller mer enn 5 minutter. Lang utforkjøring: mer enn 3 minutter over 50 km/t. Låst rulle foreslås bare i klatringer av kategori 3 eller tyngre, og bare når laget er ujevnt (beste rytter har minst 20 % mer W/kg i bakken enn den svakeste, eller i utforkjøring 20 % mer vekt per luftmotstand) og det ikke koster mer enn 10 sekunder på hele rittet. Modellen viser at le betyr lite i bratte bakker, så gevinsten er jevnt tempo og at de tunge slipper føringer.</li>
     <li><b>Vind</b> <span class="tag">antakelse</span> – værmeldingen gjelder 10 m høyde; ved rytterne bruker vi 65 % etter en vanlig logaritmisk vindprofil over åpent terreng.</li>
     <li><b>Sprekker</b> <span class="tag">antakelse</span> – en rytter regnes som sprukket når snittwatten så langt i rittet blir høyere enn det rytteren tåler for så lang tid. Laget fortsetter uten rytteren.</li>
   </ol>
@@ -543,22 +543,22 @@ function findPhases(R,sg,sgC,formAt,e){const out=[];if(R.length<3)return out;
 let editing=false,snap=null,dirty=false;
 function setEdit(on){editing=on;$$('fieldset.lock').forEach(f=>f.disabled=!on);$('#editBar').classList.toggle('on',on);$('#cancelBtn').hidden=!on;
   $('#editBtn').textContent=on?'Lagre og beregn':'Lås opp for endringer';
-  $('#editMsg').textContent=on?'Du endrer laget og rittet. Ingenting regnes ut før du lagrer – resultatene viser forrige beregning.':'Laget og rittet er låst. Lås opp for å gjøre endringer.'}
+  $('#editMsg').textContent=on?'Du endrer laget og rittet. Ingenting regnes ut før du lagrer. Resultatene viser forrige beregning.':'Laget og rittet er låst. Lås opp for å gjøre endringer.'}
 $('#editBtn').addEventListener('click',()=>{if(!editing){snap=JSON.stringify(st);dirty=false;setEdit(true)}else{setEdit(false);if(dirty){$('#status').textContent='Regner …';clearTimeout(timer);timer=setTimeout(run,30)}}});
 $('#cancelBtn').addEventListener('click',()=>{if(snap)st=JSON.parse(snap);setEdit(false);renderTeam(true);sync();dirty=false});
-let timer=null;function recalc(){if(editing){dirty=true;$('#editMsg').textContent='Ulagrede endringer – trykk «Lagre og beregn» når du er ferdig.';return}clearTimeout(timer);$('#status').textContent='Regner …';timer=setTimeout(run,350)}
+let timer=null;function recalc(){if(editing){dirty=true;$('#editMsg').textContent='Ulagrede endringer. Trykk «Lagre og beregn» når du er ferdig.';return}clearTimeout(timer);$('#status').textContent='Regner …';timer=setTimeout(run,350)}
 function run(){save();renderTeam();const t0=performance.now();const r=compute();
   if(!r){$('#verdict').textContent='Legg inn minst én rytter med vekt og FTP.';$('#kpis').innerHTML='';$('#status').textContent='';return}
   LAST=r;r.view=st.view==='goal'&&r.goalOn?'goal':'est';showMain(r);intUI();
-  $('#status').textContent=`${fmt(r.dist/1000,0)} km · ca. ${Math.round(r.climbM)} høydemeter · ${r.R.length} ryttere · regnet på ${fmt((performance.now()-t0)/1000,1)} s`;
-  clearTimeout(run.t2);run.t2=setTimeout(()=>{if(LAST!==r)return;const t1=performance.now();analyses(r);$('#status').textContent+=` + ${fmt((performance.now()-t1)/1000,1)} s for sammenligninger`},30)}
+  $('#status').textContent=`${fmt(r.dist/1000,0)} km · ca. ${Math.round(r.climbM)} høydemeter · ${r.R.length} ryttere`;
+  clearTimeout(run.t2);run.t2=setTimeout(()=>{if(LAST!==r)return;analyses(r)},30)}
 const freeTxt=()=>({rulle:'Fri rulle',rekke:'Vanlig rotasjon på én rekke',to:'Vanlig rotasjon i to rekker'}[st.form]||'Fri rulle');
 const pullTxt=t=>!isFinite(t)?'–':t<8?'hopper over':`${Math.round(t/5)*5} s`;
 function loadCls(x){return x>1.03?'bad':x>.97?'mid':''}
 function loadTxt(x){return x>1.03?'bad':x>.97?'warn':'ok'}
 function showMain(r){const{R,estF,goalF,pause,dist}=r,useG=r.view==='goal',P=useG?goalF:estF,ld=P.ld,tot=P.t+pause,wide=r.eHi.t-r.eLo.t>=180,off=r.estF.t-r.est.t;
   const prob=r.goalOn?R.map((x,i)=>i).filter(i=>r.goalF.ld[i]>1.03):[],edge=r.goalOn?R.map((x,i)=>i).filter(i=>r.goalF.ld[i]>.97&&r.goalF.ld[i]<=1.03):[];
-  let v=`Med dette laget er estimatet <em>${hm(r.estF.t+pause)}</em>${wide?` (sannsynlig spenn ${hm(r.eLo.t+off+pause)}–${hm(r.eHi.t+off+pause)})`:''} – ${kmh(dist/r.estF.t)} km/t i snitt.`;
+  let v=`Med dette laget er estimatet <em>${hm(r.estF.t+pause)}</em>${wide?` (sannsynlig spenn ${hm(r.eLo.t+off+pause)}–${hm(r.eHi.t+off+pause)})`:''}, med ${kmh(dist/r.estF.t)} km/t i snitt.`;
   if(r.goalOn){if(r.goal.fail)v+=` Målet på <em>${hm(r.Tg)}</em> er ikke mulig med denne løypa og maks fart nedover.`;
     else if(!prob.length&&!edge.length)v+=` Målet på <em>${hm(r.Tg)}</em> ser realistisk ut for alle.`;
     else if(!prob.length)v+=` Målet på <em>${hm(r.Tg)}</em> er på grensen for ${names(R,edge)}.`;
@@ -567,7 +567,7 @@ function showMain(r){const{R,estF,goalF,pause,dist}=r,useG=r.view==='goal',P=use
   // hvem setter farten
   const bind=R.map(()=>0);P.Pes.forEach((row,j)=>{let b=-1,mx=0;row.forEach((p,i)=>{if(!(p>=0))return;const c=(useG?r.goal:r.est).lam*(useG?r.goal:r.est).C[i]*r.sg[j].pf,x=p/c;if(x>mx){mx=x;b=i}});if(b>=0&&mx>.995)bind[b]+=r.sg[j].L});
   const bx=bind.map((m,i)=>[m,i]).filter(x=>x[0]>1000).sort((a,b)=>b[0]-a[0]).slice(0,3);
-  let vn=bx.length?`Setter farten: ${bx.map(([m,i])=>`${esc(R[i].name)} (${fmt(m/1000,0)} km)`).join(', ')} – her er rytteren på grensen, og laget må vente. `:'';
+  let vn=bx.length?`Setter farten: ${bx.map(([m,i])=>`${esc(R[i].name)} (${fmt(m/1000,0)} km)`).join(', ')}. Her er rytteren på grensen, og laget må vente. `:'';
   if(r.acc.length)vn+=`Planen bruker ${r.acc.length} forslag underveis. `;
   if(st.int==null)vn+=`Intensitet ${Math.round(r.sc*100)} % (anbefalt).`;
   $('#vnote').innerHTML=vn;
@@ -626,12 +626,12 @@ function scenarios(r){const{R,sgC,Tg}=r,pause=r.pause+(r.estF.t-r.est.t);const c
   if(prob.length&&!r.goal.fail){const{res,drop}=crack(r.mkP(sgC),r.goal.lam,r.goal.C,r.est.lam,r.est.C);const cr=Object.entries(drop).map(([i,j])=>[+i,sgC[j].x]).sort((a,b)=>a[1]-b[1]);
     rows.push(`<tr><td>Satse aggressivt på ${hm(Tg)}</td><td class="n">${hm(res.t+pause)}</td><td>${cr.length?cr.slice(0,3).map(([i,x])=>`<span class="bad">${esc(R[i].name)}</span> sprekker ca. km ${fmt(x/1000,0)}`).join(', ')+(cr.length>3?` og ${cr.length-3} til`:''):'Ingen'}</td><td>${cr.length?`Resten fortsetter i et tempo de tåler og er i mål ${res.t+pause<=Tg+30?'på målet':`${ms(res.t+pause-Tg)} etter målet`}. Grovt anslag.`:'Alle holder.'}</td></tr>`)}
   $('#scen').innerHTML=rows.join('');
-  $('#scenIntro').innerHTML=prob.length?`Med målet ${hm(Tg)} blir det for tøft for ${prob.length>3?`${prob.length} av ${R.length} ryttere – da er det målet som er for høyt, ikke enkeltryttere`:names(R,prob)}. Her er hva de ulike valgene gir. Sluttidene for alternativene er regnet på en forenklet løype og justert til estimatet over, så de er omtrentlige.`:`Målet ${hm(Tg)} ser ut til å holde for hele laget. Tabellen viser marginene.`}
+  $('#scenIntro').innerHTML=prob.length?`Med målet ${hm(Tg)} blir det for tøft for ${prob.length>3?`${prob.length} av ${R.length} ryttere. Da er det målet som er for høyt, ikke enkeltryttere`:names(R,prob)}. Her er hva de ulike valgene gir. Sluttidene for alternativene er regnet på en forenklet løype og justert til estimatet over, så de er omtrentlige.`:`Målet ${hm(Tg)} ser ut til å holde for hele laget. Tabellen viser marginene.`}
 
 // ---------- rekkefølge og forslag ----------
 function ordUI(r){const{R}=r,F0=r.F0;$$('#sOrd button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.ordMode));
   const own=st.ordMode==='own',list=F0.mem.concat(F0.hale);
-  $('#ordHelp').innerHTML=own?'Flytt rytterne med pilene. Planen bruker din rekkefølge, og tallet under viser hva den koster mot forslaget.':(F0.eff==='rulle'||F0.eff==='to'?'Rekkefølgen i rulla går i ring: hver rytter ligger alltid bak den samme. Forslaget er regnet fram – det legger de mest pressede bak større ryttere, der le-effekten er størst.':'På én rekke betyr rekkefølgen lite – sterke drar lenger, svakere kortere.');
+  $('#ordHelp').innerHTML=own?'Flytt rytterne med pilene. Planen bruker din rekkefølge, og tallet under viser hva den koster mot forslaget.':(F0.eff==='rulle'||F0.eff==='to'?'Rekkefølgen i rulla går i ring: hver rytter ligger alltid bak den samme. Forslaget legger de mest pressede bak større ryttere, der le-effekten er størst.':'På én rekke betyr rekkefølgen lite. Sterke drar lenger, svakere kortere.');
   $('#ordList').innerHTML=list.map((i,k)=>{const h=F0.hale.includes(i);return`<li class="${h?'hale':''}"><span class="n" style="min-width:24px">${h?'H':k+1}</span><span class="nm">${esc(R[i].name)} <span class="small">${fmt(R[i].kg,0)} kg · ${fmt(R[i].ftp/R[i].kg,1)} W/kg${h?' · halen':''}</span></span>${own&&!h?`<button class="btn s" data-up="${R[i].id}" aria-label="Flytt ${esc(R[i].name)} opp" ${k===0?'disabled':''}>↑</button><button class="btn s" data-dn="${R[i].id}" aria-label="Flytt ${esc(R[i].name)} ned" ${k===F0.mem.length-1?'disabled':''}>↓</button>`:''}</li>`}).join('');
   // sammenligning: forslag / din / samlet etter vekt
   const{sgC}=r,pause=r.pause+(r.estF.t-r.est.t),cmp=[];const est=o=>estimate({...r.mkP(sgC),formAt:planFor(R,o)},r.sc).t;
@@ -639,11 +639,11 @@ function ordUI(r){const{R}=r,F0=r.F0;$$('#sOrd button').forEach(b=>b.setAttribut
     cmp.push(`<tr><td>Forslaget</td><td class="n">${hm(tS+pause)}</td></tr>`);
     if(own)cmp.push(`<tr><td>Din rekkefølge</td><td class="n">${hm(tO+pause)} <span class="small">(${tO>=tS?'+':'−'}${ms(tO-tS)})</span></td></tr>`);
     cmp.push(`<tr><td>Tunge i én ende, lette i den andre</td><td class="n">${hm(tK+pause)} <span class="small">(${tK>=tS?'+':'−'}${ms(tK-tS)})</span></td></tr>`);
-    $('#ordCmp').innerHTML=`<table><tbody>${cmp.join('')}</tbody></table><p class="small">Forskjellene kommer av hvem som ligger bak hvem (større ryttere gir mer le) og at den som fører får litt hjelp av rytteren bak. De er ofte små – ta gjerne hensyn til erfaring og hvem som sykler godt sammen.</p>`}
+    $('#ordCmp').innerHTML=`<table><tbody>${cmp.join('')}</tbody></table><p class="small">Forskjellene kommer av hvem som ligger bak hvem (større ryttere gir mer le) og at den som fører får litt hjelp av rytteren bak. De er ofte små, så ta gjerne hensyn til erfaring og hvem som sykler godt sammen.</p>`}
   else $('#ordCmp').innerHTML=''}
 function phaseUI(r){const{R,phases}=r;if(!phases.length){$('#phases').innerHTML='<p>Ingen lange klatringer eller utforkjøringer. La rulla gå.</p>';return}
   $('#phases').innerHTML=phases.map(ph=>{const c=ph.type==='climb',head=`km ${fmt(ph.x0/1000,0)}–${fmt(ph.x1/1000,0)}: ${c?`lang klatring${ph.cat?` (kat. ${ph.cat})`:''}, ${fmt(ph.len/1000,1)} km, ${fmt(ph.g*100,1)} %`:`lang utforkjøring, ${fmt(ph.len/1000,1)} km`}`;
-    if(!ph.lock)return`<div class="note" style="display:grid;gap:4px"><b>${head}</b><span>${c?`${freeTxt()}. Den som leder holder ca. <b>${fmt(ph.wkg,1)} W/kg</b> – da holder tempoet seg innenfor det alle tåler.`:ph.capped?`${freeTxt()}. Farten er begrenset av maks fart nedover (${st.vmax} km/t) det meste av veien, så det spiller liten rolle hvem som leder.`:'${freeTxt()}. Laget er jevnt nok til at alle kan ta føringer.'}</span><span class="small">Ca. ${ms(ph.tFree)} på strekningen.</span></div>`;
+    if(!ph.lock)return`<div class="note" style="display:grid;gap:4px"><b>${head}</b><span>${c?`${freeTxt()}. Den som leder holder ca. <b>${fmt(ph.wkg,1)} W/kg</b>. Da holder tempoet seg innenfor det alle tåler.`:ph.capped?`${freeTxt()}. Farten er begrenset av maks fart nedover (${st.vmax} km/t) det meste av veien, så det spiller liten rolle hvem som leder.`:'${freeTxt()}. Laget er jevnt nok til at alle kan ta føringer.'}</span><span class="small">Ca. ${ms(ph.tFree)} på strekningen.</span></div>`;
     const nm=names(R,ph.S),dt=ph.gain;
     return`<label class="note" style="display:grid;gap:4px;cursor:pointer"><span><input type="checkbox" data-acc="${ph.key}" ${st.accept[ph.key]?'checked':''}> <b>${head}</b></span>
       <span>${c?`Forslag: lås rulla med ${nm} foran. De styrer tempoet og holder maks ca. <b>${fmt(ph.wkg,1)} W/kg</b> (${ph.fw.map(([i,w])=>`${esc(R[i].name)} ${Math.round(w)} W`).join(', ')}), så de tyngste ikke kjøres i stykker. Resten ligger i le og tar ikke føring.`:`Forslag: la de tunge dra – ${nm} foran, resten i le. De lette har vanskeligere for å holde farten i front.`}</span>
@@ -726,7 +726,7 @@ $('#addR').addEventListener('click',()=>{if(st.team.length>=MAXR)return;st.team.
   const ins=document.querySelectorAll('#teamBody tr:last-child input');ins[0]&&(ins[0].focus(),ins[0].select())});
 $('#clearT').addEventListener('click',()=>{st.team=[];st.sample=false;renderTeam(true);recalc()});
 $('#copyT').addEventListener('click',async()=>{const txt=JSON.stringify(st.team.map(({name,kg,ftp,bike,prof,hale})=>({name,kg,ftp,bike,prof,hale})));
-  try{await navigator.clipboard.writeText(txt);$('#copyMsg').textContent='Kopiert.'}catch(e){$('#pasteT').value=txt;$('#copyMsg').textContent='Kunne ikke kopiere – teksten står i feltet under.'}});
+  try{await navigator.clipboard.writeText(txt);$('#copyMsg').textContent='Kopiert.'}catch(e){$('#pasteT').value=txt;$('#copyMsg').textContent='Kunne ikke kopiere. Teksten står i feltet under.'}});
 $('#loadT').addEventListener('click',()=>{try{const a=JSON.parse($('#pasteT').value);if(!Array.isArray(a))throw 0;
   st.team=a.slice(0,MAXR).map(r=>({id:nid(),name:String(r.name||'Rytter').slice(0,40),kg:+r.kg||75,ftp:+r.ftp||250,bike:+r.bike&&+r.bike!==8.5?+r.bike:0,prof:r.prof&&typeof r.prof==='object'?r.prof:null,hale:!!r.hale}));st.sample=false;st.order=[];renderTeam();recalc();$('#pasteMsg').textContent=`Hentet ${st.team.length} ryttere.`}
   catch(e){$('#pasteMsg').textContent='Fant ikke et lag i teksten.'}});
