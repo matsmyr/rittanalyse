@@ -2,18 +2,24 @@
 
 Bruk:
   python3 pipeline/lag_rolige.py UT_MAPPE  VEGLENKER.jsonl[,FLERE] --adt ADT.jsonl[,..] --fart FART.jsonl[,..] --gs GS.jsonl[,..]
+        [--dekke VEGDEKKE.jsonl[,..]] [--osm OSM-MAPPE[,..]]
 
 Klassifisering (antakelse, se «Slik er kartet laget» på siden):
   - ÅDT 500 eller færre = rolig, 501–2000 = middels, over 2000 = travel.
   - Minst 25 % lange kjøretøy gir ett hakk opp.
   - Kommunale veier uten ÅDT: rolig ved fartsgrense 60 eller lavere, ellers middels.
   - Riks- og fylkesveier uten ÅDT: travel. Private veier og skogsbilveier: rolig.
+Underlag: NVDB vegdekke der det finnes, ellers OpenStreetMap på nærmeste vei som går samme vei
+(samme regler som klatringene, se finn_klatringer.py). Mangler begge, er underlaget ukjent.
 Utdata: UT_MAPPE/indeks.json og UT_MAPPE/ruter/<a>_<b>.json, med linjene kodet som
 Google-polylinjer (5 desimaler).
 """
 import argparse, collections, json, math, os
 from pathlib import Path
 from pyproj import Transformer
+import sys
+sys.path.insert(0, str(Path(__file__).parent))
+from finn_klatringer import les_dekke, OsmUnderlag
 
 DLAT, DLON = 0.1, 0.2          # rutestørrelse i grader
 TOL = 6.0                       # forenkling i meter (Douglas–Peucker)
@@ -102,13 +108,47 @@ def klasse(kat, adt, fart):
     return "t"
 
 
+def underlag(sid, s0, s1, pts, dekke, osm):
+    """'a' (asfalt), 'g' (grus) eller 'u' (ukjent) for en veibit."""
+    lengde = {"asfalt": 0.0, "grus": 0.0}
+    for d in dekke:
+        for a, b, typ, _ in d.get(sid, ()):
+            ov = min(b, s1) - max(a, s0)
+            if ov > 0 and typ in lengde:
+                lengde[typ] += ov
+    if lengde["asfalt"] or lengde["grus"]:
+        return "a" if lengde["asfalt"] >= lengde["grus"] else "g"
+    if not osm or len(pts) < 2:
+        return "u"
+    # OSM i tre punkter langs biten (25, 50 og 75 %), flertallet avgjør
+    stemmer = collections.Counter()
+    for f in (0.25, 0.5, 0.75):
+        i = min(len(pts) - 2, int(f * (len(pts) - 1)))
+        (x0, y0), (x1, y1) = pts[i], pts[i + 1]
+        L = math.hypot(x1 - x0, y1 - y0) or 1e-9
+        x, y = (x0 + x1) / 2, (y0 + y1) / 2
+        for o in osm:
+            v = o(x, y, (x1 - x0) / L, (y1 - y0) / L)
+            if v:
+                stemmer[v] += 1
+                break
+    if not stemmer:
+        return "u"
+    return "a" if stemmer["asfalt"] >= stemmer["grus"] else "g"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("ut"); ap.add_argument("veglenker")
     ap.add_argument("--adt", required=True); ap.add_argument("--fart", required=True); ap.add_argument("--gs", required=True)
+    ap.add_argument("--dekke", default="", help="vegdekke.jsonl fra hent_data.py (komma for flere)")
+    ap.add_argument("--osm", default="", help="osm-mapper fra hent_data.py (komma for flere)")
     a = ap.parse_args()
     ADT = indeks(a.adt, ["ÅDT, total", "ÅDT, andel lange kjøretøy", "År, gjelder for"])
     FART = indeks(a.fart, ["Fartsgrense"])
+    dekke = [les_dekke(os.path.expanduser(f)) for f in a.dekke.split(",") if f]
+    osm = [OsmUnderlag(os.path.expanduser(m)) for m in a.osm.split(",") if m]
+    und = collections.Counter()
     ruter = collections.defaultdict(lambda: {"v": [], "g": []})
     km, sett = collections.Counter(), set()
     for o in linjer(a.veglenker):
@@ -121,10 +161,13 @@ def main():
         fart = f[0] if f else None
         c = klasse(kat, adt, fart)
         km[c] += o.get("lengde", 0) / 1000
-        ll = [(la, lo) for lo, la in (T.transform(x, y) for x, y in dp(punkter(o["geometri"]["wkt"])))]
+        pts = punkter(o["geometri"]["wkt"])
+        u = underlag(sid, s0, s1, pts, dekke, osm)
+        und[u] += o.get("lengde", 0) / 1000
+        ll = [(la, lo) for lo, la in (T.transform(x, y) for x, y in dp(pts))]
         m = ll[len(ll) // 2]
         key = f"{math.floor(m[0] / DLAT)}_{math.floor(m[1] / DLON)}"
-        ruter[key]["v"].append([c, kat, adt[0] if adt else None, fart, (adt[1] if adt else None), kode(ll)])
+        ruter[key]["v"].append([c, kat, adt[0] if adt else None, fart, (adt[1] if adt else None), kode(ll), u])
     for o in linjer(a.gs):
         ll = [(la, lo) for lo, la in (T.transform(x, y) for x, y in dp(punkter(o["geometri"]["wkt"])))]
         m = ll[len(ll) // 2]
@@ -137,6 +180,7 @@ def main():
     (ut / "indeks.json").write_text(json.dumps({"dlat": DLAT, "dlon": DLON, "ruter": {k: len(r["v"]) for k, r in ruter.items()}}, separators=(",", ":")))
     tot = sum(km.values()) or 1
     print(f"{len(ruter)} ruter, " + ", ".join(f"{c}: {v:.0f} km ({v / tot * 100:.0f} %)" for c, v in km.items()))
+    print("underlag: " + ", ".join(f"{u}: {v:.0f} km ({v / tot * 100:.0f} %)" for u, v in und.items()))
 
 
 if __name__ == "__main__":
