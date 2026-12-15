@@ -4,7 +4,7 @@ Bruk:
   python3 pipeline/lag_rolige.py UT_MAPPE  VEGLENKER.jsonl[,FLERE] --adt ADT.jsonl[,..] --fart FART.jsonl[,..] --gs GS.jsonl[,..]
 
 Klassifisering (antakelse, se «Slik er kartet laget» på siden):
-  - ÅDT under 500 = rolig, 500–2000 = middels, over 2000 = travel.
+  - ÅDT 500 eller færre = rolig, 501–2000 = middels, over 2000 = travel.
   - Minst 25 % lange kjøretøy gir ett hakk opp.
   - Kommunale veier uten ÅDT: rolig ved fartsgrense 60 eller lavere, ellers middels.
   - Riks- og fylkesveier uten ÅDT: travel. Private veier og skogsbilveier: rolig.
@@ -93,7 +93,7 @@ def klasse(kat, adt, fart):
         return "r"
     if adt:
         n, lange = adt[0], adt[1] or 0
-        c = "r" if n < 500 else "m" if n <= 2000 else "t"
+        c = "r" if n <= 500 else "m" if n <= 2000 else "t"
         if lange >= 25:
             c = {"r": "m", "m": "t"}.get(c, c)
         return c

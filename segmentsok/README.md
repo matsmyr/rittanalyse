@@ -30,7 +30,7 @@ python3 pipeline/lag_rolige.py data/rolig ~/segdata/fylke34/veglenker.jsonl,~/se
   --fart ~/segdata/rolig_34/fart.jsonl,~/segdata/rolig_3_32/fart.jsonl \
   --gs ~/segdata/rolig_34/gs.jsonl,~/segdata/rolig_3_32/gs.jsonl
 ```
-Regler (antakelser): under 500 kjøretøy i døgnet (ÅDT) = rolig, 500–2 000 = middels, over 2 000 = travel. Minst 25 % lange kjøretøy gir ett hakk travlere. Kommunale veier uten måling: rolig ved fartsgrense 60 eller lavere, ellers middels. Riks- og fylkesveier uten måling: travel. Private veier og skogsbilveier: rolig. Resultatet legges i `data/rolig/` og publiseres sammen med klatringene.
+Regler (antakelser): 500 kjøretøy i døgnet (ÅDT) eller færre = rolig, 501–2 000 = middels, over 2 000 = travel. Minst 25 % lange kjøretøy gir ett hakk travlere. Kommunale veier uten måling: rolig ved fartsgrense 60 eller lavere, ellers middels. Riks- og fylkesveier uten måling: travel. Private veier og skogsbilveier: rolig. Resultatet legges i `data/rolig/` og publiseres sammen med klatringene.
 
 ## Hvor dataene ligger
 Klatringsdataene ligger ikke i `main`, men på grenen `segmentsok-data`. Den har bare én commit, som byttes ut hver gang, så repoet ikke fylles med gamle kopier (hele Norge er ~100 MB). Koden og endringene i den ligger i `main` som vanlig. Workflowen `.github/workflows/pages.yml` henter begge og publiserer siden. For å teste lokalt: kjør pipelinen, eller hent dataene med `git fetch origin segmentsok-data && git archive origin/segmentsok-data segmentsok/data | tar -x` (mappen er ignorert av git).
