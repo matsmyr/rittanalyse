@@ -77,7 +77,7 @@ nav.visning a[aria-current]{background:var(--asph);color:#f4f4f0}
   <section class="band">
     <details><summary><h2 style="display:inline">Slik er kartet laget</h2>&nbsp;<span class="small">Kilder, regler og antakelser</span></summary>
     <ul class="src small">
-      <li><b>Personvern:</b> kartbildene hentes fra Kartverket, og veiene lastes fra denne nettsiden. Ingenting om deg sendes noe sted.</li>
+      <li><b>Personvern:</b> kartbildene hentes fra Kartverket, og veiene lastes fra denne nettsiden. Ingenting om deg sendes noe sted. Kartutsnittet du så på sist, huskes bare i nettleseren din.</li>
       <li><b>Trafikk:</b> årsdøgntrafikk (ÅDT) og andel lange kjøretøy fra NVDB, Statens vegvesen (NLOD). ÅDT finnes for riks- og fylkesveier, men sjelden for kommunale veier.</li>
       <li><b>Grenser</b> <span class="tag">antakelse</span>: rolig opptil 500, middels 500–2 000 og travel over 2 000 kjøretøy i døgnet. Minst 25 % lange kjøretøy gir ett hakk opp. Sykkelhåndboka fra Statens vegvesen (V122) bruker også trafikkmengde og fart når den vurderer om sykkel kan gå i blandet trafikk, men grensene her er våre egne.</li>
       <li><b>Kommunale veier uten trafikktall</b> <span class="tag">antakelse</span>: regnes som rolige når fartsgrensen er 60 eller lavere, ellers som middels. I sentrum kan derfor travle gater se rolige ut. Riks- og fylkesveier uten trafikktall regnes som travle. Private veier og skogsbilveier regnes som rolige, men kan ha bom eller være stengt for sykkel.</li>
@@ -99,7 +99,10 @@ const UND={a:'Asfalt',A:'Asfalt (antatt)',g:'Grus',G:'Grus (antatt)',u:'Ukjent'}
 const KAT={E:'Europavei',R:'Riksvei',F:'Fylkesvei',K:'Kommunal vei',P:'Privat vei',S:'Skogsbilvei'};
 const nf=(x,d=0)=>x.toLocaleString('nb-NO',{maximumFractionDigits:d,minimumFractionDigits:d});
 const MINZ=10;
-const map=L.map('map',{zoomControl:true,preferCanvas:true}).setView([60.19,12.0],11);
+// Første besøk: Oslo. Senere: siste kartutsnitt, lagret bare i denne nettleseren (delt med Klatringer).
+const KART=(()=>{try{return JSON.parse(localStorage.getItem('segmentsok.kart.v1')||'null')||{}}catch(e){return {}}})();
+const map=L.map('map',{zoomControl:true,preferCanvas:true}).setView(KART.c||[59.91,10.75],Math.max(KART.z||12,MINZ+1));
+map.on('moveend',()=>{const c=map.getCenter();KART.c=[+c.lat.toFixed(5),+c.lng.toFixed(5)];KART.z=map.getZoom();try{localStorage.setItem('segmentsok.kart.v1',JSON.stringify(KART))}catch(e){}});
 L.tileLayer('https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png',{maxZoom:18,attribution:'© <a href="https://www.kartverket.no/">Kartverket</a> · veidata NVDB, Statens vegvesen · underlag delvis © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
 fullskjerm(map,['.mapbar']);
 // To lag i hver sin rute (pane): mørk kant under alle linjene, farge over, så skjøtene ikke blir perler.
