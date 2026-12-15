@@ -1,6 +1,16 @@
 # Segmentsøk (arbeidsnavn)
 
-Finner klatringer i veinettet og viser dem på kart. Dekker foreløpig Innlandet, Oslo og Akershus. Rådata lagres utenfor repoet.
+Finner klatringer i veinettet og viser dem på kart. Dekker hele Norge. Rådata lagres utenfor repoet.
+
+## Hele Norge
+```
+python3 pipeline/hent_data.py --norge                 # ~3 timer, ~15 GB i ~/segdata/norge
+python3 pipeline/del_blokker.py ~/segdata/norge        # blokker på 80 x 80 km med 35 km buffer
+for b in ~/segdata/norge/blokker/*/; do python3 pipeline/finn_klatringer.py --data $b --prosesser 3; done
+python3 pipeline/lag_ruter.py ~/segdata/norge/blokker/*/klatringer.json data
+cd .. && sh segmentsok/pipeline/publiser_data.sh "Hele Norge"   # fra roten av repoet
+```
+Blokkene trengs fordi hele landet ikke får plass i minnet på én gang (Innlandet alene bruker ~6 GB).
 
 1. `python3 pipeline/hent_data.py --fylke 34` og `--fylke 3,32` (Oslo og Akershus sammen, så veier over grensen henger sammen) – henter veinett og vegdekke (NVDB), terrenghøyde (Kartverket, 10 m) og veier med underlag fra OpenStreetMap (via Overture Maps, leses rett fra Amazon S3).
 2. `python3 pipeline/finn_klatringer.py --data ~/segdata/fylke34` (og `~/segdata/fylke3_32`) – setter sammen veiene, legger på høyde og underlag og finner klatringene. Underlaget kommer fra NVDB, og fra OpenStreetMap der NVDB mangler det. `--uten-osm` gir bare NVDB, til sammenligning.

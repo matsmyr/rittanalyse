@@ -442,7 +442,7 @@ def _beregn(rng):
     """Finner klatringer på strekningene kj[rng[0]:rng[1]] (kjøres i egne prosesser)."""
     g = _ARB
     kj, H, osm, dekke, til_ll = g["kj"], g["H"], g["osm"], g["dekke"], g["til_ll"]
-    radius, cx, cy = g["radius"], g["cx"], g["cy"]
+    radius, cx, cy, kjerne = g["radius"], g["cx"], g["cy"], g["kjerne"]
     alle, n_bt, km_vei, n_osm = [], 0, 0.0, defaultdict(int)
     for k in kj[rng[0]:rng[1]]:
         # sett sammen punktene, med informasjon om hvilken bit hvert punkt hører til
@@ -500,6 +500,8 @@ def _beregn(rng):
                 bx, by = rp[idx[0], 0], rp[idx[0], 1]
                 if radius and math.hypot(bx - cx, by - cy) > radius:
                     continue
+                if kjerne and not (kjerne[0] <= bx < kjerne[2] and kjerne[1] <= by < kjerne[3]):
+                    continue  # starter utenfor blokkens kjerne (se del_blokker.py)
                 prof = e[i0:i1 + 1]
                 # bratteste 100 m
                 w = max(1, int(round(100 / steg)))
@@ -574,7 +576,8 @@ def main():
     print(f"  {len(kj)} strekninger")
 
     global _ARB
-    _ARB = dict(kj=kj, H=H, osm=osm, dekke=dekke, til_ll=til_ll, radius=radius, cx=cx, cy=cy)
+    _ARB = dict(kj=kj, H=H, osm=osm, dekke=dekke, til_ll=til_ll, radius=radius, cx=cx, cy=cy,
+                kjerne=omr.get("kjerne_utm33"))
     # strekningene er sortert geografisk, så hver bit gjenbruker de samme høydeflisene
     n_bit = max(1, min(200, len(kj) // 500))
     deler = [(len(kj) * j // n_bit, len(kj) * (j + 1) // n_bit) for j in range(n_bit)]

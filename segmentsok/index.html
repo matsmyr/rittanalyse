@@ -85,7 +85,7 @@ fieldset.kat input{width:20px;height:20px;margin:0;accent-color:var(--acc,#f2c20
 <header class="band top">
   <p class="kick"><i aria-hidden="true"></i><a href="../">Utholden</a><span class="sl" aria-hidden="true">/</span>Segmentsøk <span class="tag">test</span></p>
   <h1>Klatringer på <em>kart</em></h1>
-  <p>Trykk i kartet der du vil starte. Foreløpig dekker Segmentsøk Innlandet, Oslo og Akershus.</p>
+  <p>Trykk i kartet der du vil starte. Segmentsøk dekker hele Norge.</p>
 </header>
 <main>
   <section class="band" style="padding-top:0">
@@ -258,7 +258,7 @@ function apply(){if(!IX||!P)return;const rkm=+$('#fRad').value,v=$('#fVei').valu
   all.forEach(c=>{if(ok)tidFor(c);else c.T=c.P=0});
   list=all.filter(c=>c.dk<=rkm&&v.includes(c.k)&&(!u||und(c)===u)&&k.has(c.c));
   list.sort(sorter(ord));visOrd();
-  $('#status').textContent=all.length||Object.keys(IX.ruter).length?(list.length?`${nf(list.length)} klatringer innen ${rkm} km fra punktet du valgte.`:keysFor(P,rkm).length?'Ingen klatringer passer filtrene her.':'Ingen data her ennå. Foreløpig dekker Segmentsøk Innlandet, Oslo og Akershus.'):'';
+  $('#status').textContent=all.length||Object.keys(IX.ruter).length?(list.length?`${nf(list.length)} klatringer innen ${rkm} km fra punktet du valgte.`:keysFor(P,rkm).length?'Ingen klatringer passer filtrene her.':'Ingen klatringer funnet her. Segmentsøk dekker bare Norge.'):'';
   const show=list.slice(0,200);
   $('#count').textContent=list.length>200?`Viser de 200 første av ${nf(list.length)}. Alle vises i kartet.`:'';
   $('#rows').innerHTML=show.map(c=>`<tr data-id="${esc(c.id)}" tabindex="0"${sel===c.id?' class="sel"':''}><td class="w">${nm(c)}${typeTag(c)}</td><td><span class="kdot" style="background:${KCOL[c.c]}"></span>${katTxt(c.c)}</td><td class="n">${c.T?`<b>${ms(c.T)}</b><br><span class="small">${Math.round(c.P)} W</span>`:'–'}</td><td class="n">${nf(c.L/1000,1)} km</td><td class="n">${nf(c.g,1)} %</td><td class="n">${nf(c.m,1)} %</td><td class="n">${nf(c.h)} m</td><td>${esc(undTxt(c))}</td><td class="n">${nf(c.dk,1)} km</td></tr>`).join('')||'<tr><td colspan="9" class="small">Ingen klatringer å vise.</td></tr>';
@@ -295,7 +295,7 @@ function drawProf(){hovAv();const W=ps.clientWidth,H=ps.clientHeight,c=byId(sel)
   for(let i=0;i<p.length-1;i+=k){const j=Math.min(p.length-1,i+k),g=(p[j]-p[i])/((j-i)*st)*100,pts=[];for(let q=i;q<=j;q++)pts.push(`${X(q*st).toFixed(1)},${Y(p[q]).toFixed(1)}`);
     segs.push(`<polygon points="${X(i*st).toFixed(1)},${H-pb} ${pts.join(' ')} ${X(j*st).toFixed(1)},${H-pb}" fill="${g>=8?'#e5484d':g>=5?'#f08c00':g>=3?'#f2c200':'#9fb4a8'}" opacity=".9"/>`)}
   const yt=[lo,lo+span/2,lo+span].map(h=>`<text x="${pl-6}" y="${Y(h)+4}" font-size="12" text-anchor="end" fill="var(--mute)">${Math.round(h)}</text><line x1="${pl}" x2="${W-pr}" y1="${Y(h)}" y2="${Y(h)}" stroke="var(--line)"/>`).join('');
-  const xs=Lm>3000?1000:500,xt=[];for(let d=0;d<=Lm+1;d+=xs)xt.push(`<text x="${X(d)}" y="${H-6}" font-size="12" text-anchor="middle" fill="var(--mute)">${W<520&&d%(xs*2)?'':nf(d/1000,1)}</text>`);
+  const xs=Lm>20000?5000:Lm>8000?2000:Lm>3000?1000:500,xt=[];for(let d=0;d<=Lm+1;d+=xs)xt.push(`<text x="${X(d)}" y="${H-6}" font-size="12" text-anchor="middle" fill="var(--mute)">${W<520&&d%(xs*2)?'':nf(d/1000,1)}</text>`);
   ps.innerHTML=yt+segs.join('')+xt.join('')+'<g id="hov" style="display:none"><line id="hovL" stroke="var(--ink)" stroke-width="1.5"/><circle id="hovC" r="5" fill="#fff" stroke="#15191c" stroke-width="2"/><g id="hovB"><rect rx="6" fill="#15191c" opacity=".92"/><text fill="#fff" font-size="13" font-weight="700"></text></g></g>';
   geo={c,W,H,pl,pr,pt,pb,Lm,X,Y}}
 // Peker/finger over profilen: vis km, moh. og stigning over de nærmeste 100 m, og samme punkt i kartet.
