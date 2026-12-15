@@ -9,7 +9,7 @@
 <style>
 /* Segmentsøk. Felles stil (farger, topp, tavle, knapper) ligger i ../felles/utholden.css.
    LAYOUT: kart | tavle med valgt klatring, så listen under en skillelinje, så hvordan listen er laget */
-:root{--k0:#7d868d;--k4:#e8590c;--k3:#c92a2a;--k2:#a61e4d;--k1:#7b2a8f;--kh:#35124f}
+:root{--k0:#7189a8;--k4:#516d94;--k3:#34517e;--k2:#1d2690;--k1:#331070;--kh:#170430}
 .grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
 #map{height:clamp(380px,62vh,640px);border-radius:16px;z-index:0}
@@ -35,6 +35,7 @@ select:focus-visible,a:focus-visible,tr:focus-visible{outline:3px solid var(--ac
 th,td{padding:8px;white-space:nowrap}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 td.w{white-space:normal;min-width:180px}
+th button{all:unset;cursor:pointer;font:inherit;font-weight:600;display:inline-flex;align-items:center;gap:3px;min-height:32px}th button:focus-visible{outline:2px solid var(--acc,#f2c200);outline-offset:2px}th button::after{content:"↕";opacity:.35;font-size:.85em}th[aria-sort=ascending] button::after{content:"▲";opacity:1}th[aria-sort=descending] button::after{content:"▼";opacity:1}
 tbody tr{cursor:pointer}tbody tr:hover{background:var(--card)}tr.sel{background:color-mix(in srgb,var(--acc) 25%,transparent)!important;box-shadow:inset 4px 0 0 var(--acc)}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 a{color:inherit}
@@ -45,6 +46,8 @@ a{color:inherit}
 .src summary::-webkit-details-marker{display:none}.src summary{list-style:none}
 ul.notes{margin-top:12px}ul.notes li{color:var(--mute)}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}}
+.maal i{display:block;width:18px;height:18px;margin:2px;border-radius:50%;border:2px solid #15191c;background:conic-gradient(#15191c 25%,#fff 0 50%,#15191c 0 75%,#fff 0) 0 0/8px 8px;box-shadow:0 0 0 2px #fff,0 1px 4px rgba(0,0,0,.45)}
+.leg .maal{display:inline-block;width:14px;height:14px;margin:0 6px 0 0;vertical-align:-3px;border-radius:50%;border:2px solid #15191c;background:conic-gradient(#15191c 25%,#fff 0 50%,#15191c 0 75%,#fff 0) 0 0/6px 6px}
 .pin i{display:block;width:22px;height:22px;margin:11px;border-radius:50%;background:#f2c200;border:3px solid #15191c;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 .leaflet-container button.velg{font:600 15px Barlow,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:2px solid rgba(0,0,0,.3);background:#fff;color:#15191c;cursor:pointer}
 .leaflet-container.velger button.velg{background:#f2c200}
@@ -89,7 +92,7 @@ fieldset.kat input{width:20px;height:20px;margin:0;accent-color:var(--acc,#f2c20
       <p class="small" id="status">Laster …</p>
       <div class="mapbar">
         <div class="rad"><span class="leg"><i style="background:var(--kh)"></i>HC</span><span class="leg"><i style="background:var(--k1)"></i>Kat. 1</span><span class="leg"><i style="background:var(--k2)"></i>Kat. 2</span><span class="leg"><i style="background:var(--k3)"></i>Kat. 3</span><span class="leg"><i style="background:var(--k4)"></i>Kat. 4</span><span class="leg"><i style="background:var(--k0)"></i>Liten</span></div>
-        <div class="rad"><span class="leg"><svg viewBox="0 0 30 8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>Asfalt</span><span class="leg"><svg viewBox="0 0 30 8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-dasharray="7 4"/></svg>Grus</span><span class="leg"><svg viewBox="0 0 30 8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 6"/></svg>Ukjent underlag</span></div>
+        <div class="rad"><span class="leg"><svg viewBox="0 0 30 8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>Asfalt</span><span class="leg"><svg viewBox="0 0 30 8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-dasharray="12 1.5"/></svg>Grus</span><span class="leg"><svg viewBox="0 0 30 8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="3" stroke-dasharray="4.8 1.8"/></svg>Ukjent underlag</span><span class="leg"><span class="maal" aria-hidden="true"></span>Mål (topp)</span></div>
       </div>
     </div>
     <div class="board" id="detail" aria-live="polite">
@@ -107,7 +110,7 @@ fieldset.kat input{width:20px;height:20px;margin:0;accent-color:var(--acc,#f2c20
     <h2 class="sech">Klatringer i nærheten</h2>
     <div class="filt">
       <label>Avstand<select id="fRad"><option value="5">5 km</option><option value="10">10 km</option><option value="25" selected>25 km</option><option value="50">50 km</option></select></label>
-      <label>Sorter<select id="fSort"><option value="sc">Hardest først</option><option value="L">Lengst først</option><option value="g">Brattest først</option><option value="dk">Nærmest først</option><option value="T">Kortest tid først</option></select></label>
+      <label>Sorter<select id="fSort"><option value="sc">Hardest først</option><option value="L">Lengst først</option><option value="g">Brattest først</option><option value="dk">Nærmest først</option><option value="T">Kortest tid først</option><option value="tab" hidden>Valgt i tabellen</option></select></label>
     </div>
     <details class="fold"><summary>Flere filtre <span class="small">veitype, underlag, kategori</span></summary>
     <div class="filt">
@@ -129,7 +132,7 @@ fieldset.kat input{width:20px;height:20px;margin:0;accent-color:var(--acc,#f2c20
     </details>
     <p class="small" id="count"></p>
     <div class="scroll"><table>
-      <thead><tr><th>Vei</th><th>Kat.</th><th class="n">Tid all-out</th><th class="n">Lengde</th><th class="n">Snitt</th><th class="n">Maks 100 m</th><th class="n">Høyde­meter</th><th>Underlag</th><th class="n">Luftlinje</th></tr></thead>
+      <thead><tr id="hode"><th data-s="vei"><button type="button">Vei</button></th><th data-s="kat"><button type="button">Kat.</button></th><th class="n" data-s="T"><button type="button">Tid all-out</button></th><th class="n" data-s="L"><button type="button">Lengde</button></th><th class="n" data-s="g"><button type="button">Snitt</button></th><th class="n" data-s="m"><button type="button">Maks 100 m</button></th><th class="n" data-s="h"><button type="button">Høyde­meter</button></th><th data-s="und"><button type="button">Underlag</button></th><th class="n" data-s="dk"><button type="button">Luftlinje</button></th></tr></thead>
       <tbody id="rows"></tbody>
     </table></div>
   </section>
@@ -159,13 +162,21 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nf=(x,d=0)=>x.toLocaleString('nb-NO',{minimumFractionDigits:d,maximumFractionDigits:d});
 const rank={liten:0,'4':1,'3':2,'2':3,'1':4,HC:5};
+const SORTVALG={sc:{k:'sc',d:-1},L:{k:'L',d:-1},g:{k:'g',d:-1},dk:{k:'dk',d:1},T:{k:'T',d:1}};
+const FORST={vei:1,kat:-1,T:1,L:-1,g:-1,m:-1,h:-1,und:1,dk:1};
+let ord=SORTVALG.sc;
+const sortVerdi={vei:c=>nmTxt(c),kat:c=>rank[c.c]*1e5+c.h,und:c=>undTxt(c),T:c=>c.T||null};
+function sorter({k,d}){const f=sortVerdi[k]||(c=>c[k]);return(a,b)=>{const x=f(a),y=f(b);if(x==null||y==null)return x==null?(y==null?0:1):-1;return(typeof x==='string'?x.localeCompare(y,'nb'):x-y)*d}}
+function visOrd(){document.querySelectorAll('#hode th[data-s]').forEach(th=>{if(th.dataset.s===ord.k)th.setAttribute('aria-sort',ord.d>0?'ascending':'descending');else th.removeAttribute('aria-sort')})}
 const katTxt=c=>c==='liten'?'Liten':c==='HC'?'HC':'Kat. '+c;
 const und=c=>c.a>=80?'a':c.gr>=80?'g':c.u>=50?'u':(c.a>=c.gr?'a':'g');
 const undTxt=c=>{const u=und(c);if(u==='u')return c.k==='S'?'Ukjent (trolig grus)':'Ukjent';const t=u==='a'?'Asfalt':'Grus';const p=u==='a'?c.a:c.gr;return p>=95?t:`${t} ${p} %`};
 // farge etter kategori, strek etter underlag (heltrukket asfalt, stiplet grus, prikket ukjent)
-const KCOL={liten:'#7d868d','4':'#e8590c','3':'#c92a2a','2':'#a61e4d','1':'#7b2a8f',HC:'#35124f'};
-const DASH={a:null,g:'8 6',u:'0.1 7'};
-const stil=(c,w)=>({color:KCOL[c.c],weight:w,opacity:1,dashArray:DASH[und(c)],lineCap:'round'});
+// HC, 1 og 2 er mørk blå og lilla og skiller seg ut; 3, 4 og Liten er dempet blå
+const KCOL={liten:'#7189a8','4':'#516d94','3':'#34517e','2':'#1d2690','1':'#331070',HC:'#170430'};
+// strek etter underlag, i forhold til linjens tykkelse så mønsteret er likt for alle kategorier
+const DASH={a:null,g:[4,.5],u:[1.6,.6]};
+const stil=(c,w)=>{const d=DASH[und(c)];return{color:KCOL[c.c],weight:w,opacity:1,lineCap:'butt',dashArray:d?d.map(x=>Math.round(x*w*10)/10).join(' '):null}};
 const nmTxt=c=>c.w&&c.w.length>1?c.w.join(' → '):`${c.v}${c.n?' '+c.n:''}`||'Vei uten navn';
 const nm=c=>c.w&&c.w.length>1?c.w.map(esc).join(' → '):`<b>${esc(c.v)}</b> ${esc(c.n)}`;
 const typeTag=c=>c.k==='S'?' <span class="tag">skogsbilvei</span>':c.k==='P'?' <span class="tag">privat vei</span>':'';
@@ -245,7 +256,7 @@ function apply(){if(!IX||!P)return;const rkm=+$('#fRad').value,v=$('#fVei').valu
   const ok=rytterKlar();
   all.forEach(c=>{if(ok)tidFor(c);else c.T=c.P=0});
   list=all.filter(c=>c.dk<=rkm&&v.includes(c.k)&&(!u||und(c)===u)&&k.has(c.c));
-  list.sort((a,b)=>s==='dk'?a.dk-b.dk:s==='T'?(a.T||1e9)-(b.T||1e9):b[s]-a[s]);
+  if(s!=='tab')ord=SORTVALG[s];list.sort(sorter(ord));visOrd();
   $('#status').textContent=all.length||Object.keys(IX.ruter).length?(list.length?`${nf(list.length)} klatringer innen ${rkm} km fra punktet du valgte.`:keysFor(P,rkm).length?'Ingen klatringer passer filtrene her.':'Ingen data her ennå. Foreløpig dekker Segmentsøk Innlandet, Oslo og Akershus.'):'';
   const show=list.slice(0,200);
   $('#count').textContent=list.length>200?`Viser de 200 første av ${nf(list.length)}. Alle vises i kartet.`:'';
@@ -255,7 +266,9 @@ function apply(){if(!IX||!P)return;const rkm=+$('#fRad').value,v=$('#fVei').valu
 
 const byId=id=>list.find(c=>c.id===id);
 function drawLines(){lines.clearLayers();[...list].sort((a,b)=>rank[a.c]-rank[b.c]).forEach(c=>{
-  const pl=L.polyline(c.l,stil(c,3+rank[c.c]*.8)).addTo(lines);
+  L.polyline(c.l,{...stil(c,3+rank[c.c]*.8),interactive:false}).addTo(lines);
+  // usynlig, bred linje under, så man treffer klatringen også mellom strekene og på smale linjer
+  const pl=L.polyline(c.l,{color:'#000',opacity:0,weight:16}).addTo(lines);
   pl.bindTooltip(`${esc(nmTxt(c))}: ${nf(c.L/1000,1)} km, ${nf(c.g,1)} %`,{sticky:true});
   pl.on('click',e=>{if(velger)return;L.DomEvent.stopPropagation(e);pick(c.id,true)})})}
 $('#lukk').addEventListener('click',()=>$('#detail').classList.remove('open'));
@@ -268,7 +281,7 @@ function pick(id,fromMap,bruker){const c=byId(id);if(!c)return;sel=id;if(fromMap
   $('#dFacts').innerHTML=(c.T?[['Tid all-out',ms(c.T)],['Watt da',`${Math.round(c.P)} W`]]:[]).concat([['Lengde',nf(c.L/1000,1)+' km'],['Snitt',nf(c.g,1)+' %'],['Bratteste 100 m',nf(c.m,1)+' %'],['Høydemeter',nf(c.h)+' m'],['Fra–til',`${nf(c.b)}–${nf(c.t)} moh.`]]).map(([t,b])=>`<div><b>${b}</b>${t}</div>`).join('');
   document.querySelectorAll('#rows tr').forEach(r=>r.classList.toggle('sel',r.dataset.id===id));
   if(hl)map.removeLayer(hl);
-  hl=L.layerGroup([L.polyline(c.l,{color:'#15191c',weight:11,opacity:.85,interactive:false}),L.polyline(c.l,{color:'#fff',weight:8,opacity:1,interactive:false}),L.polyline(c.l,{...stil(c,5),interactive:false}),L.circleMarker(c.l[c.l.length-1],{radius:5,color:'#15191c',weight:2,fillColor:'#fff',fillOpacity:1,interactive:false}).bindTooltip('Topp')]).addTo(map);
+  hl=L.layerGroup([L.polyline(c.l,{color:'#15191c',weight:11,opacity:.85,interactive:false}),L.polyline(c.l,{color:'#fff',weight:8,opacity:1,interactive:false}),L.polyline(c.l,{...stil(c,5),interactive:false}),L.marker(c.l[c.l.length-1],{keyboard:false,zIndexOffset:900,icon:L.divIcon({className:'maal',html:'<i></i>',iconSize:[26,26],iconAnchor:[13,13]})}).bindTooltip('Mål (toppen av klatringen)')]).addTo(map);
   if(!fromMap&&arguments.length>2)map.fitBounds(L.latLngBounds(c.l).pad(.6));
   drawProf()}
 
@@ -289,6 +302,9 @@ $('#fRad').addEventListener('change',load);
 ['#rKg','#rFtp','#rBkg','#rBike'].forEach(s=>$(s).addEventListener(s==='#rBike'?'change':'input',()=>{lagreRytter();apply()}));
 lesRytter();
 ['#fVei','#fUnd','#fKat','#fSort'].forEach(s=>$(s).addEventListener('change',apply));
+// Sortering ved trykk på kolonneoverskriftene: første trykk gir den naturlige retningen, neste trykk snur.
+$('#hode').addEventListener('click',e=>{const th=e.target.closest('th[data-s]');if(!th)return;const k=th.dataset.s;
+  ord=ord.k===k?{k,d:-ord.d}:{k,d:FORST[k]};const m=Object.entries(SORTVALG).find(([,o])=>o.k===ord.k&&o.d===ord.d);$('#fSort').value=m?m[0]:'tab';apply()});
 $('#rows').addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(r)pick(r.dataset.id,false,true)});
 $('#rows').addEventListener('keydown',e=>{const r=e.target.closest('tr[data-id]');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(r.dataset.id,false,true)}});
 }
