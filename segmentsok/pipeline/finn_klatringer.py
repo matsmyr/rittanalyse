@@ -11,7 +11,9 @@ Steg:
      erstattes terrenghøyden med en rett linje mellom endene (antakelse).
   4. Jevner ut høyden over ±50 m og finner klatringer i begge retninger: minst 500 m
      og 3 %, eller 2 % hvis klatringen når kat. 4.
-  5. Underlag fra NVDB vegdekke (241). Mangler det, merkes underlaget som ukjent.
+  5. Underlag fra NVDB vegdekke (241). Mangler det, brukes underlaget på nærmeste
+     OpenStreetMap-vei (via Overture Maps) som går i samme retning (innen 12 m og 30 grader).
+     Ellers ukjent.
 
 Bruk:  python3 finn_klatringer.py [--data ~/segdata/kongsvinger]
 """
@@ -31,6 +33,13 @@ SKJOT_M = 15          # største glipe mellom veibiter langs samme vegnummer    
 
 ASFALT = re.compile(r"asfalt|betong|overflatebehandling|topeka|tynndekke|oljegrus|emulsjonsgrus|brostein", re.I)
 GRUS = re.compile(r"^grus$", re.I)
+
+# OpenStreetMap via Overture Maps: road_surface er OSM-taggen surface gruppert av Overture
+# (https://docs.overturemaps.org/schema/reference/transportation/segment/)
+OSM_ASFALT = {"paved", "paving_stones", "metal"}
+OSM_GRUS = {"unpaved", "gravel", "dirt"}
+OSM_AVST_M = 12      # største avstand fra NVDB-veien til OSM-veien (antakelse)
+OSM_VINKEL = 30      # største vinkel mellom dem, i grader (antakelse)
 
 
 # ---------- veinett ----------
@@ -350,9 +359,86 @@ def dekke_for(bit, frac, dekke):
     return "ukjent"
 
 
+# ---------- underlag fra OpenStreetMap ----------
+class OsmUnderlag:
+    """Finner underlaget på nærmeste OSM-vei som går omtrent samme vei som NVDB-veien.
+
+    Alle OSM-veier for kjøretøy tas med, også de uten underlag, så en parallell vei med underlag
+    ikke tar over for den riktige veien når den mangler underlag. Gang- og sykkelveier er
+    utelatt allerede ved nedlasting. Veiene deles i biter på høyst 25 m og
+    legges i et rutenett på 25 x 25 m.
+    """
+    CELLE = 25.0
+
+    def __init__(self, mappe):
+        til_utm = Transformer.from_crs(4326, 25833, always_xy=True)
+        ax, ay, bx, by, typ, sett = [], [], [], [], [], set()
+        for f in sorted(Path(mappe).glob("*.json")):
+            for w in json.loads(f.read_text()):
+                g = w["g"]
+                nokkel = (tuple(g[0]), tuple(g[-1]), len(g))
+                if nokkel in sett or len(g) < 2:
+                    continue
+                sett.add(nokkel)
+                x, y = til_utm.transform([p[0] for p in g], [p[1] for p in g])
+                x, y = np.asarray(x), np.asarray(y)
+                # underlag per bit; Overture kan gi ulikt underlag på deler av veien (between = andel av lengden)
+                d = np.hypot(np.diff(x), np.diff(y))
+                midt = (np.cumsum(d) - d / 2) / max(d.sum(), 1e-9)
+                t = np.zeros(len(d), np.int8)
+                for verdi, fra, til in w["u"]:
+                    kode = 1 if verdi in OSM_ASFALT else 2 if verdi in OSM_GRUS else 0
+                    t[(midt >= fra) & (midt <= til)] = kode
+                ax += x[:-1].tolist(); ay += y[:-1].tolist(); bx += x[1:].tolist(); by += y[1:].tolist()
+                typ += t.tolist()
+        a = np.column_stack([ax, ay]); b = np.column_stack([bx, by]); typ = np.array(typ, np.int8)
+        # del lange biter i høyst 25 m
+        n = np.maximum(1, np.ceil(np.hypot(*(b - a).T) / self.CELLE)).astype(int)
+        rep = np.repeat(np.arange(len(a)), n)
+        k = np.arange(len(rep)) - np.repeat(np.cumsum(n) - n, n)
+        f0, f1 = k / n[rep], (k + 1) / n[rep]
+        d = b[rep] - a[rep]
+        self.a, self.b, self.typ = a[rep] + d * f0[:, None], a[rep] + d * f1[:, None], typ[rep]
+        m = (self.a + self.b) / 2
+        cx, cy = np.floor(m[:, 0] / self.CELLE).astype(np.int64), np.floor(m[:, 1] / self.CELLE).astype(np.int64)
+        key = cx * 10_000_000 + cy
+        o = np.argsort(key, kind="stable")
+        self.a, self.b, self.typ, key = self.a[o], self.b[o], self.typ[o], key[o]
+        u, start, cnt = np.unique(key, return_index=True, return_counts=True)
+        self.celler = dict(zip(u.tolist(), zip(start.tolist(), (start + cnt).tolist())))
+        self.cos_min = math.cos(math.radians(OSM_VINKEL))
+        print(f"  {len(sett)} OSM-veier, {int((typ > 0).sum())} av {len(typ)} biter med surface")
+
+    def __call__(self, x, y, rx, ry):
+        """Underlag i punktet (x, y) med veiretning (rx, ry): 'asfalt', 'grus' eller None."""
+        cx, cy = int(math.floor(x / self.CELLE)), int(math.floor(y / self.CELLE))
+        best, bt = OSM_AVST_M, 0
+        for i in (cx - 1, cx, cx + 1):
+            for j in (cy - 1, cy, cy + 1):
+                r = self.celler.get(i * 10_000_000 + j)
+                if not r:
+                    continue
+                a, b = self.a[r[0]:r[1]], self.b[r[0]:r[1]]
+                d = b - a
+                L = np.hypot(d[:, 0], d[:, 1])
+                ok = L > 0.01
+                if not ok.any():
+                    continue
+                a, d, L, t = a[ok], d[ok], L[ok], self.typ[r[0]:r[1]][ok]
+                s = np.clip(((x - a[:, 0]) * d[:, 0] + (y - a[:, 1]) * d[:, 1]) / L ** 2, 0, 1)
+                avst = np.hypot(a[:, 0] + s * d[:, 0] - x, a[:, 1] + s * d[:, 1] - y)
+                cos = np.abs(d[:, 0] * rx + d[:, 1] * ry) / L
+                avst[cos < self.cos_min] = np.inf
+                k = int(np.argmin(avst))
+                if avst[k] < best:
+                    best, bt = avst[k], int(t[k])
+        return "asfalt" if bt == 1 else "grus" if bt == 2 else None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default=os.path.expanduser("~/segdata/kongsvinger"))
+    ap.add_argument("--uten-osm", action="store_true", help="bare underlag fra NVDB (til sammenligning)")
     a = ap.parse_args()
     data = Path(a.data)
     omr = json.loads((data / "omrade.json").read_text())
@@ -367,6 +453,11 @@ def main():
     # beholdes den største.
     kj = strekninger(les_kanter(data / "veglenker.jsonl")) + vegkjeder(les_veglenker(data / "veglenker.jsonl"))
     dekke = les_dekke(data / "vegdekke.jsonl")
+    osm = None
+    if not a.uten_osm and (data / "osm").is_dir() and any((data / "osm").glob("*.json")):
+        print("Leser OpenStreetMap ...")
+        osm = OsmUnderlag(data / "osm")
+    n_osm = defaultdict(int)
     # behandle strekningene omtrent geografisk ordnet, så høydeflisene gjenbrukes
     kj.sort(key=lambda k: (int(k["biter"][0]["g"][0, 0] // 20000), int(k["biter"][0]["g"][0, 1] // 20000)))
     print(f"  {len(kj)} strekninger")
@@ -410,6 +501,14 @@ def main():
             frac = (ti - bitstart[bi]) / bitlen[bi] if bitlen[bi] > 0 else 0
             und.append(dekke_for(k["biter"][bi], min(1, max(0, frac)), dekke))
         und = np.array(und)
+        if osm is not None:
+            rx, ry = np.gradient(rp[:, 0]), np.gradient(rp[:, 1])
+            rl = np.hypot(rx, ry) + 1e-9
+            for i in np.nonzero(und == "ukjent")[0]:
+                v = osm(rp[i, 0], rp[i, 1], rx[i] / rl[i], ry[i] / rl[i])
+                n_osm[v] += 1
+                if v:
+                    und[i] = v
 
         for retning in (1, -1):
             e = z if retning == 1 else z[::-1]
@@ -483,6 +582,10 @@ def main():
     n_km = len(kj)
 
     kilder = {"veinett_og_dekke": "NVDB, Statens vegvesen (NLOD)", "hoyde": "Kartverket, nasjonal høydemodell DTM, 10 m (CC BY 4.0)"}
+    if osm is not None:
+        kilder["underlag_der_nvdb_mangler"] = "© OpenStreetMap-bidragsytere (ODbL), via Overture Maps"
+        tot = sum(n_osm.values())
+        print(f"  OSM: {tot} punkter uten NVDB-dekke, asfalt {n_osm['asfalt']}, grus {n_osm['grus']}, ingen {n_osm[None]}")
     (data / "klatringer.json").write_text(json.dumps({"omrade": omr, "kilder": kilder, "klatringer": ut}, ensure_ascii=False))
     felt = ["vei", "navn", "kategori", "lengde_m", "hoydemeter", "snitt_pst", "maks100_pst", "bunn_moh", "topp_moh",
             "asfalt_pst", "grus_pst", "ukjent_pst", "avstand_km", "start", "topp"]

@@ -7,7 +7,7 @@
 "298_25": 38,
 "298_26": 444,
 "298_27": 228,
-"298_28": 115,
+"298_28": 116,
 "298_29": 139,
 "299_25": 27,
 "299_26": 699,
@@ -149,7 +149,8 @@
 },
 "kilder": {
 "veinett_og_dekke": "NVDB, Statens vegvesen (NLOD)",
-"hoyde": "Kartverket, nasjonal høydemodell DTM, 10 m (CC BY 4.0)"
+"hoyde": "Kartverket, nasjonal høydemodell DTM, 10 m (CC BY 4.0)",
+"underlag_der_nvdb_mangler": "© OpenStreetMap-bidragsytere (ODbL), via Overture Maps"
 },
 "laget": null
 }

@@ -6,11 +6,11 @@ fordi rådataene er store. Ingen brukerdata er involvert.
 Kilder:
   - Veinett og vegdekke: NVDB Les API v4, Statens vegvesen (NLOD)
   - Terrenghøyde: Kartverket, nasjonal høydemodell DTM (CC BY 4.0), hentet som 10 m rutenett via WCS
-  - Underlag der NVDB mangler det: OpenStreetMap via Overpass API (ODbL)
+  - Underlag der NVDB mangler det: OpenStreetMap via Overture Maps (ODbL), leses fra Amazon S3
 
 Bruk:  python3 hent_data.py [--ut ~/segdata/kongsvinger]
 """
-import argparse, json, math, os, time
+import argparse, io, json, math, os, re, time
 from pathlib import Path
 
 import requests
@@ -27,6 +27,9 @@ OVERPASS = "https://overpass-api.de/api/interpreter"
 HODER = {"X-Client": "utholden-segmentsok", "Accept": "application/json"}
 FLIS_M = 10_000      # høydefliser på 10 x 10 km
 OPPLOSNING_M = 10    # 10 m rutenett (DTM10-nivå)
+OVERTURE = "https://overturemaps-us-west-2.s3.amazonaws.com/"
+OVERTURE_UTGAVE = "2026-11-18.0"  # se https://docs.overturemaps.org/release-calendar/
+OSM_UTEN = {"footway", "path", "cycleway", "steps", "pedestrian", "bridleway", "sidewalk", "crosswalk"}
 
 
 def sentrum_utm():
@@ -156,28 +159,100 @@ def main():
             print(f"  {i + 1}/{len(fliser)}", end="\r")
     print(f"  {len(list(dtm.glob('*.tif')))} høydefliser")
 
-    print("4/4 Veier med underlag fra OpenStreetMap")
-    osm = ut / "osm_veier.json"
-    if osm.exists():
-        print(f"  finnes alt: {osm.name}")
-    else:
-        t = Transformer.from_crs(25833, 4326, always_xy=True)
-        hj = [t.transform(x, y) for x in (xmin, xmax) for y in (ymin, ymax)]
-        s_, w_ = min(p[1] for p in hj), min(p[0] for p in hj)
-        n_, e_ = max(p[1] for p in hj), max(p[0] for p in hj)
-        q = (f'[out:json][timeout:900][maxsize:2000000000];'
-             f'way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|service|track|'
-             f'living_street|road|cycleway|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link)$"]'
-             f'({s_},{w_},{n_},{e_});out tags geom;')
-        try:
-            r = requests.post(OVERPASS, data={"data": q}, timeout=1200,
-                              headers={"User-Agent": "utholden-segmentsok"})
-            r.raise_for_status()
-            osm.write_bytes(r.content)
-            print(f"  {len(r.json()['elements'])} OSM-veier -> {osm.name}")
-        except requests.RequestException as e:
-            print(f"  OpenStreetMap svarte ikke ({e}). Fortsetter uten.")
+    print("4/4 Veier med underlag fra OpenStreetMap (via Overture Maps)")
+    t = Transformer.from_crs(25833, 4326, always_xy=True)
+    hj = [t.transform(x, y) for x in (xmin, xmax) for y in (ymin, ymax)]
+    hent_osm(ut / "osm", (min(p[0] for p in hj), min(p[1] for p in hj), max(p[0] for p in hj), max(p[1] for p in hj)))
 
+
+class _HttpFil(io.RawIOBase):
+    """Fil på nett som pyarrow kan lese deler av (HTTP Range), så vi slipper å laste ned hele filen."""
+    def __init__(self, okt, url, size):
+        self.okt, self.url, self.size, self.pos = okt, url, size, 0
+
+    def seekable(self):
+        return True
+
+    def readable(self):
+        return True
+
+    def tell(self):
+        return self.pos
+
+    def seek(self, o, w=0):
+        self.pos = {0: o, 1: self.pos + o, 2: self.size + o}[w]
+        return self.pos
+
+    def read(self, n=-1):
+        n = self.size - self.pos if n is None or n < 0 else min(n, self.size - self.pos)
+        if n <= 0:
+            return b""
+        for forsok in range(6):
+            try:
+                r = self.okt.get(self.url, headers={"Range": f"bytes={self.pos}-{self.pos + n - 1}"}, timeout=180)
+                r.raise_for_status()
+                break
+            except requests.RequestException as e:
+                print(f"  feil ({str(e)[:80]}), prøver igjen")
+                time.sleep(2 ** forsok)
+        else:
+            raise SystemExit("Ga opp mot Overture. Kjør på nytt for å fortsette.")
+        self.pos += len(r.content)
+        return r.content
+
+    def readinto(self, b):
+        d = self.read(len(b))
+        b[:len(d)] = d
+        return len(d)
+
+
+def hent_osm(mappe, bbox):
+    """Henter veier med underlag (road_surface) fra Overture Maps sine transportdata.
+
+    Overture er OpenStreetMap-veier i Parquet-format på Amazon S3 (ODbL). Vi leser bare de
+    radgruppene som overlapper området, og lagrer klasse, underlag og geometri per vei.
+    Overpass API ble brukt før, men tålte ikke spørringer for et helt fylke.
+    """
+    import pyarrow.parquet as pq
+    from shapely import from_wkb
+    mappe.mkdir(exist_ok=True)
+    okt = requests.Session()
+    pre = f"release/{OVERTURE_UTGAVE}/theme=transportation/type=segment/"
+    liste = okt.get(OVERTURE + "?list-type=2&prefix=" + pre, timeout=60).text
+    filer = re.findall(r"<Key>([^<]*\.parquet)</Key>.*?<Size>(\d+)</Size>", liste)
+    if not filer:
+        raise SystemExit(f"Fant ingen Overture-filer for utgaven {OVERTURE_UTGAVE}.")
+    x0, y0, x1, y1 = bbox
+    n_veier = 0
+    for fi, (nokkel, size) in enumerate(filer):
+        fil = mappe / f"{fi:03d}.json"
+        if fil.exists():
+            continue
+        pf = pq.ParquetFile(_HttpFil(okt, OVERTURE + nokkel, int(size)))
+        md = pf.metadata
+        ix = {md.schema.column(i).path: i for i in range(md.num_columns)}
+        grupper = []
+        for g in range(md.num_row_groups):
+            rg = md.row_group(g)
+            st = lambda p: rg.column(ix[p]).statistics
+            if st("bbox.xmin").min <= x1 and st("bbox.xmax").max >= x0 and st("bbox.ymin").min <= y1 and st("bbox.ymax").max >= y0:
+                grupper.append(g)
+        veier = []
+        for g in grupper:
+            for r in pf.read_row_group(g, columns=["subtype", "class", "road_surface", "geometry", "bbox"]).to_pylist():
+                b = r["bbox"]
+                if r["subtype"] != "road" or r["class"] in OSM_UTEN or b["xmin"] > x1 or b["xmax"] < x0 or b["ymin"] > y1 or b["ymax"] < y0:
+                    continue
+                und = [[u["value"]] + (list(u["between"]) if u.get("between") else [0, 1]) for u in (r["road_surface"] or [])]
+                g_ = from_wkb(r["geometry"])
+                veier.append({"c": r["class"], "u": und, "g": [[round(x, 6), round(y, 6)] for x, y in g_.coords]})
+        tmp = fil.with_suffix(".tmp")
+        tmp.write_text(json.dumps(veier, separators=(",", ":")))
+        tmp.rename(fil)
+        n_veier += len(veier)
+        if grupper:
+            print(f"  fil {fi + 1}/{len(filer)}: {len(grupper)} radgrupper, {n_veier} veier så langt")
+    print(f"  {n_veier} OSM-veier lagret i {mappe}")
 
 if __name__ == "__main__":
     main()

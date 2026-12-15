@@ -133,10 +133,10 @@ details.fold>.filt{margin:0;padding-top:0}
       <li><b>Høyde:</b> Kartverkets nasjonale høydemodell (DTM) i 10 m rutenett (CC BY 4.0), med punkt hvert 25. m langs veien, jevnet ut over ±50 m.</li>
       <li><b>Klatring:</b> minst 500 m og 3 % i snitt, eller lange slake klatringer (minst 2 %) som når kat. 4. Kategori som på Strava: lengde (m) × snittstigning (%) over 8 000 = kat. 4, 16 000 = kat. 3, 32 000 = kat. 2, 64 000 = kat. 1, 80 000 = HC.</li>
       <li><b>Bruer og tunneler</b> <span class="tag">antakelse</span>: der veiens egen høyde i NVDB avviker mer enn 4 m fra terrenget, regnes en rett linje mellom endene.</li>
-      <li><b>Underlag:</b> NVDB har dekke for de fleste riks- og fylkesveier, men sjelden for kommunale, private og skogsbilveier. Der står det «ukjent».</li>
+      <li><b>Underlag:</b> NVDB har dekke for de fleste riks- og fylkesveier, men sjelden for kommunale, private og skogsbilveier. Der brukes underlaget fra OpenStreetMap (© OpenStreetMap-bidragsytere, ODbL, hentet via <a href="https://overturemaps.org">Overture Maps</a>) på nærmeste vei som går samme vei, innen 12 m og 30 grader <span class="tag">antakelse</span>. Mangler begge, står det «ukjent».</li>
       <li><b>Luftlinje:</b> avstanden er målt i rett linje fra punktet du valgte til bunnen av klatringen, ikke langs veien.</li>
       <li><b>Tid all-out</b> <span class="tag">forskning</span> + <span class="tag">antakelse</span>: farten regnes fra watt, systemvekt, stigning, luft- og rullemotstand for hver 50 m av klatringen (<a href="https://doi.org/10.1123/jab.14.3.276">Martin mfl., J Appl Biomech 1998</a>). Watten er det en uthvilt rytter klarer så lenge klatringen tar, regnet bare fra FTP: FTP er 95 % av beste 20 min (<a href="https://pubmed.ncbi.nlm.nih.gov/29809063/">Borszcz mfl. 2018</a>), og trente holder FTP i ca. 42 min (<a href="https://zaguan.unizar.es/record/118968/files/texto_completo.pdf">Sitko mfl. 2022</a>). Ruten før klatringen, tretthet og tidligere ritt er ikke med. Luftmotstand 0,36 m² på hoods (MTB 0,40), justert for kroppsvekt (<a href="https://doi.org/10.1007/s004210100424">Heil 2001</a>). Rullemotstand på asfalt 0,005 (gravel 0,006, MTB 0,009) og på grus 0,012 (MTB 0,016); ukjent underlag regnes som grus på skogsbilveier og asfalt ellers <span class="tag">antakelse</span>. Jevn watt, vindstille og 15 °C. Under 2 min er anslaget usikkert.</li>
-      <li><b>Ikke med ennå:</b> avstand på vei, underlag fra OpenStreetMap, om veien er stengt for sykkel (motorvei) eller har bom.</li>
+      <li><b>Ikke med ennå:</b> avstand på vei, om veien er stengt for sykkel (motorvei) eller har bom.</li>
       <li><b>Kart:</b> © Kartverket. Kartvisning med <a href="https://leafletjs.com">Leaflet</a> (BSD-lisens).</li>
     </ul>
     </details>
@@ -160,7 +160,7 @@ const km=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r,x=
 
 let IX=null,cache={},P=null,list=[],sel=null,pending=0;
 const map=L.map('map',{zoomControl:true}).setView([60.6,11.2],7);
-L.tileLayer('https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png',{maxZoom:18,attribution:'© <a href="https://www.kartverket.no/">Kartverket</a>'}).addTo(map);
+L.tileLayer('https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png',{maxZoom:18,attribution:'© <a href="https://www.kartverket.no/">Kartverket</a> · underlag delvis © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
 const lines=L.layerGroup().addTo(map);
 const ring=L.circle([0,0],{radius:25000,color:'#f2c200',weight:2,fill:false,interactive:false});
 const pin=L.marker(P,{draggable:true,keyboard:false,title:'Startpunkt. Dra for å flytte.',zIndexOffset:1000,icon:L.divIcon({className:'pin',html:'<i></i>',iconSize:[44,44],iconAnchor:[22,22]})});
