@@ -17,7 +17,7 @@ Steg:
 
 Bruk:  python3 finn_klatringer.py [--data ~/segdata/kongsvinger]
 """
-import argparse, csv, json, math, os, re
+import argparse, csv, json, math, multiprocessing as mp, os, re
 from collections import defaultdict
 from pathlib import Path
 
@@ -435,35 +435,16 @@ class OsmUnderlag:
         return "asfalt" if bt == 1 else "grus" if bt == 2 else None
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--data", default=os.path.expanduser("~/segdata/kongsvinger"))
-    ap.add_argument("--uten-osm", action="store_true", help="bare underlag fra NVDB (til sammenligning)")
-    a = ap.parse_args()
-    data = Path(a.data)
-    omr = json.loads((data / "omrade.json").read_text())
-    cx, cy = omr.get("sentrum_utm33", (0, 0))
-    radius = omr.get("radius_m")
-    til_ll = Transformer.from_crs(25833, 4326, always_xy=True)
+_ARB = None  # data som deles med regneprosessene (arves ved fork)
 
-    print("Leser høyde ...")
-    H = Hoyde(data / "dtm10")
-    print("Leser veinett og dekke ...")
-    # To måter å sette sammen veiene på. Klatringer fra begge tas med, og der de overlapper,
-    # beholdes den største.
-    kj = strekninger(les_kanter(data / "veglenker.jsonl")) + vegkjeder(les_veglenker(data / "veglenker.jsonl"))
-    dekke = les_dekke(data / "vegdekke.jsonl")
-    osm = None
-    if not a.uten_osm and (data / "osm").is_dir() and any((data / "osm").glob("*.json")):
-        print("Leser OpenStreetMap ...")
-        osm = OsmUnderlag(data / "osm")
-    n_osm = defaultdict(int)
-    # behandle strekningene omtrent geografisk ordnet, så høydeflisene gjenbrukes
-    kj.sort(key=lambda k: (int(k["biter"][0]["g"][0, 0] // 20000), int(k["biter"][0]["g"][0, 1] // 20000)))
-    print(f"  {len(kj)} strekninger")
 
-    alle, n_bt, km_vei = [], 0, 0.0
-    for k in kj:
+def _beregn(rng):
+    """Finner klatringer på strekningene kj[rng[0]:rng[1]] (kjøres i egne prosesser)."""
+    g = _ARB
+    kj, H, osm, dekke, til_ll = g["kj"], g["H"], g["osm"], g["dekke"], g["til_ll"]
+    radius, cx, cy = g["radius"], g["cx"], g["cy"]
+    alle, n_bt, km_vei, n_osm = [], 0, 0.0, defaultdict(int)
+    for k in kj[rng[0]:rng[1]]:
         # sett sammen punktene, med informasjon om hvilken bit hvert punkt hører til
         pts, bit_ix = [], []
         for bi, b in enumerate(k["biter"]):
@@ -560,6 +541,53 @@ def main():
                     + [[round(lat1, 5), round(lon1, 5)]],
                     "_celler": {(int(rp[j, 0] // 25), int(rp[j, 1] // 25)) for j in idx},
                 })
+
+    return alle, n_bt, km_vei, dict(n_osm)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data", default=os.path.expanduser("~/segdata/kongsvinger"))
+    ap.add_argument("--prosesser", type=int, default=os.cpu_count() or 1, help="antall prosesser som regner samtidig")
+    ap.add_argument("--uten-osm", action="store_true", help="bare underlag fra NVDB (til sammenligning)")
+    a = ap.parse_args()
+    data = Path(a.data)
+    omr = json.loads((data / "omrade.json").read_text())
+    cx, cy = omr.get("sentrum_utm33", (0, 0))
+    radius = omr.get("radius_m")
+    til_ll = Transformer.from_crs(25833, 4326, always_xy=True)
+
+    print("Leser høyde ...")
+    H = Hoyde(data / "dtm10")
+    print("Leser veinett og dekke ...")
+    # To måter å sette sammen veiene på. Klatringer fra begge tas med, og der de overlapper,
+    # beholdes den største.
+    kj = strekninger(les_kanter(data / "veglenker.jsonl")) + vegkjeder(les_veglenker(data / "veglenker.jsonl"))
+    dekke = les_dekke(data / "vegdekke.jsonl")
+    osm = None
+    if not a.uten_osm and (data / "osm").is_dir() and any((data / "osm").glob("*.json")):
+        print("Leser OpenStreetMap ...")
+        osm = OsmUnderlag(data / "osm")
+    n_osm = defaultdict(int)
+    # behandle strekningene omtrent geografisk ordnet, så høydeflisene gjenbrukes
+    kj.sort(key=lambda k: (int(k["biter"][0]["g"][0, 0] // 20000), int(k["biter"][0]["g"][0, 1] // 20000)))
+    print(f"  {len(kj)} strekninger")
+
+    global _ARB
+    _ARB = dict(kj=kj, H=H, osm=osm, dekke=dekke, til_ll=til_ll, radius=radius, cx=cx, cy=cy)
+    # strekningene er sortert geografisk, så hver bit gjenbruker de samme høydeflisene
+    n_bit = max(1, min(200, len(kj) // 500))
+    deler = [(len(kj) * j // n_bit, len(kj) * (j + 1) // n_bit) for j in range(n_bit)]
+    alle, n_bt, km_vei = [], 0, 0.0
+    with mp.get_context("fork").Pool(a.prosesser) as pool:
+        for j, (a_, nb, km, no) in enumerate(pool.imap(_beregn, deler)):
+            alle += a_
+            n_bt += nb
+            km_vei += km
+            for kk, v in no.items():
+                n_osm[kk] += v
+            print(f"  {j + 1}/{len(deler)} deler, {len(alle)} kandidater", end="\r")
+    print()
 
     # Samme bakke kan komme flere ganger (fra begge sammensetningene, eller der to vegnummer
     # deler trasé). Overlapper to klatringer med mer enn halvparten, beholdes den største.

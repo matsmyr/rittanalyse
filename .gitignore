@@ -1,1 +1,3 @@
 __pycache__/
+# Segmentsøk-dataene ligger på grenen segmentsok-data (se segmentsok/README.md)
+segmentsok/data/
