@@ -28,8 +28,11 @@ python3 pipeline/hent_rolige.py --fylke 3,32
 python3 pipeline/lag_rolige.py data/rolig ~/segdata/fylke34/veglenker.jsonl,~/segdata/fylke3_32/veglenker.jsonl \
   --adt ~/segdata/rolig_34/adt.jsonl,~/segdata/rolig_3_32/adt.jsonl \
   --fart ~/segdata/rolig_34/fart.jsonl,~/segdata/rolig_3_32/fart.jsonl \
-  --gs ~/segdata/rolig_34/gs.jsonl,~/segdata/rolig_3_32/gs.jsonl
+  --gs ~/segdata/rolig_34/gs.jsonl,~/segdata/rolig_3_32/gs.jsonl \
+  --dekke ~/segdata/fylke34/vegdekke.jsonl,~/segdata/fylke3_32/vegdekke.jsonl \
+  --osm ~/segdata/fylke34/osm,~/segdata/fylke3_32/osm
 ```
+Underlaget finnes på samme måte som for klatringene (NVDB, ellers OpenStreetMap). Tar ~5 min.
 Regler (antakelser): 500 kjøretøy i døgnet (ÅDT) eller færre = rolig, 501–2 000 = middels, over 2 000 = travel. Minst 25 % lange kjøretøy gir ett hakk travlere. Kommunale veier uten måling: rolig ved fartsgrense 60 eller lavere, ellers middels. Riks- og fylkesveier uten måling: travel. Private veier og skogsbilveier: rolig. Resultatet legges i `data/rolig/` og publiseres sammen med klatringene.
 
 ## Hvor dataene ligger

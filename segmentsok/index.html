@@ -53,6 +53,10 @@ ul.notes{margin-top:12px}ul.notes li{color:var(--mute)}
 .maal i{display:block;width:18px;height:18px;margin:2px;border-radius:50%;border:2px solid #15191c;background:conic-gradient(#15191c 25%,#fff 0 50%,#15191c 0 75%,#fff 0) 0 0/8px 8px;box-shadow:0 0 0 2px #fff,0 1px 4px rgba(0,0,0,.45)}
 .leg .maal{display:inline-block;width:14px;height:14px;margin:0 6px 0 0;vertical-align:-3px;border-radius:50%;border:2px solid #15191c;background:conic-gradient(#15191c 25%,#fff 0 50%,#15191c 0 75%,#fff 0) 0 0/6px 6px}
 .pin i{display:block;width:22px;height:22px;margin:11px;border-radius:50%;background:#f2c200;border:3px solid #15191c;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+/* Fullskjerm: kartet legges over hele vinduet (fungerer også på iPhone, som mangler fullskjerm for nettsider) */
+#map.full{position:fixed!important;inset:0;width:auto;height:100vh;height:100dvh;border-radius:0;z-index:900}
+.leaflet-container button.fullknapp{width:44px;height:44px;display:grid;place-items:center;padding:0;border-radius:8px;border:2px solid rgba(0,0,0,.3);background:#fff;color:#15191c;cursor:pointer}
+.leaflet-container button.fullknapp svg{width:22px;height:22px}
 .leaflet-container button.velg{font:600 15px Barlow,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:2px solid rgba(0,0,0,.3);background:#fff;color:#15191c;cursor:pointer}
 .leaflet-container.velger button.velg{background:#f2c200}
 .velger{cursor:crosshair}.velger .leaflet-interactive{pointer-events:none!important;cursor:crosshair}
@@ -196,6 +200,12 @@ const pin=L.marker(P,{draggable:true,keyboard:false,title:'Startpunkt. Dra for �
 pin.on('dragend',()=>{const ll=pin.getLatLng();P=[ll.lat,ll.lng];sel=null;load()});
 // Egen modus for å velge startpunkt, så man ikke treffer en klatring ved et uhell
 let velger=false;
+// Fullskjerm-knapp (Esc lukker)
+const IKON_UT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>',IKON_INN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>';
+let fullB;
+function fullskjerm(on){const m=document.getElementById('map');m.classList.toggle('full',on);document.body.style.overflow=on?'hidden':'';fullB.innerHTML=on?IKON_INN:IKON_UT;fullB.setAttribute('aria-label',on?'Lukk fullskjerm':'Vis kartet i fullskjerm');fullB.title=on?'Lukk fullskjerm (Esc)':'Fullskjerm';map.invalidateSize()}
+map.addControl(new (L.Control.extend({options:{position:'topleft'},onAdd(){fullB=L.DomUtil.create('button','fullknapp');fullB.type='button';fullB.innerHTML=IKON_UT;fullB.setAttribute('aria-label','Vis kartet i fullskjerm');fullB.title='Fullskjerm';L.DomEvent.disableClickPropagation(fullB);fullB.addEventListener('click',()=>fullskjerm(!document.getElementById('map').classList.contains('full')));return fullB}}))());
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('map').classList.contains('full'))fullskjerm(false)});
 const Velg=L.Control.extend({options:{position:'topright'},onAdd(){const b=L.DomUtil.create('button','velg');b.type='button';b.textContent='Velg startpunkt';L.DomEvent.disableClickPropagation(b);b.addEventListener('click',()=>settVelger(!velger));return b}});
 const velgBtn=new Velg().addTo(map).getContainer();
 function settVelger(on){velger=on;map.getContainer().classList.toggle('velger',on);velgBtn.textContent=on?'Trykk i kartet … (avbryt)':'Velg startpunkt';velgBtn.setAttribute('aria-pressed',on)}
