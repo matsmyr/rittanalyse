@@ -25,6 +25,7 @@ Egen visning (`rolige/index.html`) som farger veiene etter trafikk. Bruker vegle
 ```
 python3 pipeline/hent_rolige.py --fylke 34
 python3 pipeline/hent_rolige.py --fylke 3,32
+python3 pipeline/hent_rolige.py --fylke 56   # Finnmark; veglenker/vegdekke/osm kan tas ut av ~/segdata/norge
 python3 pipeline/lag_rolige.py data/rolig ~/segdata/fylke34/veglenker.jsonl,~/segdata/fylke3_32/veglenker.jsonl \
   --adt ~/segdata/rolig_34/adt.jsonl,~/segdata/rolig_3_32/adt.jsonl \
   --fart ~/segdata/rolig_34/fart.jsonl,~/segdata/rolig_3_32/fart.jsonl \
