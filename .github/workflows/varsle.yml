@@ -1,0 +1,15 @@
+# Ligger på grenen segmentsok-data (kopieres dit av publiser_data.sh).
+# Starter publiseringen i main når nye data er lagt ut.
+name: Nye data – publiser nettsiden
+on:
+  push:
+    branches: [segmentsok-data]
+permissions:
+  actions: write
+jobs:
+  varsle:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh workflow run pages.yml --ref main --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
