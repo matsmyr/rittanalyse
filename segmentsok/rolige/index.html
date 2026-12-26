@@ -41,7 +41,7 @@ nav.visning a[aria-current]{background:var(--asph);color:#f4f4f0}
 <header class="band top">
   <p class="kick"><i aria-hidden="true"></i><a href="../../">Utholden</a><span class="sl" aria-hidden="true">/</span><a href="../">Segmentsøk</a> <span class="tag">test</span></p>
   <h1>Finn rolige <em>veier</em></h1>
-  <p>Kartet viser hvor mye trafikk det er på veiene. Foreløpig for Innlandet, Oslo og Akershus.</p>
+  <p>Kartet viser hvor mye trafikk det er på veiene. Foreløpig for Innlandet, Oslo, Akershus og Finnmark.</p>
   <nav class="visning" aria-label="Visning"><a href="../">Klatringer</a><a href="./" aria-current="page">Rolige veier</a></nav>
 </header>
 <main>
@@ -129,7 +129,7 @@ function oppdater(){
   if(map.getZoom()<MINZ){lag.clearLayers();for(const k in tegnet)delete tegnet[k];$('#status').textContent='Zoom inn for å se veiene.';return}
   const b=map.getBounds(),ps=$('#fPS').checked,ks=[],us=new Set([...document.querySelectorAll('#fUnd input:checked')].map(x=>x.value));
   for(let a=Math.floor(b.getSouth()/IX.dlat);a<=Math.floor(b.getNorth()/IX.dlat);a++)for(let o=Math.floor(b.getWest()/IX.dlon);o<=Math.floor(b.getEast()/IX.dlon);o++){const k=a+'_'+o;if(IX.ruter[k])ks.push(k)}
-  if(!ks.length){$('#status').textContent='Ingen data her ennå. Foreløpig dekker rolige veier Innlandet, Oslo og Akershus.';return}
+  if(!ks.length){$('#status').textContent='Ingen data her ennå. Foreløpig dekker rolige veier Innlandet, Oslo, Akershus og Finnmark.';return}
   const mangler=ks.filter(k=>!cache[k]);
   $('#status').textContent=mangler.length?'Laster veier …':'';
   Promise.all(mangler.map(k=>fetch('../data/rolig/ruter/'+k+'.json').then(r=>r.json()).then(d=>{cache[k]=d}))).then(()=>{
