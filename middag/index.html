@@ -1743,12 +1743,14 @@ function ivBuild(){
 function ivWatch(){
   if(!IV.mcp) return; IV.unsub.forEach(u=>{ try{u();}catch(e){} }); IV.unsub=[]; IV.plan=IV.acts=null;
   const mon=addDays(thisMon(), 7*M.tuke), sun=addDays(mon,6), today=isoD(new Date());
-  const w=(tool, input, fn) => IV.unsub.push(IV.mcp.watchTool(IV_SRV, tool, input, ev=>{
+  const w=(tool, input, fn, onErr) => IV.unsub.push(IV.mcp.watchTool(IV_SRV, tool, input, ev=>{
     if(ev.type==="data"){ const d=ivPay(ev.result); if(d){ IV.err=""; if(ev.result.cache) IV.at=Math.max(IV.at, ev.result.cache.storedAt||0); else IV.at=Date.now(); fn(d); } }
-    else if(ev.type==="error"){ IV.err = ev.error && ev.error.code==="server_not_connected" ? "Connectoren for intervals.icu er ikke koblet til i Claude." : "Fikk ikke hentet fra intervals.icu akkurat nå."; renderToday(); }
+    else if(ev.type==="error"){ if(onErr) onErr(); IV.err = ev.error && ev.error.code==="server_not_connected" ? "Connectoren for intervals.icu er ikke koblet til i Claude." : "Fikk ikke hentet fra intervals.icu akkurat nå."; renderToday(); }
   }));
   w("get_plan", {oldest:mon, newest:sun}, d=>{ IV.plan=d; ivBuild(); });
-  w("list_activities", {oldest:mon, newest: sun<today?sun:today}, d=>{ IV.acts=d; ivBuild(); });
+  // Gjennomførte økter finnes bare for dager som har vært. En uke som ikke har startet, har ingen.
+  if(mon>today){ IV.acts={activities:[]}; }
+  else w("list_activities", {oldest:mon, newest: sun<today?sun:today}, d=>{ IV.acts=d; ivBuild(); }, ()=>{ if(!IV.acts){ IV.acts={activities:[]}; ivBuild(); } });
   w("get_readiness", {}, d=>{ IV.ready=d; renderToday(); });
 }
 (async()=>{ try {
