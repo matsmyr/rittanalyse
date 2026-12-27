@@ -1150,7 +1150,7 @@ function renderNeed(){
     ${warn.map(t=>`<p class="warn">${esc(t)}</p>`).join("")}`;
 }
 let addOpen=null;   // {slot, q, pick}
-let fromToday=false;   // kom hit med «Endre» fra «I dag»
+let fromToday=false, editSlot=null, editSnap=null;   // kom hit med «Endre» fra «I dag»: måltidet og en kopi for «Avbryt»
 function entryRow(e, i, k, j){
   if(e.f){ const r=food(e.f); const t=sumOf([{f:e.f,g:e.g}]);
     return `<li><span>${esc(r?r[C.navn]:e.f)}</span><span class="n">${nf(Math.round(e.g))} g · ${nf(Math.round(t.kcal))} kcal <button class="btn" style="min-height:32px;padding:0 8px" data-rm="${k}:${j}" aria-label="Fjern">Fjern</button></span></li>`; }
@@ -1219,6 +1219,7 @@ function renderDay(){
         <div class="row"><button class="btn pri" type="button" id="fixOk">Lagre som fast måltid</button></div></div>`:""}
       ${saveOpen===k?`<div class="row"><label style="flex:1">Navn på måltidet<input class="inp" id="saveName" maxlength="60"></label><button class="btn pri" type="button" id="saveOk">Lagre</button></div>`:""}
       ${addPanel(k)}
+      ${fromToday&&editSlot===k?`<div class="row noprint" style="border-top:1px solid var(--line);padding-top:10px"><button class="btn pri" type="button" data-back="ok">Ferdig</button><button class="btn" type="button" data-back="cancel">Avbryt</button><span class="small">Begge går tilbake til «I dag». «Avbryt» angrer endringene i måltidet.</span></div>`:""}
     </div>`; }).join("");
   $("meDay").innerHTML = `${fromToday?`<div class="row noprint"><button class="btn pri" type="button" id="backToday">Ferdig, tilbake til «I dag»</button></div>`:""}
     <div class="board">
@@ -1657,7 +1658,8 @@ $("meDay").addEventListener("input", e=>{
 });
 $("meDay").addEventListener("click", e=>{
   const d=M.days[M.view], b=e.target.closest("button"); if(!b) return;
-  if(b.id==="backToday"){ fromToday=false; addOpen=null; S.tab="idag"; save(); showTab(); window.scrollTo(0,0); return; }
+  if(b.dataset.back==="cancel" && editSlot && editSnap!==null){ d.slots[editSlot]=JSON.parse(editSnap); }
+  if(b.id==="backToday" || b.dataset.back){ fromToday=false; editSlot=null; editSnap=null; addOpen=null; S.tab="idag"; save(); showTab(); window.scrollTo(0,0); return; }
   if(b.dataset.sessadd){ TW.days[+b.dataset.sessadd].push({type:"sykkel", int:0, min:60, kcal:0, when:"for"}); saveTW(); renderMe(); const ds=document.querySelector("#meDay details"); if(ds) ds.open=true; return; }
   if(b.dataset.sessrm){ const [i,j]=b.dataset.sessrm.split(":").map(Number); TW.days[i].splice(j,1); saveTW(); renderMe(); return; }
   if(b.dataset.add){ addOpen = addOpen&&addOpen.slot===b.dataset.add ? null : {slot:b.dataset.add, q:"", pick:null}; saveOpen=null; renderDay(); if(addOpen) $("addQ").focus(); return; }
@@ -1816,6 +1818,7 @@ $("today").addEventListener("click", async e=>{
   const b=e.target.closest("button"); if(!b) return; const date=isoD(new Date());
   if(b.dataset.edit){ const k=b.dataset.edit; M.view=todayIdx(); addOpen={slot:k, q:"", pick:null}; saveOpen=null; fixOpen=null;
     const E=(M.eaten=M.eaten||{})[date]=(M.eaten[date]||{}); if(k==="snacks") E.snacks=true;
+    editSlot=k; editSnap=JSON.stringify(M.days[M.view].slots[k]);
     S.tab="me"; fromToday=true; save(); showTab();
     const q=$("addQ"); if(q){ q.closest(".card").scrollIntoView({block:"start"}); q.focus(); }
     return; }
