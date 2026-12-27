@@ -50,7 +50,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kpis3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.kpis3 .kpi b{font-size:clamp(24px,7vw,36px)}
 .kpis3 .bar{height:7px;background:#4a5258;border-radius:9px;margin-top:6px;overflow:hidden}.kpis3 .bar i{display:block;height:100%;background:var(--acc)}
 .tmeal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.tmeal p{margin:0}.tmeal .t{font-weight:700}
-.tmeal .btn[aria-pressed=true]{background:var(--asph);color:#f4f4f0;border-color:var(--asph)}
+.tmeal .btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.tmeal .btn[aria-pressed=true]{background:var(--asph);color:#f4f4f0;border-color:var(--asph)}
 </style>
 </head>
 <body>
@@ -1150,6 +1150,7 @@ function renderNeed(){
     ${warn.map(t=>`<p class="warn">${esc(t)}</p>`).join("")}`;
 }
 let addOpen=null;   // {slot, q, pick}
+let fromToday=false;   // kom hit med «Endre» fra «I dag»
 function entryRow(e, i, k, j){
   if(e.f){ const r=food(e.f); const t=sumOf([{f:e.f,g:e.g}]);
     return `<li><span>${esc(r?r[C.navn]:e.f)}</span><span class="n">${nf(Math.round(e.g))} g · ${nf(Math.round(t.kcal))} kcal <button class="btn" style="min-height:32px;padding:0 8px" data-rm="${k}:${j}" aria-label="Fjern">Fjern</button></span></li>`; }
@@ -1219,7 +1220,7 @@ function renderDay(){
       ${saveOpen===k?`<div class="row"><label style="flex:1">Navn på måltidet<input class="inp" id="saveName" maxlength="60"></label><button class="btn pri" type="button" id="saveOk">Lagre</button></div>`:""}
       ${addPanel(k)}
     </div>`; }).join("");
-  $("meDay").innerHTML = `
+  $("meDay").innerHTML = `${fromToday?`<div class="row noprint"><button class="btn pri" type="button" id="backToday">Ferdig, tilbake til «I dag»</button></div>`:""}
     <div class="board">
       <p class="verdict">${DAYS[i]}: <em>${nf(Math.round(t.kcal/10)*10)} kcal</em> av anbefalt ${nf(Math.round(goal/10)*10)} kcal</p>
       ${(()=>{ const ct=carbGoal(i,p), pg=M.prot*protWM(+p.w), ok=(v,g)=>v>=0.95*g?" ✓":"";
@@ -1618,7 +1619,7 @@ window.renderMe = renderMe;
 
 // ---------- Hendelser ----------
 document.getElementById("mainTabs").addEventListener("click", e=>{
-  const b=e.target.closest("[data-tab]"); if(!b) return; S.tab=b.dataset.tab; save(); showTab();
+  const b=e.target.closest("[data-tab]"); if(!b) return; S.tab=b.dataset.tab; fromToday=false; save(); showTab();
 });
 function showTab(){
   const T={idag:"tabIdag", oppsett:"tabOppsett", uka:"tabUka", me:"tabMe", handel:"tabHandel", fam:"tabOppsett"};
@@ -1656,6 +1657,7 @@ $("meDay").addEventListener("input", e=>{
 });
 $("meDay").addEventListener("click", e=>{
   const d=M.days[M.view], b=e.target.closest("button"); if(!b) return;
+  if(b.id==="backToday"){ fromToday=false; addOpen=null; S.tab="idag"; save(); showTab(); window.scrollTo(0,0); return; }
   if(b.dataset.sessadd){ TW.days[+b.dataset.sessadd].push({type:"sykkel", int:0, min:60, kcal:0, when:"for"}); saveTW(); renderMe(); const ds=document.querySelector("#meDay details"); if(ds) ds.open=true; return; }
   if(b.dataset.sessrm){ const [i,j]=b.dataset.sessrm.split(":").map(Number); TW.days[i].splice(j,1); saveTW(); renderMe(); return; }
   if(b.dataset.add){ addOpen = addOpen&&addOpen.slot===b.dataset.add ? null : {slot:b.dataset.add, q:"", pick:null}; saveOpen=null; renderDay(); if(addOpen) $("addQ").focus(); return; }
@@ -1792,7 +1794,7 @@ function renderToday(){
     const name = k==="okt" ? "Rundt økta" : k==="snacks" ? "Annet" : lab;
     const kc=st.kcal+fu*4;
     return `<div class="tmeal"><div><p class="t">${esc(name)}${tm}</p><p class="small">${esc(txt)}${fu?`${txt?" · ":""}under økta ${nf(fu)} g karbo`:""}</p><p class="small">${nf(Math.round(kc/10)*10)} kcal · ${nf(Math.round(st.prot))} g protein · ${nf(Math.round(st.karbo+fu))} g karbo</p></div>
-      <button class="btn" type="button" data-eat="${k}" aria-pressed="${!!E[k]}">${E[k]?"Spist ✓":"Spist"}</button></div>`; }).join("");
+      <div class="btns"><button class="btn" type="button" data-edit="${k}">Endre</button><button class="btn" type="button" data-eat="${k}" aria-pressed="${!!E[k]}">${E[k]?"Spist ✓":"Spist"}</button></div></div>`; }).join("");
   const sent=(M.sent||{})[date];
   el.innerHTML = `
     <div class="row" style="justify-content:space-between;align-items:baseline"><h2 class="sech" style="margin:0">I dag</h2><span class="small">${DAYS[i]} ${nowD.getDate()}.${nowD.getMonth()+1}.</span></div>
@@ -1804,13 +1806,19 @@ function renderToday(){
       <p class="vnote">Spist av anbefalt i dag. ${isAth()?`${dayLoad(i).k==="hard"&&endMin(i)<=75?"Kort hard økt":dayLoad(i).txt[0].toUpperCase()+dayLoad(i).txt.slice(1)}: ${GOAL_TXT[dayGoal(i)].toLowerCase()}.`:""}</p>
     </div>
     <div class="card"><h3 style="font-size:20px">Måltidene</h3>${meals||`<p>Ingen mat lagt inn for i dag. Legg den inn under «Dag for dag».</p>`}
-      <p class="small" style="margin:0">Maten endres under «Dag for dag». Trykk «Spist» når du har spist måltidet.</p></div>
+      <div class="row"><button class="btn" type="button" data-edit="snacks">Legg til noe annet du har spist</button></div>
+      <p class="small" style="margin:0">Spiste du noe annet enn planen, trykk «Endre» og bytt ut maten. Trykk «Spist» når du har spist måltidet.</p></div>
     ${IV.on?`<div class="card"><h3 style="font-size:20px">Lagre i intervals.icu</h3>
       <p class="small" style="margin:0">Det du har krysset av som spist i dag lagres i intervals.icu: ${nf(Math.round(t.kcal))} kcal, ${nf(Math.round(t.karbo))} g karbo, ${nf(Math.round(t.prot))} g protein og ${nf(Math.round(t.fett))} g fett. intervals tar bare imot tallene én gang per dag, så gjør det når dagen er ferdig.</p>
       <div class="row"><button class="btn pri" type="button" id="ivSend" ${sent||t.kcal<1?"disabled":""}>${sent?"Lagret i dag":"Lagre dagens mat"}</button><span class="small" id="ivMsg" aria-live="polite">${esc(IV.msg)}</span></div></div>`:""}`;
 }
 $("today").addEventListener("click", async e=>{
   const b=e.target.closest("button"); if(!b) return; const date=isoD(new Date());
+  if(b.dataset.edit){ const k=b.dataset.edit; M.view=todayIdx(); addOpen={slot:k, q:"", pick:null}; saveOpen=null; fixOpen=null;
+    const E=(M.eaten=M.eaten||{})[date]=(M.eaten[date]||{}); if(k==="snacks") E.snacks=true;
+    S.tab="me"; fromToday=true; save(); showTab();
+    const q=$("addQ"); if(q){ q.closest(".card").scrollIntoView({block:"start"}); q.focus(); }
+    return; }
   if(b.dataset.eat){ M.eaten=M.eaten||{}; Object.keys(M.eaten).forEach(d=>{ if(d<addDays(date,-14)) delete M.eaten[d]; });
     const E=M.eaten[date]=M.eaten[date]||{}; E[b.dataset.eat]=!E[b.dataset.eat]; save(); renderToday(); return; }
   if(b.id==="ivSend" && IV.mcp){ const p=who(), t=eatenTot(todayIdx(),p,date); b.disabled=true; IV.msg="Lagrer …"; renderToday();
