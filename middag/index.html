@@ -47,6 +47,10 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .src h3{font-size:20px;margin:14px 0 6px}
 .src table{max-width:760px;font-size:14px}
 @media print{.noprint,header,#husstand,#uka,#middag,.src{display:none!important}#handel{display:block!important}}
+.kpis3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.kpis3 .kpi b{font-size:clamp(24px,7vw,36px)}
+.kpis3 .bar{height:7px;background:#4a5258;border-radius:9px;margin-top:6px;overflow:hidden}.kpis3 .bar i{display:block;height:100%;background:var(--acc)}
+.tmeal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.tmeal p{margin:0}.tmeal .t{font-weight:700}
+.tmeal .btn[aria-pressed=true]{background:var(--asph);color:#f4f4f0;border-color:var(--asph)}
 </style>
 </head>
 <body>
@@ -55,15 +59,21 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   <h1>Middager og matplan for <em>uka</em></h1>
   <p>Fire steg: legg inn hvem som spiser og vektmålet ditt, planlegg uka, se maten dag for dag, og ta med handlelista.</p>
   <p><a class="btn" href="../trening/">Åpne Treningsplanleggeren</a> <span class="small">Treningen du legger inn der, hentes hit.</span></p>
-  <p class="small">Alt regnes ut på denne enheten. Ingenting sendes noe sted.</p>
+  <p class="small" id="privNote">Alt regnes ut på denne enheten. Ingenting sendes noe sted.</p>
 </header>
 <nav class="band noprint" style="padding-top:0;padding-bottom:0"><div class="tabs" role="tablist" id="mainTabs">
+  <button type="button" role="tab" data-tab="idag" aria-selected="false">I dag</button>
   <button type="button" role="tab" data-tab="oppsett" aria-selected="true">1. Oppsett</button>
   <button type="button" role="tab" data-tab="uka" aria-selected="false">2. Uka</button>
   <button type="button" role="tab" data-tab="me" aria-selected="false">3. Dag for dag</button>
   <button type="button" role="tab" data-tab="handel" aria-selected="false">4. Handleliste</button>
 </div></nav>
 <main>
+<div id="tabIdag" hidden>
+<section class="band" style="padding-top:0">
+    <div id="today" style="display:grid;gap:12px"></div>
+  </section>
+</div>
 <div id="tabOppsett">
   <section class="band" id="husstand">
     <h2 class="sech">Hvem spiser</h2>
@@ -159,6 +169,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   <section class="band src">
     <details>
       <summary><h2>Slik regnes det ut, og kilder</h2></summary>
+      <h3>Trening fra intervals.icu</h3>
+      <p>Når siden åpnes hos Claude med intervals.icu koblet til, hentes ukas økter derfra: gjennomførte økter for dager som har vært, ellers planlagte økter. Søvn, HRV, hvilepuls og form vises slik intervals.icu oppgir dem, sammen med intervals' eget snitt for de siste 42 dagene. Intensiteten anslås: konkurranse for ritt og løp i kalenderen, intervaller når navnet sier det (for eksempel terskel, VO2 eller sprint) eller belastningen er minst 70 per time, ellers rolig (antakelse). Energien regnes ut her som for økter du legger inn selv. «Lagre dagens mat» sender summen av måltidene du har krysset av som spist til intervals.icu, bare når du trykker.</p>
       <h3>Energi per person</h3>
       <p>Voksne: hvilestoffskifte fra Mifflin-St Jeor-formelen ganget med aktivitetsnivå 1,6, som er nivået de nordiske næringsanbefalingene bruker for voksne [5]. Barn: gjennomsnittlig energibehov for alder og kjønn fra tabell 7 i de nordiske anbefalingene [4]. Er kjønn ikke oppgitt, brukes snittet av gutter og jenter.</p>
       <h3>Voksne uten mål og barn</h3>
@@ -754,6 +766,7 @@ function readPlan(){ try { const P=JSON.parse(localStorage.getItem("trening.v1")
 if(M.tuke===undefined) M.tuke = 0;
 function pullPlan(force){
   const P=readPlan(); if(!P) return;
+  if(TW.kilde==="intervals" && !force) return;   // uka fra intervals.icu går foran Treningsplanleggeren
   const mon=addDays(thisMon(), 7*M.tuke), key=mon+"|"+(P.oppdatert||"");
   if(!force && TW.kilde==="treningsplanlegger" && TW.nokkel===key) return;
   const GRP={stake:"ski"}, INTN={rolig:0,moderat:0,hard:2,intervaller:2,konkurranse:3};
@@ -943,11 +956,11 @@ function renderTrain(){
   if(!isAth()){ const a=athPerson(); el.innerHTML = `<p style="margin:0">Treningsuka og perioden gjelder ${a&&a.role==="utover"?"utøveren":"bare en utøver"}. Planen for ${esc(pname(p,S.people.indexOf(p)).toLowerCase())} bruker aktivitetsnivået i hverdagen under «Ditt behov», og eventuelt et eget vektmål.</p>`; return; }
   const per=PERIODS[M.period];
   el.innerHTML = `
-    ${readPlan()?"":`<details class="note"><summary style="cursor:pointer">Har du treningsplanen et annet sted?</summary>
+    ${readPlan()||IV.on?"":`<details class="note"><summary style="cursor:pointer">Har du treningsplanen et annet sted?</summary>
       <p class="small">Lag planen i <a href="../trening/">Treningsplanleggeren</a> via knappen øverst, så hentes den hit. Har du laget den et annet sted, åpne den der, trykk «Kopier planen som tekst» under «Lagre, flytte eller hente planen», og lim den inn her.</p>
       <textarea class="inp" id="planPaste" rows="3" style="width:100%;min-height:70px;padding:8px" placeholder="Lim inn planen her"></textarea>
       <div class="row"><button class="btn pri" type="button" id="planPasteOk">Hent planen</button><span class="small" id="planPasteMsg" aria-live="polite"></span></div></details>`}
-    ${readPlan()?`<label>Uke fra Treningsplanleggeren<select id="meTuke" style="max-width:420px">${[0,1].map(n=>`<option value="${n}"${n===M.tuke?" selected":""}>${n?"Neste uke":"Denne uka"} (fra ${datoTxt(addDays(thisMon(),7*n))})</option>`).join("")}</select></label>`:""}
+    ${readPlan()||IV.on?`<label>Uke fra ${IV.on?"intervals.icu":"Treningsplanleggeren"}<select id="meTuke" style="max-width:420px">${[0,1].map(n=>`<option value="${n}"${n===M.tuke?" selected":""}>${n?"Neste uke":"Denne uka"} (fra ${datoTxt(addDays(thisMon(),7*n))})</option>`).join("")}</select></label>`:""}
     <label>Periode<select id="mePeriod" style="max-width:420px">${Object.keys(PERIODS).map(k=>`<option value="${k}"${k===M.period?" selected":""}>${PERIODS[k][0]}</option>`).join("")}</select></label>
     <p class="small" style="margin:0">${{
       off:"Underskudd og høyt proteinmål. Underskuddet legges mest på hviledager og rolige dager, og harde eller lange økter får full karbo, så kvaliteten på treningen holdes oppe.",
@@ -958,10 +971,10 @@ function renderTrain(){
     ${DAYS.map((n,i)=>`<tr data-goday="${i}" style="cursor:pointer"><td>${n}</td><td style="white-space:normal">${TW.days[i].map(x=>`${TTYPE[x.type][0]}, ${intTxt(x)}, ${x.min} min`).join("<br>")||"–"}</td>
       <td class="n">${nf(Math.round(trainKcal(i,p)/10)*10)} kcal</td><td>${dayLoad(i).txt}</td><td>${GOAL_TXT[dayGoal(i)]}</td><td class="n">${nf(Math.round(defDay(i)/10)*10)} kcal</td></tr>`).join("")}
     </tbody></table></div>
-    <p class="small" style="margin:0">${TW.kilde==="treningsplanlegger"?`Uka${TW.uke?` som starter ${esc(datoTxt(String(TW.uke)))}`:""} og perioden er hentet fra <a href="../trening/">Treningsplanleggeren</a>. Endrer du øktene her, kan de bli skrevet over neste gang Treningsplanleggeren lagrer uka. `:""}Trykk på en dag for å legge inn økter. Energien beregnes fra aktivitet, intensitet, varighet og vekt, eller fra målt kcal. For sykling er kJ fra wattmåleren omtrent lik kcal brukt. ${window.TRAIN_SYNC?"Familiens middager får trening og mål fra denne uka.":""}</p>`;
+    <p class="small" style="margin:0">${TW.kilde==="intervals"?`Øktene${TW.uke?` for uka som starter ${esc(datoTxt(String(TW.uke)))}`:""} er hentet fra intervals.icu: gjennomførte økter der de finnes, ellers planlagte. Intensiteten er anslått fra navnet og belastningen per time (antakelse), så sjekk den. Endrer du en økt her, beholdes det til økta endres i intervals. `:""}${TW.kilde==="treningsplanlegger"?`Uka${TW.uke?` som starter ${esc(datoTxt(String(TW.uke)))}`:""} og perioden er hentet fra <a href="../trening/">Treningsplanleggeren</a>. Endrer du øktene her, kan de bli skrevet over neste gang Treningsplanleggeren lagrer uka. `:""}Trykk på en dag for å legge inn økter. Energien beregnes fra aktivitet, intensitet, varighet og vekt, eller fra målt kcal. For sykling er kJ fra wattmåleren omtrent lik kcal brukt. ${window.TRAIN_SYNC?"Familiens middager får trening og mål fra denne uka.":""}</p>`;
 }
 document.getElementById("meTrain").addEventListener("change", e=>{
-  if(e.target.id==="meTuke"){ M.tuke=+e.target.value; pullPlan(true); applyPeriod(); save(); renderMe(); return; }
+  if(e.target.id==="meTuke"){ M.tuke=+e.target.value; if(IV.on){ save(); ivWatch(); renderMe(); return; } pullPlan(true); applyPeriod(); save(); renderMe(); return; }
   if(e.target.id!=="mePeriod") return; M.period=e.target.value; M.def=PERIODS[M.period][1]; M.prot=PERIODS[M.period][2]; save(); renderMe(); });
 document.getElementById("meTrain").addEventListener("click", e=>{
   if(e.target.id==="planPasteOk"){
@@ -973,7 +986,7 @@ document.getElementById("meTrain").addEventListener("click", e=>{
 function sessChange(el){
   const [i,j]=el.dataset.sess.split(":").map(Number), x=TW.days[i][j], f=el.dataset.f;
   if(f==="join"){ x.join=el.checked; saveTW(); renderMe(); return; }
-  if(f==="type"||f==="when") x[f]=el.value; else if(f==="int") x.int=+el.value;
+  if(f==="type"||f==="when") x[f]=el.value; else if(f==="int"){ x.int=+el.value; x.intSet=true; }
   else if(f==="kl"){ if(el.value){ x.kl=el.value; const md=hm(M.times.middag); if(md!==null) x.when = hm(x.kl)<md ? "for" : "etter"; } else delete x.kl; }
   else if(f==="min") x.min=Math.max(5,Math.min(600,Math.round(+el.value||0)));
   else if(f==="kcal") x.kcal=Math.max(0,Math.min(8000,Math.round(+el.value||0)));
@@ -1600,7 +1613,7 @@ $("meShop").addEventListener("click", async e=>{
     l.href=u; l.download="handleliste.txt"; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u),1000); return; }
   try { await navigator.clipboard.writeText(txt); $("meCopied").textContent="Kopiert."; } catch(err){ $("meCopied").textContent="Kunne ikke kopiere."; }
 });
-function renderMe(){ S.view = M.view||0; syncFamily(); if(M.fixedPending && who()){ applyFixed(); M.fixedPending=false; save(); } cleanLunch(); renderAll(); renderNeed(); renderTrain(); renderQuiz(); renderDay(); openTrainOnce=false; renderWeek(); renderKost(); renderShopMe(); renderMeals(); }
+function renderMe(){ S.view = M.view||0; syncFamily(); if(M.fixedPending && who()){ applyFixed(); M.fixedPending=false; save(); } cleanLunch(); renderAll(); renderNeed(); renderTrain(); renderQuiz(); renderDay(); openTrainOnce=false; renderWeek(); renderKost(); renderShopMe(); renderMeals(); renderToday(); }
 window.renderMe = renderMe;
 
 // ---------- Hendelser ----------
@@ -1608,7 +1621,7 @@ document.getElementById("mainTabs").addEventListener("click", e=>{
   const b=e.target.closest("[data-tab]"); if(!b) return; S.tab=b.dataset.tab; save(); showTab();
 });
 function showTab(){
-  const T={oppsett:"tabOppsett", uka:"tabUka", me:"tabMe", handel:"tabHandel", fam:"tabOppsett"};
+  const T={idag:"tabIdag", oppsett:"tabOppsett", uka:"tabUka", me:"tabMe", handel:"tabHandel", fam:"tabOppsett"};
   const cur = T[S.tab] ? (S.tab==="fam" ? "oppsett" : S.tab) : "oppsett";
   document.querySelectorAll("#mainTabs [data-tab]").forEach(b=>b.setAttribute("aria-selected", String(b.dataset.tab===cur)));
   Object.entries(T).forEach(([k,id])=>{ if(k!=="fam") $(id).hidden = k!==cur; });
@@ -1672,6 +1685,140 @@ $("meMeals").addEventListener("click", e=>{
   const u=e.target.closest("[data-unfix]"); if(u){ M.fixed=M.fixed.filter(x=>x.id!==u.dataset.unfix); save(); renderMe(); return; }
   const b=e.target.closest("[data-delmeal]"); if(!b) return; const id=+b.dataset.delmeal;
   M.meals=M.meals.filter(m=>m.id!==id); M.fixed=M.fixed.filter(x=>x.m!==id); M.days.forEach(d=>SLOTS.forEach(([k])=>{ d.slots[k]=d.slots[k].filter(x=>x.m!==id); })); save(); renderMe(); });
+
+// ---------- intervals.icu og «I dag» ----------
+// Når siden kjører hos Claude med connectoren «Intervals MCP», hentes øktene for uka, søvn, HRV, hvilepuls og form derfra.
+// Kallene går med brukerens egen innlogging og bruker ingen Claude-tokens. Uten connectoren (for eksempel på GitHub Pages)
+// virker siden som før, med treningen som er lagt inn her. Tallene fra intervals vises som de er.
+const IV_SRV = "Intervals MCP";
+const IV = {on:false, mcp:null, plan:null, acts:null, ready:null, at:0, err:"", unsub:[], msg:""};
+const ivPay = r => { let x=r && r.payload; if(typeof x==="string"){ try{ x=JSON.parse(x); }catch(e){ x=null; } }
+  if(!x && r && Array.isArray(r.content)){ const t=r.content.find(c=>c.type==="text"); if(t){ try{ x=JSON.parse(t.text); }catch(e){} } }
+  return x && x.data ? x.data : x; };
+const IV_TYPE = [[/ride|bike|cycl/i,"sykkel"],[/run/i,"lop"],[/ski|nordic/i,"ski"],[/weight|strength|crossfit/i,"styrke"],[/swim/i,"svom"],[/hike|walk/i,"ga"]];
+const ivType = t => { for(const [re,k] of IV_TYPE) if(re.test(t||"")) return k; return "annet"; };
+// Intensitet: konkurranse for ritt/løp i kalenderen; intervaller når navnet sier det, eller belastningen er minst 70 per time
+// (omtrent terskelnivå i intervals' belastning, antakelse); ellers rolig. Styrke: «tung» bare når navnet sier det.
+function ivInt(type, name, load, min, race){
+  if(race) return 3;
+  if(type==="styrke") return /tung|heavy|maks/i.test(name||"") ? 2 : 0;
+  if(/interv|terskel|vo2|sprint|pyramide|drag|threshold|sweet ?spot|tempo|4x|5x|6x/i.test(name||"")) return 2;
+  return (+load>0 && +min>0 && load/(min/60)>=70) ? 2 : 0;
+}
+function ivSess(type, name, min, load, kl, race){
+  const t=ivType(type), md=hm(M.times.middag), k=kl ? kl.slice(0,5) : "";
+  const x={type:t, int:ivInt(t,name,load,min,race), min:Math.max(5,Math.round(+min||0)), kcal:0, when: (k && md!==null && hm(k)>=md) ? "etter" : "for", src:"iv", navn:String(name||"").slice(0,80)};
+  if(k) x.kl=k; return x;
+}
+function ivBuild(){
+  if(!IV.plan || !IV.acts) return;
+  const mon=addDays(thisMon(), 7*M.tuke), today=isoD(new Date());
+  const rows=(IV.plan.rows||[]), acts=(IV.acts.activities||[]).filter(a=>a.type && a.duration_minutes);
+  const days=Array.from({length:7},(_,d)=>{ const dt=addDays(mon,d);
+    const done=acts.filter(a=>String(a.start_local||"").slice(0,10)===dt).sort((a,b)=>a.start_local<b.start_local?-1:1);
+    if(dt<=today && done.length) return done.map(a=>ivSess(a.type, a.name, a.duration_minutes, a.load, String(a.start_local).slice(11,16), false));
+    return rows.filter(r=>String(r.date||"").slice(0,10)===dt && r.duration>0 && !/note|target|phase|sick|injur|holiday|avail/i.test(r.kind||""))
+      .sort((a,b)=>String(a.time||"")<String(b.time||"")?-1:1)
+      .map(r=>ivSess(r.sport, r.name, r.duration, r.load, r.time?String(r.time):"", /race/i.test(r.kind||"")||!!r.priority));
+  });
+  const key=mon+"|"+JSON.stringify(days);
+  if(TW.kilde==="intervals" && TW.uke===mon && TW.nokkel===key) return;
+  if(TW.kilde!=="intervals" && !days.some(d=>d.length)) return;   // tom uke i intervals: behold treningen som er lagt inn
+  // Det du har endret her (karbo under, «rett etter», intensitet) beholdes for samme økt
+  if(TW.kilde==="intervals" && TW.uke===mon) days.forEach((d,i)=>d.forEach((x,j)=>{ const o=(TW.days[i]||[])[j];
+    if(o && o.type===x.type && o.min===x.min){ if(hasCho(o)) x.cho=o.cho; if(o.join===true||o.join===false) x.join=o.join; if(o.intSet){ x.int=o.int; x.intSet=true; } } }));
+  TW = {days, uke:mon, kilde:"intervals", nokkel:key}; saveTW(); renderMe();
+}
+function ivWatch(){
+  if(!IV.mcp) return; IV.unsub.forEach(u=>{ try{u();}catch(e){} }); IV.unsub=[]; IV.plan=IV.acts=null;
+  const mon=addDays(thisMon(), 7*M.tuke), sun=addDays(mon,6), today=isoD(new Date());
+  const w=(tool, input, fn) => IV.unsub.push(IV.mcp.watchTool(IV_SRV, tool, input, ev=>{
+    if(ev.type==="data"){ const d=ivPay(ev.result); if(d){ IV.err=""; if(ev.result.cache) IV.at=Math.max(IV.at, ev.result.cache.storedAt||0); else IV.at=Date.now(); fn(d); } }
+    else if(ev.type==="error"){ IV.err = ev.error && ev.error.code==="server_not_connected" ? "Connectoren for intervals.icu er ikke koblet til i Claude." : "Fikk ikke hentet fra intervals.icu akkurat nå."; renderToday(); }
+  }));
+  w("get_plan", {oldest:mon, newest:sun}, d=>{ IV.plan=d; ivBuild(); });
+  w("list_activities", {oldest:mon, newest: sun<today?sun:today}, d=>{ IV.acts=d; ivBuild(); });
+  w("get_readiness", {}, d=>{ IV.ready=d; renderToday(); });
+}
+(async()=>{ try {
+  if(!window.claude || typeof window.claude.use!=="function") return;
+  const mcp=await window.claude.use("mcp"); if(!mcp) return;
+  IV.mcp=mcp; IV.on=true; const pn=$("privNote"); if(pn) pn.textContent="Alt regnes ut på denne enheten. Økter, søvn og form hentes fra intervals.icu, og dagens mat sendes dit bare når du trykker «Lagre dagens mat».";
+  ivWatch(); renderMe();
+} catch(e){} })();
+
+// «I dag»: dagens økter, søvn og form, mål for dagen og måltidene med «Spist». M.eaten[dato] = {måltid: true}
+const todayIdx = () => (new Date().getDay()+6)%7;
+const minTxt = m => `${Math.floor(m/60)} t ${pad2(Math.round(m%60))} min`;
+function slotSum(i,k,p){ const a=autoItems(i,k,p); return sumOf((a?a.items:[]).concat(expand(M.days[i].slots[k]))); }
+function slotText(i,k,p){
+  const a=autoItems(i,k,p), list=M.days[i].slots[k], bits=[];
+  if(a){ const exG=list.filter(e=>e.extra==="middag" && e.f===a.items[0].f).reduce((s,e)=>s+e.g,0);
+    bits.push(`${a.title.replace(/^Fra familiens middag: /,"")}. Deg: ${a.items.slice(0,2).map((it,n)=>`${foodName(it.f).replace(/,.*$/,"").toLowerCase()} ${nf(it.g+(n===0?exG:0))} g`).join(", ")}`); }
+  list.forEach(e=>{ if(a && e.extra==="middag" && e.f===a.items[0].f) return;
+    if(e.m){ const m=mealById(e.m); if(m) bits.push(m.name+((e.x||1)!==1?` ×${nf(e.x,1)}`:"")); } else if(e.f) bits.push(`${foodName(e.f).replace(/,.*$/,"").toLowerCase()} ${nf(Math.round(e.g))} g`); });
+  return bits.join(" · ");
+}
+function eatenTot(i,p,date){
+  const E=(M.eaten||{})[date]||{}, t=zero();
+  SLOTS.forEach(([k])=>{ if(!E[k]) return; const x=slotSum(i,k,p); Object.keys(t).forEach(q=>t[q]+=x[q]); });
+  if(E.okt){ const g=dayFuelG(i); t.karbo+=g; t.kcal+=g*4; }
+  return t;
+}
+function renderToday(){
+  const el=$("today"); if(!el) return; const p=who();
+  if(!p||!DB){ el.innerHTML = DB ? `<p>Legg inn hvem som spiser under «Oppsett» først.</p>` : `<p>Laster Matvaretabellen …</p>`; return; }
+  const i=todayIdx(), date=isoD(new Date()), E=((M.eaten||{})[date])||{}, nowD=new Date();
+  const wk = M.tuke===0;
+  const R=IV.ready, W=R&&R.wellness, A=R&&R.wellness_average, F=R&&R.fitness&&R.fitness.today;
+  const sleepDay = W ? [W.today,W.yesterday].find(x=>x && x.sleep_minutes) : null;
+  const hrvDay = W ? [W.today,W.yesterday].find(x=>x && x.hrv) : null;
+  const chips=[];
+  if(sleepDay) chips.push(`Søvn ${minTxt(sleepDay.sleep_minutes)}${A&&A.sleep_minutes&&A.sleep_minutes.avg?` (snitt ${minTxt(A.sleep_minutes.avg)})`:""}`);
+  if(hrvDay) chips.push(`HRV ${nf(hrvDay.hrv)}${A&&A.hrv&&A.hrv.avg?` (snitt ${nf(Math.round(A.hrv.avg))})`:""}`);
+  if(W&&W.today&&W.today.resting_hr) chips.push(`Hvilepuls ${nf(W.today.resting_hr)}${A&&A.resting_hr&&A.resting_hr.avg?` (snitt ${nf(Math.round(A.resting_hr.avg))})`:""}`);
+  if(F&&F.form!==undefined&&F.form!==null) chips.push(`Form ${F.form>0?"+":""}${nf(F.form)}`);
+  const B=wk&&isAth()?blocks(i):[];
+  const sessTxt = !isAth() ? "" : !wk ? "Uka som vises under «Uka» er neste uke, så dagens trening vises ikke." :
+    B.length ? B.map(b=>`${b.xs.map(y=>`${TTYPE[y.type][0]}${y.navn?` («${y.navn}»)`:""}, ${intTxt(y)}, ${y.min} min`).join(" + ")}${b.kl?` kl. ${b.kl.replace(":",".")}`:""}`).join(". ") : "Hviledag";
+  const src = TW.kilde==="intervals" ? `Fra intervals.icu${IV.at?`, hentet kl. ${pad2(new Date(IV.at).getHours())}.${pad2(new Date(IV.at).getMinutes())}`:""}` : IV.on ? "intervals.icu er koblet til, men har ingenting for denne uka. Treningen er den som er lagt inn her." : "Treningen er den som er lagt inn under «Uka».";
+  const goal=goalKcal(i,p), cg=carbGoal(i,p), pg=M.prot*protWM(+p.w), t=eatenTot(i,p,date);
+  const kpi=(v,g,u)=>`<div class="kpi"><b>${nf(Math.round(v))}${u}</b><span>av ${nf(Math.round(g))}${u} ${u?"":"kcal"}</span><div class="bar" aria-hidden="true"><i style="width:${Math.min(100,Math.round(v/Math.max(1,g)*100))}%"></i></div></div>`;
+  const meals=SLOTS.map(([k,lab])=>{
+    if(k==="okt" && !B.length && !M.days[i].slots.okt.length) return "";
+    const txt=slotText(i,k,p), st=slotSum(i,k,p), fu=k==="okt"?dayFuelG(i):0;
+    if(!txt && !fu) return "";
+    const tm = k==="okt" ? (B[0]&&B[0].kl?` (økta kl. ${B[0].kl.replace(":",".")})`:"") : M.times[k] ? ` kl. ${M.times[k].replace(":",".")}` : "";
+    const name = k==="okt" ? "Rundt økta" : k==="snacks" ? "Annet" : lab;
+    const kc=st.kcal+fu*4;
+    return `<div class="tmeal"><div><p class="t">${esc(name)}${tm}</p><p class="small">${esc(txt)}${fu?`${txt?" · ":""}under økta ${nf(fu)} g karbo`:""}</p><p class="small">${nf(Math.round(kc/10)*10)} kcal · ${nf(Math.round(st.prot))} g protein · ${nf(Math.round(st.karbo+fu))} g karbo</p></div>
+      <button class="btn" type="button" data-eat="${k}" aria-pressed="${!!E[k]}">${E[k]?"Spist ✓":"Spist"}</button></div>`; }).join("");
+  const sent=(M.sent||{})[date];
+  el.innerHTML = `
+    <div class="row" style="justify-content:space-between;align-items:baseline"><h2 class="sech" style="margin:0">I dag</h2><span class="small">${DAYS[i]} ${nowD.getDate()}.${nowD.getMonth()+1}.</span></div>
+    <div class="board">
+      ${isAth()?`<p class="small" style="margin:0;color:#c9cfd2">${esc(src)}</p><p class="verdict">${esc(sessTxt)}</p>`:""}
+      ${chips.length?`<p class="assume">${chips.map(c=>`<span>${esc(c)}</span>`).join("")}</p>`:""}
+      ${IV.err?`<p class="vnote">${esc(IV.err)}</p>`:""}
+      <div class="kpis3">${kpi(t.kcal,goal,"")}${cg===null?"":kpi(t.karbo,cg," g")}${kpi(t.prot,pg," g")}</div>
+      <p class="vnote">Spist av anbefalt i dag. ${isAth()?`${dayLoad(i).k==="hard"&&endMin(i)<=75?"Kort hard økt":dayLoad(i).txt[0].toUpperCase()+dayLoad(i).txt.slice(1)}: ${GOAL_TXT[dayGoal(i)].toLowerCase()}.`:""}</p>
+    </div>
+    <div class="card"><h3 style="font-size:20px">Måltidene</h3>${meals||`<p>Ingen mat lagt inn for i dag. Legg den inn under «Dag for dag».</p>`}
+      <p class="small" style="margin:0">Maten endres under «Dag for dag». Trykk «Spist» når du har spist måltidet.</p></div>
+    ${IV.on?`<div class="card"><h3 style="font-size:20px">Lagre i intervals.icu</h3>
+      <p class="small" style="margin:0">Det du har krysset av som spist i dag lagres i intervals.icu: ${nf(Math.round(t.kcal))} kcal, ${nf(Math.round(t.karbo))} g karbo, ${nf(Math.round(t.prot))} g protein og ${nf(Math.round(t.fett))} g fett. intervals tar bare imot tallene én gang per dag, så gjør det når dagen er ferdig.</p>
+      <div class="row"><button class="btn pri" type="button" id="ivSend" ${sent||t.kcal<1?"disabled":""}>${sent?"Lagret i dag":"Lagre dagens mat"}</button><span class="small" id="ivMsg" aria-live="polite">${esc(IV.msg)}</span></div></div>`:""}`;
+}
+$("today").addEventListener("click", async e=>{
+  const b=e.target.closest("button"); if(!b) return; const date=isoD(new Date());
+  if(b.dataset.eat){ M.eaten=M.eaten||{}; Object.keys(M.eaten).forEach(d=>{ if(d<addDays(date,-14)) delete M.eaten[d]; });
+    const E=M.eaten[date]=M.eaten[date]||{}; E[b.dataset.eat]=!E[b.dataset.eat]; save(); renderToday(); return; }
+  if(b.id==="ivSend" && IV.mcp){ const p=who(), t=eatenTot(todayIdx(),p,date); b.disabled=true; IV.msg="Lagrer …"; renderToday();
+    try { await IV.mcp.callTool(IV_SRV, "log_wellness", {date, kcal_consumed:Math.round(t.kcal), carbs_g:Math.round(t.karbo), protein_g:Math.round(t.prot), fat_g:Math.round(t.fett)});
+      M.sent=M.sent||{}; M.sent[date]=true; IV.msg="Lagret i intervals.icu."; save(); }
+    catch(err){ IV.msg = err && err.code==="permission_denied" ? "Ikke tillatt. Gi siden lov til å skrive til intervals.icu og prøv igjen." : "Fikk ikke lagret. Prøv igjen senere."; }
+    renderToday(); }
+});
 
 // ---------- Last Matvaretabellen ----------
 fetch("matvarer.json").then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).then(j=>{
