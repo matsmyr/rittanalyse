@@ -170,7 +170,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     <details>
       <summary><h2>Slik regnes det ut, og kilder</h2></summary>
       <h3>Trening fra intervals.icu</h3>
-      <p>Når siden åpnes hos Claude med intervals.icu koblet til, hentes ukas økter derfra: gjennomførte økter for dager som har vært, ellers planlagte økter. Søvn, HRV, hvilepuls og form vises slik intervals.icu oppgir dem, sammen med intervals' eget snitt for de siste 42 dagene. Intensiteten anslås: konkurranse for ritt og løp i kalenderen, intervaller når navnet sier det (for eksempel terskel, VO2 eller sprint) eller belastningen er minst 70 per time, ellers rolig (antakelse). Energien regnes ut her som for økter du legger inn selv. «Lagre dagens mat» sender summen av måltidene du har krysset av som spist til intervals.icu, bare når du trykker.</p>
+      <p>Når siden åpnes hos Claude med intervals.icu koblet til, hentes ukas økter derfra: gjennomførte økter for dager som har vært, ellers planlagte økter. Søvn, HRV, hvilepuls og form vises slik intervals.icu oppgir dem, sammen med intervals' eget snitt for de siste 42 dagene. Intensiteten anslås: konkurranse for ritt og løp i kalenderen, intervaller når navnet sier det (for eksempel terskel, VO2 eller sprint) eller belastningen er minst 70 per time, ellers rolig (antakelse). Energien regnes ut her som for økter du legger inn selv. Kjønn, alder og høyde hentes fra profilen i intervals.icu, og vekten fra siste veiing de siste 30 dagene. Aktivitetsnivået i hverdagen anslås fra skrittene på dager uten trening de siste fire ukene (alle dager hvis det er færre enn fire slike), slik at treningen ikke telles to ganger. Medianen gir 1,4 under 5 000 skritt, 1,5 opp til 7 500, 1,6 opp til 10 000, 1,7 opp til 12 500 og 1,8 over det. Inndelingen er fra Tudor-Locke og Bassett [14], og omregningen til aktivitetsnivå er en antakelse. Energien fra øktene, gjennomførte og planlagte, legges til hver dag for seg. Vektmålet settes fortsatt her, fordi intervals.icu ikke har noe vektmål. «Lagre dagens mat» sender summen av måltidene du har krysset av som spist til intervals.icu, bare når du trykker.</p>
       <h3>Energi per person</h3>
       <p>Voksne: hvilestoffskifte fra Mifflin-St Jeor-formelen ganget med aktivitetsnivå 1,6, som er nivået de nordiske næringsanbefalingene bruker for voksne [5]. Barn: gjennomsnittlig energibehov for alder og kjønn fra tabell 7 i de nordiske anbefalingene [4]. Er kjønn ikke oppgitt, brukes snittet av gutter og jenter.</p>
       <h3>Voksne uten mål og barn</h3>
@@ -224,6 +224,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
         <li>Parr EB mfl. Alcohol ingestion impairs maximal post-exercise rates of myofibrillar protein synthesis following a single bout of concurrent training. PLoS One 2014;9:e88384.</li>
         <li>Janmahasatian S mfl. Quantification of lean bodyweight. Clin Pharmacokinet 2005;44:1051–1065.</li>
         <li>Loucks AB, Thuma JR. Luteinizing hormone pulsatility is disrupted at a threshold of energy availability in regularly menstruating women. J Clin Endocrinol Metab 2003;88:297–311.</li>
+        <li>Tudor-Locke C, Bassett DR. How many steps/day are enough? Preliminary pedometer indices for public health. Sports Med 2004;34:1–8.</li>
       </ol>
     </details>
   </section>
@@ -454,11 +455,13 @@ function personRow(p, i){
     : `<label>Rolle<select data-i="${i}" data-k="role">
         <option value="utover"${p.role==="utover"?" selected":""}>Utøver</option>
         <option value="voksen"${p.role==="voksen"?" selected":""}>Voksen uten mål</option></select></label>`;
-  const sex = `<label>Kjønn<select data-i="${i}" data-k="sex">
+  const sex = `<label>Kjønn${p.role==="utover"&&window.IV_SYNC&&window.IV_SYNC.sex?` <span class="small">(intervals.icu)</span>`:""}<select data-i="${i}" data-k="sex"${p.role==="utover"&&window.IV_SYNC&&window.IV_SYNC.sex?" disabled":""}>
       ${isKid?`<option value=""${!p.sex?" selected":""}>Ikke oppgitt</option>`:""}
       <option value="m"${p.sex==="m"?" selected":""}>Mann${isKid?"/gutt":""}</option>
       <option value="k"${p.sex==="k"?" selected":""}>Kvinne${isKid?"/jente":""}</option></select></label>`;
-  const num = (k, lab, min, max) => `<label>${lab}<input class="inp" type="number" inputmode="numeric" min="${min}" max="${max}" data-i="${i}" data-k="${k}" value="${esc(p[k]??"")}"></label>`;
+  // Utøverens kjønn, alder, høyde og vekt hentes fra intervals.icu når det er koblet til (window.IV_SYNC, satt av del 2)
+  const lock = k => p.role==="utover" && window.IV_SYNC && window.IV_SYNC[k] ? ` disabled title="Hentet fra intervals.icu"` : "";
+  const num = (k, lab, min, max) => `<label>${lab}${lock(k)?` <span class="small">(intervals.icu)</span>`:""}<input class="inp" type="number" inputmode="numeric" min="${min}" max="${max}" data-i="${i}" data-k="${k}" value="${esc(p[k]??"")}"${lock(k)}></label>`;
   return `<div class="person">
     <label>Navn (valgfritt)<input class="inp" type="text" maxlength="20" data-i="${i}" data-k="name" value="${esc(p.name||"")}"></label>
     ${roleSel}${sex}
@@ -1129,9 +1132,9 @@ function renderNeed(){
   el.innerHTML = `
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end">
       <label>Planen gjelder<select id="meWho">${adults().map((q,j)=>`<option value="${q.id}"${q.id===p.id?" selected":""}>${esc(pname(q,S.people.indexOf(q)))}</option>`).join("")}</select></label>
-      <label>Hverdagen utenom trening<select id="mePal">${PALS.map(([v,t])=>`<option value="${v}"${v===M.pal?" selected":""}>${t}</option>`).join("")}</select></label>
+      ${isAth()&&IV.pal?`<p style="margin:0"><b>Hverdagen utenom trening: ${nf(M.pal,1)}</b><br><span class="small">Fra klokka via intervals.icu: i snitt (median) ${nf(IV.steps)} skritt per dag, ${esc(IV.stepsBasis||"")}. Treningen kommer i tillegg, fra øktene.</span></p>`:`<label>Hverdagen utenom trening<select id="mePal">${PALS.map(([v,t])=>`<option value="${v}"${v===M.pal?" selected":""}>${t}</option>`).join("")}</select></label>`}
     </div>
-    <p style="margin:0">Forbruk uten trening: <b>${nf(Math.round(n.base/10)*10)} kcal per dag</b> (hvilestoffskifte ${nf(Math.round(bmr(p)/10)*10)} kcal × ${nf(M.pal,1)}). Høyde, vekt og alder hentes fra husstanden.</p>
+    <p style="margin:0">Forbruk uten trening: <b>${nf(Math.round(n.base/10)*10)} kcal per dag</b> (hvilestoffskifte ${nf(Math.round(bmr(p)/10)*10)} kcal × ${nf(M.pal,1)}). ${isAth()&&window.IV_SYNC?"Kjønn, alder, høyde og vekt hentes fra intervals.icu (siste veiing).":"Høyde, vekt og alder hentes fra husstanden."}</p>
     <label>Ønsket endring i kroppsvekt: <b id="meDefV">${kgW>0.001?`ned ${nf(kgW,2)} kg per uke`:"hold vekta"}</b>
       <input type="range" id="meDef" min="0" max="1" step="0.05" value="${Math.round(kgW*20)/20}" style="width:100%;accent-color:var(--acc)"></label>
     <p class="small" style="margin:0" id="meDefT">Det er ${nf(pct,1)} % av kroppsvekten per uke og gir et underskudd på omtrent ${nf(Math.round(M.def/10)*10)} kcal per dag i snitt (antakelse: ${nf(KCAL_PER_KG)} kcal per kg).${isAth()?" Underskuddet legges på hviledager og rolige dager, ikke på lange dager eller dagen før dem.":""}</p>
@@ -1752,6 +1755,38 @@ function ivWatch(){
   if(mon>today){ IV.acts={activities:[]}; }
   else w("list_activities", {oldest:mon, newest: sun<today?sun:today}, d=>{ IV.acts=d; ivBuild(); }, ()=>{ if(!IV.acts){ IV.acts={activities:[]}; ivBuild(); } });
   w("get_readiness", {}, d=>{ IV.ready=d; renderToday(); });
+  if(!IV.profWatched){ IV.profWatched=true;   // profil og vekt endres sjelden: hentes én gang per åpning
+    IV.mcp.watchTool(IV_SRV, "get_orientation", {}, ev=>{ if(ev.type==="data"){ const d=ivPay(ev.result); if(d){ IV.prof=d; ivProfile(); } } });
+    IV.mcp.watchTool(IV_SRV, "get_wellness", {oldest:addDays(today,-30), newest:today}, ev=>{ if(ev.type==="data"){ const d=ivPay(ev.result); if(d){ IV.well=d; ivProfile(); } } });
+    // Treningsdager de siste 28 dagene (også Strava-økter, som bare har dato), for å finne hverdagen på dager uten trening
+    IV.mcp.watchTool(IV_SRV, "list_activities", {oldest:addDays(today,-28), newest:addDays(today,-1)}, ev=>{ if(ev.type==="data"){ const d=ivPay(ev.result); if(d){ IV.hist=d; ivProfile(); } } }); }
+}
+// Kjønn, alder og høyde fra profilen i intervals, vekt fra siste veiing (30 dager), fettprosent hvis målt, og aktivitetsnivået
+// i hverdagen fra skritt: median, gruppert etter Tudor-Locke og Bassett [14] (antakelse:
+// på dager uten trening (Mats 27.12: hverdagen målt av klokka, treningen kommer i tillegg). Grupper: under 5 000 = 1,4; 5 000–7 499 = 1,5; 7 500–9 999 = 1,6; 10 000–12 499 = 1,7; minst 12 500 = 1,8).
+function ivProfile(){
+  const a=S.people.find(q=>q.role==="utover"); if(!a) return; const before=JSON.stringify([a, S.me.pal, S.me.fat]); const sync={};
+  const P=IV.prof||{};
+  if(P.sex==="M"||P.sex==="F"){ a.sex = P.sex==="M"?"m":"k"; sync.sex=true; }
+  if(+P.age_years>=18){ a.age=Math.round(+P.age_years); sync.age=true; }
+  if(+P.height_cm>=120){ a.h=Math.round(+P.height_cm); sync.h=true; }
+  const rows=(IV.well&&(IV.well.rows||IV.well.days&&Array.isArray(IV.well.days)&&IV.well.days))||[];
+  const desc=[...rows].sort((x,y)=>x.date<y.date?1:-1);
+  const wr=desc.find(r=>+r.weight_kg>0); if(wr){ a.w=Math.round(+wr.weight_kg*10)/10; sync.w=true; IV.wDate=wr.date; }
+  const fr=desc.find(r=>+r.body_fat_pct>0); if(fr) S.me.fat=Math.round(+fr.body_fat_pct*2)/2;
+  const today=isoD(new Date()), acts=(IV.hist&&(IV.hist.activities||(Array.isArray(IV.hist)?IV.hist:[])))||[];
+  const trainDays=new Set(acts.map(x=>String(x.start_local||"").slice(0,10)));
+  const ok=r=>r.date<today && r.date>=addDays(today,-28) && +r.steps>100;
+  const rest=desc.filter(r=>ok(r) && !trainDays.has(r.date));
+  // Dager uten trening viser hverdagen alene. Med for få slike dager brukes alle dager (antakelse).
+  const useRest = IV.hist && rest.length>=4, src = useRest ? rest : desc.filter(ok);
+  IV.stepsBasis = useRest ? `${rest.length} dager uten trening de siste 4 ukene` : `alle dager de siste 4 ukene`;
+  const st=src.map(r=>+r.steps).sort((x,y)=>x-y);
+  if(st.length>=4){ const m=st.length%2?st[(st.length-1)/2]:(st[st.length/2-1]+st[st.length/2])/2;
+    IV.steps=Math.round(m/100)*100; IV.pal = m<5000?1.4 : m<7500?1.5 : m<10000?1.6 : m<12500?1.7 : 1.8; S.me.pal=IV.pal; }
+  window.IV_SYNC=sync;
+  if(JSON.stringify([a, S.me.pal, S.me.fat])!==before){ save(); }
+  renderPeople(); renderMe();
 }
 (async()=>{ try {
   if(!window.claude || typeof window.claude.use!=="function") return;
