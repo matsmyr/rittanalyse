@@ -1695,7 +1695,7 @@ $("meMeals").addEventListener("click", e=>{
 // Kallene går med brukerens egen innlogging og bruker ingen Claude-tokens. Uten connectoren (for eksempel på GitHub Pages)
 // virker siden som før, med treningen som er lagt inn her. Tallene fra intervals vises som de er.
 const IV_SRV = "Intervals MCP";
-const IV = {on:false, mcp:null, plan:null, acts:null, ready:null, at:0, err:"", unsub:[], msg:""};
+const IV = {nPlan:undefined, on:false, mcp:null, plan:null, acts:null, ready:null, at:0, err:"", unsub:[], msg:""};
 const ivPay = r => { let x=r && r.payload; if(typeof x==="string"){ try{ x=JSON.parse(x); }catch(e){ x=null; } }
   if(!x && r && Array.isArray(r.content)){ const t=r.content.find(c=>c.type==="text"); if(t){ try{ x=JSON.parse(t.text); }catch(e){} } }
   return x && x.data ? x.data : x; };
@@ -1703,31 +1703,35 @@ const IV_TYPE = [[/ride|bike|cycl/i,"sykkel"],[/run/i,"lop"],[/ski|nordic/i,"ski
 const ivType = t => { for(const [re,k] of IV_TYPE) if(re.test(t||"")) return k; return "annet"; };
 // Intensitet: konkurranse for ritt/løp i kalenderen; intervaller når navnet sier det, eller belastningen er minst 70 per time
 // (omtrent terskelnivå i intervals' belastning, antakelse); ellers rolig. Styrke: «tung» bare når navnet sier det.
-function ivInt(type, name, load, min, race){
+function ivInt(type, name, load, min, race, pint){
   if(race) return 3;
   if(type==="styrke") return /tung|heavy|maks/i.test(name||"") ? 2 : 0;
-  if(/interv|terskel|vo2|sprint|pyramide|drag|threshold|sweet ?spot|tempo|4x|5x|6x/i.test(name||"")) return 2;
+  if(/interv|terskel|vo2|sprint|pyramide|drag|threshold|sweet ?spot|tempo|hardt|\d\s*[x×]\s*\d/i.test(name||"")) return 2;
+  if(+pint>=75) return 2;   // planlagt intensitet (IF i prosent) for hele økta
   return (+load>0 && +min>0 && load/(min/60)>=70) ? 2 : 0;
 }
-function ivSess(type, name, min, load, kl, race){
+function ivSess(type, name, min, load, kl, race, pint){
   const t=ivType(type), md=hm(M.times.middag), k=kl ? kl.slice(0,5) : "";
-  const x={type:t, int:ivInt(t,name,load,min,race), min:Math.max(5,Math.round(+min||0)), kcal:0, when: (k && md!==null && hm(k)>=md) ? "etter" : "for", src:"iv", navn:String(name||"").slice(0,80)};
+  const x={type:t, int:ivInt(t,name,load,min,race,pint), min:Math.max(5,Math.round(+min||0)), kcal:0, when: (k && md!==null && hm(k)>=md) ? "etter" : "for", src:"iv", navn:String(name||"").slice(0,80)};
   if(k) x.kl=k; return x;
 }
 function ivBuild(){
   if(!IV.plan || !IV.acts) return;
   const mon=addDays(thisMon(), 7*M.tuke), today=isoD(new Date());
-  const rows=(IV.plan.rows||[]), acts=(IV.acts.activities||[]).filter(a=>a.type && a.duration_minutes);
+  const arr=(d,k)=>Array.isArray(d) ? d : Array.isArray(d&&d[k]) ? d[k] : [];
+  const rows=arr(IV.plan,"rows"), acts=arr(IV.acts,"activities").filter(a=>a.type && a.duration_minutes);
+  const pmin=r=>+(r.planned_duration_minutes ?? r.duration_minutes ?? r.duration) || 0;
+  IV.nPlan=rows.filter(r=>pmin(r)>0).length; IV.nDone=acts.length; IV.nFenced=arr(IV.acts,"activities").length-acts.length;
   const days=Array.from({length:7},(_,d)=>{ const dt=addDays(mon,d);
     const done=acts.filter(a=>String(a.start_local||"").slice(0,10)===dt).sort((a,b)=>a.start_local<b.start_local?-1:1);
     if(dt<=today && done.length) return done.map(a=>ivSess(a.type, a.name, a.duration_minutes, a.load, String(a.start_local).slice(11,16), false));
-    return rows.filter(r=>String(r.date||"").slice(0,10)===dt && r.duration>0 && !/note|target|phase|sick|injur|holiday|avail/i.test(r.kind||""))
+    return rows.filter(r=>String(r.date||"").slice(0,10)===dt && pmin(r)>0 && !/note|target|phase|sick|injur|holiday|avail/i.test((r.kind||"")+" "+(r.category||"")))
       .sort((a,b)=>String(a.time||"")<String(b.time||"")?-1:1)
-      .map(r=>ivSess(r.sport, r.name, r.duration, r.load, r.time?String(r.time):"", /race/i.test(r.kind||"")||!!r.priority));
+      .map(r=>ivSess(r.type||r.sport, r.name, pmin(r), r.planned_load ?? r.load, r.time?String(r.time):"", r.race===true || /race/i.test((r.kind||"")+" "+(r.category||"")), r.planned_intensity));
   });
   const key=mon+"|"+JSON.stringify(days);
-  if(TW.kilde==="intervals" && TW.uke===mon && TW.nokkel===key) return;
-  if(TW.kilde!=="intervals" && !days.some(d=>d.length)) return;   // tom uke i intervals: behold treningen som er lagt inn
+  if(TW.kilde==="intervals" && TW.uke===mon && TW.nokkel===key){ renderToday(); return; }
+  if(TW.kilde!=="intervals" && !days.some(d=>d.length)){ renderToday(); return; }   // tom uke i intervals: behold treningen som er lagt inn
   // Det du har endret her (karbo under, «rett etter», intensitet) beholdes for samme økt
   if(TW.kilde==="intervals" && TW.uke===mon) days.forEach((d,i)=>d.forEach((x,j)=>{ const o=(TW.days[i]||[])[j];
     if(o && o.type===x.type && o.min===x.min){ if(hasCho(o)) x.cho=o.cho; if(o.join===true||o.join===false) x.join=o.join; if(o.intSet){ x.int=o.int; x.intSet=true; } } }));
@@ -1804,6 +1808,7 @@ function renderToday(){
       ${isAth()?`<p class="small" style="margin:0;color:#c9cfd2">${esc(src)}</p><p class="verdict">${esc(sessTxt)}</p>`:""}
       ${chips.length?`<p class="assume">${chips.map(c=>`<span>${esc(c)}</span>`).join("")}</p>`:""}
       ${IV.err?`<p class="vnote">${esc(IV.err)}</p>`:""}
+      ${IV.on&&IV.nPlan!==undefined?`<p class="small" style="margin:0;color:#c9cfd2">intervals.icu, uka fra ${esc(datoTxt(addDays(thisMon(),7*M.tuke)))}: ${nf(IV.nPlan)} planlagte og ${nf(IV.nDone)} gjennomførte økter${IV.nFenced?`, og ${nf(IV.nFenced)} fra Strava som ikke kan leses`:""}.</p>`:""}
       <div class="kpis3">${kpi(t.kcal,goal,"")}${cg===null?"":kpi(t.karbo,cg," g")}${kpi(t.prot,pg," g")}</div>
       <p class="vnote">Spist av anbefalt i dag. ${isAth()?`${dayLoad(i).k==="hard"&&endMin(i)<=75?"Kort hard økt":dayLoad(i).txt[0].toUpperCase()+dayLoad(i).txt.slice(1)}: ${GOAL_TXT[dayGoal(i)].toLowerCase()}.`:""}</p>
     </div>
