@@ -58,7 +58,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   <p class="kick"><i aria-hidden="true"></i><a href="../">Utholden</a><span class="sl" aria-hidden="true">/</span>Middagsplanlegger <span class="tag">prøveversjon</span></p>
   <h1>Middager og matplan for <em>uka</em></h1>
   <p>Fire steg: legg inn hvem som spiser og vektmålet ditt, planlegg uka, se maten dag for dag, og ta med handlelista.</p>
-  <p><a class="btn" href="../trening/">Åpne Treningsplanleggeren</a> <span class="small">Treningen du legger inn der, hentes hit.</span></p>
+  <p id="tpLink"><a class="btn" href="../trening/">Åpne Treningsplanleggeren</a> <span class="small">Treningen du legger inn der, hentes hit.</span></p>
   <p class="small" id="privNote">Alt regnes ut på denne enheten. Ingenting sendes noe sted.</p>
 </header>
 <nav class="band noprint" style="padding-top:0;padding-bottom:0"><div class="tabs" role="tablist" id="mainTabs">
@@ -801,13 +801,16 @@ function dayLoad(i){
 }
 // Ernæringsmål per dag: harde og lange dager får full karbo («fuel for the work»), lette dager bærer underskuddet
 // Dagen før en lang økt: full karbo og ikke underskudd (glykogenet fylles opp kvelden før) [1, 10]
+const usePeriod = () => !(typeof IV!=="undefined" && IV.on) && TW.kilde!=="intervals";
 const beforeLong = i => i<6 && dayLoad(i+1).k==="lang";
 function dayGoal(i){
   const k=dayLoad(i).k, prev=dayLoad(i-1).k, big=x=>x==="hard"||x==="lang";
   if(!isAth()) return M.def>0 ? "underskudd" : "prestasjon";
   if(beforeLong(i) && !big(k)) return "prestasjon";
-  if(M.period==="vedl") return "prestasjon";
-  if(M.period==="sesong") return big(k) ? "prestasjon" : big(prev) ? "restitusjon" : "prestasjon";
+  // Med intervals.icu planlegges periodene der (Mats 27.12): da styres underskuddet bare av vektmålet under «Oppsett»
+  const per = usePeriod() ? M.period : "off";
+  if(per==="vedl") return "prestasjon";
+  if(per==="sesong") return big(k) ? "prestasjon" : big(prev) ? "restitusjon" : "prestasjon";
   if(big(k)) return "prestasjon";
   if(prev==="lang") return "restitusjon";
   return M.def>0 ? "underskudd" : "prestasjon";
@@ -961,12 +964,12 @@ function renderTrain(){
       <textarea class="inp" id="planPaste" rows="3" style="width:100%;min-height:70px;padding:8px" placeholder="Lim inn planen her"></textarea>
       <div class="row"><button class="btn pri" type="button" id="planPasteOk">Hent planen</button><span class="small" id="planPasteMsg" aria-live="polite"></span></div></details>`}
     ${readPlan()||IV.on?`<label>Uke fra ${IV.on?"intervals.icu":"Treningsplanleggeren"}<select id="meTuke" style="max-width:420px">${[0,1].map(n=>`<option value="${n}"${n===M.tuke?" selected":""}>${n?"Neste uke":"Denne uka"} (fra ${datoTxt(addDays(thisMon(),7*n))})</option>`).join("")}</select></label>`:""}
-    <label>Periode<select id="mePeriod" style="max-width:420px">${Object.keys(PERIODS).map(k=>`<option value="${k}"${k===M.period?" selected":""}>${PERIODS[k][0]}</option>`).join("")}</select></label>
+    ${!usePeriod()?`<p class="small" style="margin:0">Perioder og mål for treningen planlegger du i intervals.icu. Her styres maten av treningen derfra og av vektmålet og proteinet under «Oppsett»: underskuddet legges mest på hviledager og rolige dager, harde og lange økter får full karbo, og dagen etter en lang økt er en restitusjonsdag.</p>`:`<label>Periode<select id="mePeriod" style="max-width:420px">${Object.keys(PERIODS).map(k=>`<option value="${k}"${k===M.period?" selected":""}>${PERIODS[k][0]}</option>`).join("")}</select></label>
     <p class="small" style="margin:0">${{
       off:"Underskudd og høyt proteinmål. Underskuddet legges mest på hviledager og rolige dager, og harde eller lange økter får full karbo, så kvaliteten på treningen holdes oppe.",
       grunn:"Lite underskudd og godt med protein. Lange økter får full karbo, og dagen etter en lang økt er en restitusjonsdag.",
       sesong:"Ingen underskudd. Karbo etter treningsmengden, og restitusjon dagen etter harde og lange økter.",
-      vedl:"Ingen underskudd. Vanlig karbo etter treningsmengden."}[M.period]} Når du bytter periode, settes underskudd og protein til ${nf(per[1])} kcal og ${nf(per[2],1)} g/kg. Begge kan justeres under «Oppsett».</p>
+      vedl:"Ingen underskudd. Vanlig karbo etter treningsmengden."}[M.period]} Når du bytter periode, settes underskudd og protein til ${nf(per[1])} kcal og ${nf(per[2],1)} g/kg. Begge kan justeres under «Oppsett».</p>`}
     <div class="scroll"><table><thead><tr><th>Dag</th><th>Økter</th><th class="n">Trening</th><th>Dagtype</th><th>Fokus</th><th class="n">Underskudd</th></tr></thead><tbody>
     ${DAYS.map((n,i)=>`<tr data-goday="${i}" style="cursor:pointer"><td>${n}</td><td style="white-space:normal">${TW.days[i].map(x=>`${TTYPE[x.type][0]}, ${intTxt(x)}, ${x.min} min`).join("<br>")||"–"}</td>
       <td class="n">${nf(Math.round(trainKcal(i,p)/10)*10)} kcal</td><td>${dayLoad(i).txt}</td><td>${GOAL_TXT[dayGoal(i)]}</td><td class="n">${nf(Math.round(defDay(i)/10)*10)} kcal</td></tr>`).join("")}
@@ -1230,7 +1233,7 @@ function renderDay(){
           t.kos>0?`inkl. ${nf(t.kos)} kcal kos`:null, t.kcal<goal?`${nf(Math.round((goal-t.kcal)/10)*10)} kcal igjen`:`${nf(Math.round((t.kcal-goal)/10)*10)} kcal over`].filter(Boolean);
         return `<p class="note" style="font-size:1rem">${bits.join(" · ")}</p>
       <details class="note"><summary style="cursor:pointer">Hvorfor disse tallene?</summary>
-        <p class="small">Anbefalt kcal er forbruket ditt i dag (${nf(Math.round(need(i,p).total/10)*10)} kcal, med treningen) minus dagens del av vektmålet (${nf(Math.round(defDay(i)/10)*10)} kcal). Med maten som står nå er energitilgjengeligheten i dag ${nf(Math.round(eaOf(i,p,t.kcal)))} kcal per kg fettfri masse. Grensen på ${nf(EA_MIN)} gjelder snittet for uka [3].${ct===null?"":` Karbo: ${nf(ct/p.w,1)} g per kg kroppsvekt for ${esc(PERIODS[M.period][0].toLowerCase())} og ${dayLoad(i).k==="hard"&&endMin(i)<=75?"kort hard økt, til og med 75 min":esc(dayLoad(i).txt)}.`} Protein: ${nf(M.prot,1)} g per kg${+M.mal>0&&+M.mal<+p.w?" målvekt":""}. Fordeling av energien: protein ${pE(t.prot*4)} %, karbo ${pE(t.karbo*4)} %, fett ${pE(t.fett*9)} %${t.alko>0.5?`, alkohol ${pE(t.alko*7)} %`:""}.</p></details>`; })()}
+        <p class="small">Anbefalt kcal er forbruket ditt i dag (${nf(Math.round(need(i,p).total/10)*10)} kcal, med treningen) minus dagens del av vektmålet (${nf(Math.round(defDay(i)/10)*10)} kcal). Med maten som står nå er energitilgjengeligheten i dag ${nf(Math.round(eaOf(i,p,t.kcal)))} kcal per kg fettfri masse. Grensen på ${nf(EA_MIN)} gjelder snittet for uka [3].${ct===null?"":` Karbo: ${nf(ct/p.w,1)} g per kg kroppsvekt${usePeriod()?` for ${esc(PERIODS[M.period][0].toLowerCase())}`:""} og ${dayLoad(i).k==="hard"&&endMin(i)<=75?"kort hard økt, til og med 75 min":esc(dayLoad(i).txt)}.`} Protein: ${nf(M.prot,1)} g per kg${+M.mal>0&&+M.mal<+p.w?" målvekt":""}. Fordeling av energien: protein ${pE(t.prot*4)} %, karbo ${pE(t.karbo*4)} %, fett ${pE(t.fett*9)} %${t.alko>0.5?`, alkohol ${pE(t.alko*7)} %`:""}.</p></details>`; })()}
       ${(()=>{ const ex=extraDef(i,p); if(d.fest){ const over=Math.max(0,t.kcal-goal), ds=kompDays(), tatt=M.komp==="fordel"?Math.min(over, ds.length*KOMP_MAX):0;
         return `<p class="note">Planlagt utskeielse. ${over>0?(M.komp==="fordel"?`${nf(Math.round(tatt/10)*10)} kcal tas igjen på ${ds.length} hvile- og rolige dager${over-tatt>10?`, og ${nf(Math.round((over-tatt)/10)*10)} kcal aksepteres`:""}.`:`Overskuddet på ${nf(Math.round(over/10)*10)} kcal aksepteres.`):""}${t.alko>10?" Alkohol svekker restitusjonen etter trening [11]. Legg gjerne en rolig dag eller hviledag dagen etter, og få i deg nok protein.":""}</p>`; }
         return ex>5 ? `<p class="note">Målet er ${nf(Math.round(ex/10)*10)} kcal lavere i dag for å ta igjen en planlagt utskeielse.</p>` : ""; })()}
@@ -1751,7 +1754,7 @@ function ivWatch(){
 (async()=>{ try {
   if(!window.claude || typeof window.claude.use!=="function") return;
   const mcp=await window.claude.use("mcp"); if(!mcp) return;
-  IV.mcp=mcp; IV.on=true; const pn=$("privNote"); if(pn) pn.textContent="Alt regnes ut på denne enheten. Økter, søvn og form hentes fra intervals.icu, og dagens mat sendes dit bare når du trykker «Lagre dagens mat».";
+  IV.mcp=mcp; IV.on=true; const tl=$("tpLink"); if(tl) tl.hidden=true; const pn=$("privNote"); if(pn) pn.textContent="Alt regnes ut på denne enheten. Økter, søvn og form hentes fra intervals.icu, og dagens mat sendes dit bare når du trykker «Lagre dagens mat».";
   ivWatch(); renderMe();
 } catch(e){} })();
 
