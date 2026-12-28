@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Utholden – analyseverktøy for sykling</title>
-<meta name="description" content="Gratis verktøy for syklister: Rittplanlegger, Segmentsøk og Lagplanlegger. Alt regnes ut i nettleseren.">
+<meta name="description" content="Gratis verktøy for syklister: Rittplanlegger og Segmentsøk. Alt regnes ut i nettleseren.">
 <link rel="stylesheet" href="felles/utholden.css">
 <link rel="icon" type="image/svg+xml" href="felles/ikoner/utholden.svg">
 <style>
-/* Forsiden: Utholden øverst, tre verktøy som kort med ikon, navn og kort beskrivelse.
+/* Forsiden: Utholden øverst, verktøyene som kort med ikon, navn og kort beskrivelse.
    Felles stil (farger, topp, kort, knapper) ligger i felles/utholden.css. */
-.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding-top:6px}
+.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding-top:6px}
 @media(max-width:860px){.tools{grid-template-columns:minmax(0,1fr)}}
 .tool{position:relative;display:grid;grid-template-rows:auto auto 1fr auto;gap:10px;padding:20px;border-radius:16px;background:var(--card);border:1.5px solid transparent;color:inherit;text-decoration:none}
 a.tool:hover{border-color:var(--acc)}
@@ -22,10 +22,6 @@ a.tool:focus-visible{outline-offset:3px}
 .tool .go{font-weight:700;display:inline-flex;align-items:center;gap:6px}
 .tool .go::after{content:"→";color:var(--acc);font-size:20px;line-height:1;transition:transform .15s}
 a.tool:hover .go::after{transform:translateX(3px)}
-.tool.soon{background:transparent;border:1.5px dashed var(--line)}
-.tool.soon .ic{opacity:.55}
-.tool.soon .go{color:var(--mute);font-weight:600}
-.tool.soon .go::after{content:none}
 .tag.test{background:var(--cap);color:#fff}
 .foot{max-width:var(--wrap);margin-inline:auto;background:linear-gradient(var(--line),var(--line)) top center/calc(100% - 2*var(--pad)) 1px no-repeat;margin-top:clamp(12px,2vw,20px)}
 .foot p{margin:0 0 6px;max-width:80ch}
@@ -67,18 +63,6 @@ a.tool:hover .go::after{transform:translateX(3px)}
     <p>Klatringer på kart, med lengde, stigning og høydemeter, for hele Norge.</p>
     <span class="go">Åpne</span>
   </a>
-
-  <div class="tool soon" aria-label="Lagplanlegger, kommer">
-    <span class="ic" aria-hidden="true">
-      <svg viewBox="0 0 44 44" fill="none" stroke-linecap="round">
-        <circle cx="9" cy="22" r="5" fill="#f2c200"/><circle cx="22" cy="22" r="5" fill="#f4f4f0"/><circle cx="35" cy="22" r="5" fill="#f4f4f0"/>
-        <path d="M5 34 H39" stroke="#f2c200" stroke-width="2.5" stroke-dasharray="5 3"/>
-      </svg>
-    </span>
-    <h2>Lagplanlegger <span class="tag">kommer</span></h2>
-    <p>For lagledere. Estimert tid for laget, belastning per rytter og forslag til rekkefølge i rulla.</p>
-    <span class="go">Under arbeid</span>
-  </div>
 
 </section>
 </main>
